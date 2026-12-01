@@ -21,6 +21,16 @@ A `feat!:` or a `BREAKING CHANGE:` footer additionally gets its own breaking-cha
 
 Renderizr is at `1.0.0`, so ordinary semantic versioning applies: a `feat:` bumps the minor, anything else bumps the patch, and a breaking change bumps the major. The CLI's flags and the shape of its output are the public surface that promise covers.
 
+## [3.3.1](https://github.com/FormulaMonks/renderizr/compare/v3.3.0...v3.3.1) (2026-12-01)
+
+
+### Fixed
+
+* **deps:** update dependency vite to v8.3.8 ([#376](https://github.com/FormulaMonks/renderizr/issues/376)) ([0c0d7c5](https://github.com/FormulaMonks/renderizr/commit/0c0d7c5e56e78f5c3a65764c9373c78601ca2144))
+* drop Vite 8.4's hashed preload marker whole ([#383](https://github.com/FormulaMonks/renderizr/issues/383)) ([2c23ec0](https://github.com/FormulaMonks/renderizr/commit/2c23ec0bd4f8b196d2464a02e2f999dfab419d73))
+* keep a boundary's name readable on the dark canvas ([#384](https://github.com/FormulaMonks/renderizr/issues/384)) ([a5c9415](https://github.com/FormulaMonks/renderizr/commit/a5c94151e3ee36f61d07bb4b8cf6a0937146a36f))
+* lay out the edit toolbar and the header for narrower windows ([#382](https://github.com/FormulaMonks/renderizr/issues/382)) ([2c63eb3](https://github.com/FormulaMonks/renderizr/commit/2c63eb3b101e658e0213e94361428eed1d0f4ec0))
+
 ## [3.3.0](https://github.com/FormulaMonks/renderizr/compare/v3.2.0...v3.3.0) (2026-11-21)
 
 
