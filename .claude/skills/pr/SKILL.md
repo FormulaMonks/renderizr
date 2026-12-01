@@ -87,9 +87,9 @@ When the reviewer has more than one case to check (two engines, both color schem
 
 1. Start the dev server on the fixture:
 
-   ```bash
-   pnpm dev -- test/__fixtures__/edge-routing.json
-   ```
+    ```bash
+    pnpm dev -- test/__fixtures__/edge-routing.json
+    ```
 
 2. Open the URL Vite prints and go to the _Containers_ view.
 3. Notice that the edges route around the boundary.
@@ -101,9 +101,9 @@ When the reviewer has more than one case to check (two engines, both color schem
 
 1. Render the fixture with `--single-file`:
 
-   ```bash
-   pnpm render test/__fixtures__/edge-routing.json --single-file
-   ```
+    ```bash
+    pnpm render test/__fixtures__/edge-routing.json --single-file
+    ```
 
 2. Open `structurizr-output/index.html` straight from disk.
 3. Notice the same routing as on the dev server.
@@ -159,21 +159,21 @@ Attach screenshots with the GitHub CLI[^attach]: `gh pr create`, `gh pr edit` an
 1. Capture each screenshot into your scratchpad while you check the change by hand. The `verify-renderizr` skill drives the rendered site in headless Chrome and saves screenshots. Name each file by what it shows: `before-containers-view.png`, `after-containers-view.png`.
 2. Reference each file in the body at the step that shows it, with a relative path and alt text that says what the reviewer should notice:
 
-   ```markdown
-   4. Notice that the edges route around the boundary.
+    ```markdown
+    4. Notice that the edges route around the boundary.
 
-      ![Edges routed around the Payments boundary](./after-containers-view.png)
-   ```
+       ![Edges routed around the Payments boundary](./after-containers-view.png)
+    ```
 
 3. Run `gh pr create` from the folder that holds the body and the screenshots, so the relative paths in the body match the `--attach` paths. Outside the checkout, `gh` cannot find the repository on its own, so name it with `-R <owner>/<repo>`:
 
-   ```bash
-   gh pr create -R FormulaMonks/renderizr \
-     --title "fix(engine): route edges around boundaries" \
-     --body-file pr-body.md \
-     --attach ./before-containers-view.png \
-     --attach ./after-containers-view.png
-   ```
+    ```bash
+    gh pr create -R FormulaMonks/renderizr \
+      --title "fix(engine): route edges around boundaries" \
+      --body-file pr-body.md \
+      --attach ./before-containers-view.png \
+      --attach ./after-containers-view.png
+    ```
 
 4. Read the URL `gh` prints and open the pull request to check that every image rendered where you put it. When some attachments fail, `gh` still creates the pull request with the ones that uploaded and exits non-zero, so fix the body with `gh pr edit <number> --body-file pr-body.md --attach <file>`.
 

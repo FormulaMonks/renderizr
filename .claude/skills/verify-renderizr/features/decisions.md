@@ -24,9 +24,9 @@ Preconditions:
 - `$S/launch.sh $RUN build architecture/workspace.json --single-file`. In Renderizr's own log, 14 amends 4.
 - Read the expected counts from the workspace you built, never from this file, and write them into the steps (an unquoted heredoc expands them):
 
-  ```bash
-  read RECORDED IN_FORCE < <(node -p 'const d = require("./architecture/workspace.json").documentation.decisions; `${d.length} ${d.filter((x) => /^(accepted|amended)$/i.test(x.status.trim())).length}`')
-  ```
+    ```bash
+    read RECORDED IN_FORCE < <(node -p 'const d = require("./architecture/workspace.json").documentation.decisions; `${d.length} ${d.filter((x) => /^(accepted|amended)$/i.test(x.status.trim())).length}`')
+    ```
 
 - **Index.** `{ "open": "{{build}}#/?page=adrs" }`, then `{ "waitFor": "document.querySelector('circle[data-mark=\"dot\"]')" }`. Assert the heading's count reads `$RECORDED recorded, $IN_FORCE in force` and shoot the index.
 - **Status.** Assert `document.querySelector('circle[data-mark="dot"][data-decision="4"]').dataset.status === 'amended'`, and `'accepted'` for `data-decision="14"`.

@@ -61,20 +61,20 @@ Two things in `README.md` are wrong today, on purpose, and neither is a bug to f
 
 - **Two of the three README badges render an error.** shields.io reads `api.github.com` anonymously, and on a private repository those calls 404. Measured by fetching each badge URL today:
 
-  | Badge     | Renders as                                                                                                   |
-  | --------- | ------------------------------------------------------------------------------------------------------------ |
-  | `ci`      | `ci: repo or workflow not found`                                                                             |
-  | `node`    | `node: ≥ 20` — fine, and always will be: it is a static `img.shields.io/badge/…`, so it never touches GitHub |
-  | `license` | `license: repo not found`                                                                                    |
+    | Badge     | Renders as                                                                                                   |
+    | --------- | ------------------------------------------------------------------------------------------------------------ |
+    | `ci`      | `ci: repo or workflow not found`                                                                             |
+    | `node`    | `node: ≥ 20` — fine, and always will be: it is a static `img.shields.io/badge/…`, so it never touches GitHub |
+    | `license` | `license: repo not found`                                                                                    |
 
-  The `license` badge fixes itself the moment the repository is public. The `ci` badge additionally needs `.github/workflows/ci.yml` to exist _on the default branch_, so it stays broken until someone merges this branch, even after the repository is public. Expect: public + merged → both go green, with no edit to README.md.
+    The `license` badge fixes itself the moment the repository is public. The `ci` badge additionally needs `.github/workflows/ci.yml` to exist _on the default branch_, so it stays broken until someone merges this branch, even after the repository is public. Expect: public + merged → both go green, with no edit to README.md.
 - **`npx github:FormulaMonks/renderizr` hangs for anyone without repo access.** It is the first command in README.md, and on a machine that has never authenticated to GitHub it produces no output at all — a clean-machine smoke test had it still running, silent, at 120 seconds. The cause is not npm: `npx` shells out to `git`, and this repository is not readable anonymously. Confirm the cause without a clean machine —
 
-  ```bash
-  curl -s -o /dev/null -w '%{http_code}\n' https://api.github.com/repos/FormulaMonks/renderizr
-  ```
+    ```bash
+    curl -s -o /dev/null -w '%{http_code}\n' https://api.github.com/repos/FormulaMonks/renderizr
+    ```
 
-  404 today, 200 once it is public. Anonymous git then has nothing to authenticate with, the credential helper blocks on a prompt, and a piped `npx` never answers it — hence silence rather than an error. Nothing in this repository can improve that; it is git's prompt, not ours. Note that a maintainer _cannot_ reproduce it on their own laptop: the macOS keychain helper supplies credentials and the clone simply works. Public repository → the clone succeeds for everyone and the command works as documented.
+    404 today, 200 once it is public. Anonymous git then has nothing to authenticate with, the credential helper blocks on a prompt, and a piped `npx` never answers it — hence silence rather than an error. Nothing in this repository can improve that; it is git's prompt, not ours. Note that a maintainer _cannot_ reproduce it on their own laptop: the macOS keychain helper supplies credentials and the clone simply works. Public repository → the clone succeeds for everyone and the command works as documented.
 
 Do not "fix" either by removing it. The only correct action is to make the repository public and merge this branch, then re-check both in a browser and on a machine that has never authenticated to GitHub.
 

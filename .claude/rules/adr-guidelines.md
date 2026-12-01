@@ -54,15 +54,15 @@ To supersede or amend a decision, create a **new ADR**. **Both ADRs always point
 - A **superseded** ADR no longer reads `Accepted`: the back-pointer replaces the status word, and that is the only edit of its kind an already-merged ADR may receive.
 - An **amended** ADR moves from `Accepted` to `Amended`, and the back-pointer is an additional paragraph. **One line per amendment** — where several ADRs amend the same one, each gets its own paragraph, oldest first, never joined with "and":
 
-  ```markdown
-  ## Status
+    ```markdown
+    ## Status
 
-  Amended
+    Amended
 
-  Amended by [15. Secrets management and environment validation](0015-secrets-management-and-env-validation.md).
+    Amended by [15. Secrets management and environment validation](0015-secrets-management-and-env-validation.md).
 
-  Amended by [17. Database migrations on deploy](0017-database-migrations-on-deploy.md).
-  ```
+    Amended by [17. Database migrations on deploy](0017-database-migrations-on-deploy.md).
+    ```
 
 - **Reference** carries no weight: it changes nothing about the older ADR, which keeps whatever status it had. Use it for the ADRs a decision rests on.
 - **One pointer per line**, whatever the kind. Never join two with "and".
