@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { anyScopeCarries } from "../src/model/carries.js";
 import { findUnspellable, makeArtifactSafe } from "./escapes.js";
 import {
+    dropPreloadMarkers,
     payloadFile,
     payloadSource,
     RESOLVED_SET_MODULE,
@@ -351,10 +352,7 @@ export function artifact({ workspace, branding, set, version, buildDate }) {
                                       // under `--single-file`; the page dies
                                       // on a ReferenceError when the reader
                                       // opens the documentation.
-                                      output.code.replace(
-                                          /__VITE_PRELOAD__/g,
-                                          "void 0",
-                                      ),
+                                      dropPreloadMarkers(output.code),
                                   )
                                 : String(output.source),
                     });
