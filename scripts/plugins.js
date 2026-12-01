@@ -296,6 +296,19 @@ const ICON_TAG = /<link[^>]*rel="icon"[^>]*>/g;
 const basename = (href) => href.replace(/^.*[/\\]/, "").split("?")[0];
 
 /**
+ * Vite's preload marker, with the id Vite 8.4 appends to it. Vite leaves it
+ * behind on a dynamic import it inlines, and nothing resolves it afterwards,
+ * so the page dies on a ReferenceError. Without the id in the pattern, the
+ * id stays glued to the `void 0` that replaces the marker and the chunk no
+ * longer parses.
+ */
+const PRELOAD_MARKER = /__VITE_PRELOAD__(?:[\da-f]{32})?/g;
+
+/** `code` with every Vite preload marker replaced by `void 0`. */
+export const dropPreloadMarkers = (code) =>
+    code.replace(PRELOAD_MARKER, "void 0");
+
+/**
  * Folds every emitted chunk and stylesheet into the HTML, leaving one file with
  * no network dependencies at all.
  */
@@ -311,14 +324,9 @@ export function singleFile() {
                 if (fileName.endsWith(".html")) continue;
 
                 if (output.type === "chunk") {
-                    // Vite leaves this marker behind when dynamic imports are
-                    // inlined; nothing resolves it afterwards and the page dies
-                    // on a ReferenceError.
                     scripts.set(
                         basename(fileName),
-                        makeArtifactSafe(
-                            output.code.replace(/__VITE_PRELOAD__/g, "void 0"),
-                        ),
+                        makeArtifactSafe(dropPreloadMarkers(output.code)),
                     );
                 } else if (fileName.endsWith(".css")) {
                     styles.set(basename(fileName), String(output.source));

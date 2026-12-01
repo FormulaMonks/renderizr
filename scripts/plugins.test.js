@@ -161,6 +161,20 @@ test("Vite's preload marker is neutralized rather than left dangling", () => {
     assert.equal((html.match(/void 0/g) ?? []).length, 2);
 });
 
+test("Vite 8.4's hashed preload marker is neutralized whole", () => {
+    // Vite 8.4 appends a 32-digit hex id to the marker. Left behind, the id
+    // sticks to `void 0` (`void 0fbceaeb…`) and the chunk no longer parses.
+    const bundle = makeBundle({
+        code: 'import("./docs.js").then(() => __VITE_PRELOAD__fbceaeb420aa49ca8ce0f2e1a4b1c2d3);',
+    });
+    runSingleFile(bundle);
+
+    const html = String(bundle["index.html"].source);
+    assert.ok(!html.includes("__VITE_PRELOAD__"));
+    assert.ok(!html.includes("fbceaeb420"));
+    assert.ok(html.includes("then(() => void 0)"));
+});
+
 test("$& and friends in minified vendor code are not read as substitutions", () => {
     // A literal `$&` in a replacement string splices the whole match back in;
     // getting this wrong produces a plausible-looking file with the bundle
