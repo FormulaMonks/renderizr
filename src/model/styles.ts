@@ -156,6 +156,45 @@ export function shadeColor(color: string, percentAsInteger: number): string {
         .slice(1)}`;
 }
 
+/** The relative luminance of a `#rrggbb` or `#rgb` color, or null for any other form. */
+function luminance(color: string): number | null {
+    const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(color.trim())?.[1];
+    if (!hex) return null;
+    const full =
+        hex.length === 3
+            ? [...hex].map((digit) => digit + digit).join("")
+            : hex;
+    const [r, g, b] = [0, 2, 4].map((at) => {
+        const channel = Number.parseInt(full.slice(at, at + 2), 16) / 255;
+        return channel <= 0.03928
+            ? channel / 12.92
+            : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * The WCAG contrast ratio between two colors, from 1 to 21, or null when
+ * either is in a form other than `#rrggbb` or `#rgb`.
+ */
+export function contrastRatio(a: string, b: string): number | null {
+    const la = luminance(a);
+    const lb = luminance(b);
+    if (la === null || lb === null) return null;
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** WCAG's least contrast for large text, which a boundary's name is. */
+const READABLE_CONTRAST = 3;
+
+/**
+ * Whether `color` reads on `background`. Colors the ratio can't measure
+ * read unless they are the same.
+ */
+const readsOn = (color: string, background: string) =>
+    (contrastRatio(color, background) ?? (color === background ? 1 : 21)) >=
+    READABLE_CONTRAST;
+
 const inScheme = (style: StyleDefinition, scheme: ColorScheme) =>
     style.colorScheme === undefined || style.colorScheme === scheme;
 
@@ -478,8 +517,11 @@ export const explicitRelationshipStyle = (
  * its own resolved style, overridden field by field by `Boundary` and
  * `Boundary:<type>`: its fill is the canvas background unless a boundary
  * style sets one, its stroke is the element's resolved stroke unless a
- * boundary style sets one, and text the color of the fill falls back to the
- * stroke. A deployment node keeps its own style. The engine draws whatever
+ * boundary style sets one, and text that doesn't read on the fill (under 3:1,
+ * such as a theme's dark text on the dark canvas) falls back to the stroke,
+ * or to the scheme's text color when the stroke doesn't read either. A color
+ * a boundary style sets stays as set. A deployment node keeps its own style.
+ * The engine draws whatever
  * shape it names as a rectangle (spec 8).
  */
 export function findBoundaryStyle(
@@ -501,7 +543,12 @@ export function findBoundaryStyle(
         override.background ?? SCHEME_DEFAULTS[scheme].background;
     const stroke = override.stroke ?? style.stroke;
     const color =
-        override.color ?? (style.color === background ? stroke : style.color);
+        override.color ??
+        [style.color, stroke].find(
+            (candidate) =>
+                candidate !== undefined && readsOn(candidate, background),
+        ) ??
+        SCHEME_DEFAULTS[scheme].color;
 
     return {
         ...style,

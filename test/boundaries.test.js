@@ -501,6 +501,36 @@ test("a boundary's text falls back to its stroke when it matches the fill", () =
     assert.equal(web.color, web.stroke);
 });
 
+test("a boundary's text falls back to its stroke when it doesn't read on the dark canvas", () => {
+    const m = styled([
+        { tag: "Software System", background: "#ffd700", color: "#000000" },
+    ]);
+    const light = findBoundaryStyle(m, m.findElementById("shop"), "Light");
+    assert.equal(light.color, "#000000", "black on white reads");
+
+    const dark = findBoundaryStyle(m, m.findElementById("shop"), "Dark");
+    assert.equal(dark.background, "#111111");
+    assert.equal(dark.stroke, "#e6c200", "the gold darkened 10%");
+    assert.equal(dark.color, "#e6c200", "black on the dark canvas falls back");
+});
+
+test("a boundary's text takes the scheme's color when neither text nor stroke reads", () => {
+    const m = styled([
+        { tag: "Software System", background: "#222222", color: "#000000" },
+    ]);
+    const dark = findBoundaryStyle(m, m.findElementById("shop"), "Dark");
+    assert.equal(dark.color, "#cccccc");
+});
+
+test("a boundary's text color set by Boundary stays, readable or not", () => {
+    const m = styled([
+        { tag: "Software System", background: "#ffd700", color: "#000000" },
+        { tag: "Boundary", color: "#000000" },
+    ]);
+    const dark = findBoundaryStyle(m, m.findElementById("shop"), "Dark");
+    assert.equal(dark.color, "#000000");
+});
+
 test("a boundary background from Boundary leaves the element's resolved stroke", () => {
     const m = styled([
         { tag: "Software System", stroke: "#123456" },
