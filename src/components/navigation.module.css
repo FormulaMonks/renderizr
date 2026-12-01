@@ -125,18 +125,24 @@
         gap: 2rem;
     }
 
+    /*
+     * The description sits beside the title while it keeps a readable
+     * width, and stacks under it, as on a phone, once it can't.
+     */
     .titleAndDesc {
         flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 1.5rem;
+        gap: 0.35rem 1.5rem;
 
         & section {
+            flex: 1 1 20rem;
             min-width: 0;
         }
     }
 
     .brand {
-        flex: none;
+        flex: 0 1 auto;
     }
 
     .workspaceTitle {

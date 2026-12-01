@@ -218,24 +218,54 @@
 }
 
 /*
- * The edit toolbar (spec 17.1): its groups sit beside the read-only ones
- * and wrap between them. In editing the whole toolbar takes the row under
- * the view's title, so the title keeps its width and a save status that
- * changes its text never moves the canvas.
+ * The edit toolbar (spec 17.1). In editing the reading groups stay where
+ * reading shows them, beside the view's title, while the title keeps at
+ * least 20rem; past that they move under it together. The edit groups, from
+ * arranging to saving, take a row of their own beneath, aligned to the
+ * right like the rest. On a phone every group joins the one row that
+ * scrolls sideways.
  */
+.readingButtons,
 .editToolbar {
     display: contents;
 }
 
 @media (min-width: 768px) {
+    /* The groups become the header's own items, so they line up with the title. */
     :global(html[data-editing]) .currentView {
         flex-wrap: wrap;
-        gap: 0.6rem 1rem;
+        justify-content: flex-end;
+        gap: 0.6rem 0.4rem;
+    }
+
+    :global(html[data-editing]) .description {
+        flex: 1 1 20rem;
+        margin-inline-end: 0.6rem;
     }
 
     :global(html[data-editing]) .controlButtons {
+        display: contents;
+    }
+
+    :global(html[data-editing]) .btnGroup {
+        flex: none;
+    }
+
+    /* Wider than the column, the reading groups wrap among themselves. */
+    :global(html[data-editing]) .readingButtons {
+        display: flex;
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: inherit;
+    }
+
+    :global(html[data-editing]) .editToolbar {
+        display: flex;
         flex: 1 1 100%;
-        justify-content: flex-start;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: inherit;
     }
 }
 

@@ -535,7 +535,12 @@ export default class CurrentView extends Component {
     }
 
     #addControlButtons(container: HTMLElement, view: ModelView) {
-        container.innerHTML = `
+        // The reading groups in a box of their own, so in editing they move
+        // under the title together rather than one group at a time.
+        const reading = document.createElement("div");
+        reading.className = styles.readingButtons;
+        container.appendChild(reading);
+        reading.innerHTML = `
             <div class="actions ${styles.btnGroup}">
                 <button class="zoom-out" title="Zoom out" aria-label="Zoom out">${zoomOutIcon}</button>
                 <button class="zoom-in" title="Zoom in" aria-label="Zoom in">${zoomInIcon}</button>
@@ -558,7 +563,7 @@ export default class CurrentView extends Component {
             </div>
         `;
         // After the label toggles, painted as the page last showed it.
-        this.#perspective?.mount(container);
+        this.#perspective?.mount(reading);
 
         // Builds compile edit mode out, so no pencil reaches them (ADR 15).
         if (__RENDERIZR_EDIT_MODE__ && this.#editingRoute) {
