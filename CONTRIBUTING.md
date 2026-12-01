@@ -376,9 +376,9 @@ What a good pull request looks like here:
 1. You open the PR against `main`. Two workflows run on it: CI (`.github/workflows/ci.yml`) — lint, typecheck, the test suite and the end-to-end render on Node 22, 24 and 26, an npm install and build on Node 22.13, and a check that the PR _title_ is a conventional commit — and CodeQL (`.github/workflows/codeql.yml`). The OpenSSF Scorecard check (`.github/workflows/scorecard.yml`) does **not** run on pull requests, deliberately: it scores properties of the repository itself (branch protection, token permissions, pinned dependencies, maintenance activity) rather than of your diff, and `publish_results: true` needs an `id-token: write` token that a pull request — a fork's especially — does not get. It runs on pushes to `main`, on branch-protection changes and weekly. A red Scorecard is therefore a maintainer's problem, never a blocker on your PR.
 2. A maintainer (see [MAINTAINERS.md](MAINTAINERS.md)) reviews it. Expect a first response within about a week; this is a small project and reviews come in bursts. A ping on the PR after that is entirely fair.
 3. Review comments come in three flavors, and reviewers label them so you never have to guess:
-   - **blocking** — must change before merge.
-   - **suggestion** — take it or explain why not; either answer merges.
-   - **nit** — cosmetic, never blocking.
+    - **blocking** — must change before merge.
+    - **suggestion** — take it or explain why not; either answer merges.
+    - **nit** — cosmetic, never blocking.
 4. Push fixes as new commits rather than force-pushing while a review is in flight, so reviewers can read the delta. Squashing happens at merge, so the intermediate commits cost nothing.
 5. Once approved and green, a maintainer merges. **The maintainer squash-merges every PR**: the squash commit message is the conventional-commit header the release tooling reads, so the maintainer edits it to say what the whole PR did, not what the last commit did.
 6. Nothing merges into `main` without a passing CI run and one approving review from someone other than the author, maintainers' own changes included. A ruleset on `main` enforces the pull request, the resolved review threads and the passing `ci` check. It requires no approving review, so the review is a rule the maintainers hold themselves to; [MAINTAINERS.md](MAINTAINERS.md#the-rules-maintainers-hold-themselves-to) writes it down so anyone can point at it when someone breaks it.

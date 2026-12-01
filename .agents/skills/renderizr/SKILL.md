@@ -69,11 +69,11 @@ Renderizr takes a `workspace.json` or a `workspace.dsl`, as a local path or a UR
 - **Several workspaces of Structurizr's enterprise pattern**: pass them all, or their folder, in any order. Renderizr takes the landscape scoped workspace as the entry point and follows each software system's element link to a `workspace.json` or `workspace.dsl`. See [flags](./references/flags.md).
 - **A URL**: passed straight through, for example the Big Bank plc example:
 
-  ```bash
-  npx github:FormulaMonks/renderizr \
-    https://raw.githubusercontent.com/structurizr/structurizr/main/structurizr-export/src/test/resources/big-bank-plc.json \
-    --artifact --out /tmp/big-bank
-  ```
+    ```bash
+    npx github:FormulaMonks/renderizr \
+      https://raw.githubusercontent.com/structurizr/structurizr/main/structurizr-export/src/test/resources/big-bank-plc.json \
+      --artifact --out /tmp/big-bank
+    ```
 
 In a Scaffoldizr repository `workspace.json` holds the views' layout as well as the exported model: Renderizr's edit mode and Structurizr Local save layout into it, and Structurizr's `merge` keeps that layout when the DSL changes. Render it, and never edit it by hand.
 
@@ -82,9 +82,9 @@ In a Scaffoldizr repository `workspace.json` holds the views' layout as well as 
 1. **Find the workspace.** Look for `./architecture/workspace.json`. If only `workspace.dsl` exists, export it first and say so; do not silently render a stale JSON. An export that overwrites a `workspace.json` holding layout loses it: when one exists, export with `merge -layout workspace.json`.
 2. **Render it**, into a temporary directory rather than the repository, unless the user asked you to keep the output:
 
-   ```bash
-   npx github:FormulaMonks/renderizr ./architecture/workspace.json --artifact --out /tmp/renderizr-out
-   ```
+    ```bash
+    npx github:FormulaMonks/renderizr ./architecture/workspace.json --artifact --out /tmp/renderizr-out
+    ```
 
 3. **Check it** before publishing: see [verifying](./references/verifying.md).
 4. **Publish it** with the rules above, or hand over `--single-file`'s `index.html` when the user wants one file to keep or send.
