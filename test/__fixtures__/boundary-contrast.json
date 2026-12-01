@@ -1,0 +1,94 @@
+{
+    "name": "Boundary Contrast",
+    "description": "A software system styled with dark text on a light fill, as the Scaffoldizr yellow theme styles one. Its container view draws it as a boundary on the canvas, where the dark text has to read in the dark scheme too.",
+    "model": {
+        "people": [
+            {
+                "id": "1",
+                "name": "Customer",
+                "tags": "Element,Person",
+                "relationships": [
+                    {
+                        "id": "5",
+                        "sourceId": "1",
+                        "destinationId": "3",
+                        "description": "Places orders through",
+                        "technology": "HTTPS",
+                        "tags": "Relationship"
+                    }
+                ]
+            }
+        ],
+        "softwareSystems": [
+            {
+                "id": "2",
+                "name": "Shop",
+                "description": "Takes and tracks orders.",
+                "tags": "Element,Software System",
+                "containers": [
+                    {
+                        "id": "3",
+                        "name": "Web Application",
+                        "description": "Serves the storefront.",
+                        "technology": "TypeScript",
+                        "tags": "Element,Container",
+                        "relationships": [
+                            {
+                                "id": "6",
+                                "sourceId": "3",
+                                "destinationId": "4",
+                                "description": "Reads and writes orders in",
+                                "technology": "SQL",
+                                "tags": "Relationship"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "4",
+                        "name": "Database",
+                        "description": "Holds orders.",
+                        "technology": "PostgreSQL",
+                        "tags": "Element,Container"
+                    }
+                ]
+            }
+        ]
+    },
+    "views": {
+        "configuration": {
+            "styles": {
+                "elements": [
+                    {
+                        "tag": "Person",
+                        "background": "#b8860b",
+                        "color": "#ffffff",
+                        "shape": "Person"
+                    },
+                    {
+                        "tag": "Software System",
+                        "background": "#ffd700",
+                        "color": "#000000"
+                    },
+                    {
+                        "tag": "Container",
+                        "background": "#ffeb3b",
+                        "color": "#000000"
+                    }
+                ]
+            }
+        },
+        "containerViews": [
+            {
+                "key": "Containers",
+                "softwareSystemId": "2",
+                "description": "The shop's containers inside its boundary.",
+                "elements": [
+                    { "id": "1", "x": 475, "y": 100 },
+                    { "id": "3", "x": 475, "y": 600 },
+                    { "id": "4", "x": 475, "y": 1100 }
+                ],
+                "relationships": [{ "id": "5" }, { "id": "6" }]
+            }
+        ]
+    }
+}
