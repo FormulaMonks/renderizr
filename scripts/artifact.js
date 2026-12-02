@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { anyScopeCarries } from "../src/model/carries.js";
 import { findUnspellable, makeArtifactSafe } from "./escapes.js";
 import {
@@ -61,16 +62,33 @@ export const BRANDING_FILE = "branding.css";
 /** The documentation runtime, which the entry imports on demand. */
 export const DOCS_RUNTIME_FILE = "renderizr-docs.js";
 
+/** Renderizr's own folder, which `npx` puts inside a `node_modules`. */
+const PACKAGE_ROOT = fileURLToPath(new URL("..", import.meta.url));
+
 /**
- * Whether the module `id` is vendor code: a package, or one of the helpers
- * Vite adds, which packages import too. Keeping those helpers out of the
- * entry keeps the vendor chunk from importing the entry back.
+ * The test for whether a module id is vendor code, for Renderizr installed
+ * at `root`: a package, or one of the helpers Vite adds, which packages
+ * import too. Keeping those helpers out of the entry keeps the vendor chunk
+ * from importing the entry back.
+ *
+ * A package is a module under a `node_modules` below `root`, or outside
+ * `root`. The part of the path above `root` does not count: `npx` installs
+ * Renderizr itself in a `node_modules`, and every module would be vendor
+ * code, leaving no `renderizr.js` (#385).
  */
-const isVendor = (id) =>
-    id.includes("/node_modules/") ||
-    (id.startsWith("\0") &&
-        id !== RESOLVED_WORKSPACE_MODULE &&
-        id !== RESOLVED_SET_MODULE);
+export function vendorTest(root) {
+    const prefix = `${root.replaceAll("\\", "/").replace(/\/+$/, "")}/`;
+    return (id) => {
+        if (id.startsWith("\0"))
+            return (
+                id !== RESOLVED_WORKSPACE_MODULE && id !== RESOLVED_SET_MODULE
+            );
+        const path = id.startsWith(prefix) ? id.slice(prefix.length - 1) : id;
+        return path.includes("/node_modules/");
+    };
+}
+
+const isVendor = vendorTest(PACKAGE_ROOT);
 
 /** The file the bundler would give the entry, were it ever written. */
 const UNUSED_ENTRY_FILE = "renderizr-entry.js";
@@ -323,6 +341,12 @@ export function artifact({ workspace, branding, set, version, buildDate }) {
             name: "renderizr:artifact",
             enforce: "post",
             generateBundle(_options, bundle) {
+                // Without it the shell loads no code and the page stays
+                // blank: fail here rather than in the published page.
+                if (bundle[ENTRY_FILE]?.type !== "chunk")
+                    this.error(
+                        `The build wrote no ${ENTRY_FILE}, so the page would load none of Renderizr's code. Please report this at https://github.com/FormulaMonks/renderizr/issues with the Vite version the build printed.`,
+                    );
                 const files = [];
                 const html = bundle["index.html"];
                 files.push({

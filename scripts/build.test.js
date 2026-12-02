@@ -8,6 +8,7 @@ import {
     readFile,
     readdir,
     rm,
+    symlink,
     writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -700,6 +701,48 @@ test("two --artifact renders of different workspaces write byte-identical runtim
         runtimeOf(await manifestOf(bigBank.out)),
         runtime,
         "the manifests list different runtimes",
+    );
+});
+
+/**
+ * Renderizr as `npx` installs it: the package's files inside another
+ * `node_modules`, beside its dependencies. The dependencies come from a link
+ * to the repository's own, so the copy builds offline.
+ */
+const npxInstall = once(async () => {
+    const install = join(SCRATCH, "npx");
+    const root = join(install, "node_modules/@formula-monks/renderizr");
+    const { files } = JSON.parse(
+        await readFile(join(REPO_ROOT, "package.json"), "utf-8"),
+    );
+    for (const path of [
+        "package.json",
+        ...files.filter((path) => !path.startsWith("!")),
+    ])
+        await cp(join(REPO_ROOT, path), join(root, path), { recursive: true });
+    await symlink(join(REPO_ROOT, "node_modules"), join(root, "node_modules"));
+    return root;
+});
+
+test("--artifact writes renderizr.js when npx installs Renderizr under node_modules", async () => {
+    const root = await npxInstall();
+    const out = join(SCRATCH, "artifact-npx");
+    const result = await runCli([EMPTY, "--out", out, "--artifact"], {
+        env: OFFLINE,
+        script: join(root, "scripts/build.js"),
+    });
+    assert.equal(
+        result.code,
+        0,
+        `build failed:\n${result.stdout}\n${result.stderr}`,
+    );
+
+    // The same runtime as the build from the repository, byte for byte.
+    const { out: repoOut } = await emptyArtifact();
+    assert.deepEqual(
+        runtimeOf(await manifestOf(out)),
+        runtimeOf(await manifestOf(repoOut)),
+        "the npx install wrote a different runtime from the repository's",
     );
 });
 
