@@ -162,7 +162,9 @@ export async function loadSet(
         locations.map(async (location) =>
             member(
                 location,
-                await prepareWorkspace(await readJson(location, context)),
+                await prepareWorkspace(await readJson(location, context), {
+                    source: location.url ?? location.path,
+                }),
             ),
         ),
     );
@@ -536,7 +538,12 @@ async function followLink({ location, element, carrier, link }, context) {
             `which is scoped to ${system.name}, a different software system than ${element.name}.`,
         );
     }
-    return member(location, await prepareWorkspace(workspace));
+    return member(
+        location,
+        await prepareWorkspace(workspace, {
+            source: location.url ?? location.path,
+        }),
+    );
 }
 
 /* ------------------------------------------------------------------ check */

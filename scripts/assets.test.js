@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import {
     DOWNLOAD_TIMEOUT_MS,
     isUrl,
@@ -1206,6 +1207,205 @@ test("a theme's icon names resolve against the theme's URL and are inlined", asy
             );
         },
     );
+});
+
+/**
+ * Write a workspace into `dir` that names `themes`, and a theme at
+ * `themes/local/theme.json` with an icon beside it.
+ */
+async function writeLocalThemeWorkspace(dir, themes) {
+    await mkdir(join(dir, "themes", "local"), { recursive: true });
+    await writeFile(
+        join(dir, "themes", "local", "theme.json"),
+        JSON.stringify({
+            elements: [
+                { tag: "Local Theme", icon: "local.png" },
+                {
+                    tag: "Remote Icon",
+                    icon: "https://example.test/icons/themed.png",
+                },
+            ],
+            relationships: [{ tag: "Local Line", color: "#123456" }],
+        }),
+    );
+    await writeFile(join(dir, "themes", "local", "local.png"), PNG);
+    const source = join(dir, "workspace.json");
+    await writeFile(
+        source,
+        JSON.stringify({
+            name: "Local theme",
+            model: {},
+            views: { configuration: { themes } },
+        }),
+    );
+    return source;
+}
+
+const styleByTag = (workspace, tag) =>
+    (workspace.views.configuration.styles.elements ?? []).find(
+        (style) => style.tag === tag,
+    );
+
+test("a theme named by its path is read beside the workspace, and its icons beside the theme", async () => {
+    await withTempDir(async (dir) => {
+        const source = await writeLocalThemeWorkspace(dir, [
+            "themes/local/theme.json",
+        ]);
+        await withFetch(
+            { "https://example.test/icons/themed.png": { body: PNG } },
+            async (calls) => {
+                // From another folder, so the path can't resolve against it.
+                const workspace = await loadWorkspace(source, { cwd: "/" });
+                const { configuration } = workspace.views;
+
+                assert.deepEqual(configuration.themes, []);
+                assert.equal(
+                    styleByTag(workspace, "Local Theme").icon,
+                    `data:image/png;base64,${PNG.toString("base64")}`,
+                );
+                assert.ok(
+                    styleByTag(workspace, "Remote Icon").icon.startsWith(
+                        "data:image/png;base64,",
+                    ),
+                );
+                assert.equal(
+                    configuration.styles.relationships[0].tag,
+                    "Local Line",
+                );
+                assert.deepEqual(
+                    calls.map(({ url }) => url),
+                    ["https://example.test/icons/themed.png"],
+                );
+            },
+        );
+    });
+});
+
+test("a theme named by a file: URL is read too", async () => {
+    await withTempDir(async (dir) => {
+        const source = await writeLocalThemeWorkspace(dir, [
+            pathToFileURL(join(dir, "themes", "local", "theme.json")).href,
+        ]);
+        await withFetch({ default: { body: PNG } }, async () => {
+            const workspace = await loadWorkspace(source);
+            assert.ok(
+                styleByTag(workspace, "Local Theme").icon.startsWith(
+                    "data:image/png;base64,",
+                ),
+            );
+        });
+    });
+});
+
+test("a theme file that is missing warns, and the build goes on without it", async () => {
+    await withTempDir(async (dir) => {
+        const source = await writeLocalThemeWorkspace(dir, [
+            "themes/missing.json",
+        ]);
+        const { value: workspace, text } = await captured(process.stderr, () =>
+            withFetch({}, () => loadWorkspace(source)),
+        );
+
+        assert.match(
+            text,
+            /warning: could not load theme themes\/missing\.json — .*ENOENT/,
+        );
+        assert.deepEqual(workspace.views.configuration.themes, []);
+        assert.equal(styleByTag(workspace, "Local Theme"), undefined);
+    });
+});
+
+test("theme icons missing beside a theme file warn once, and their styles draw none", async () => {
+    await withTempDir(async (dir) => {
+        const source = await writeLocalThemeWorkspace(dir, [
+            "themes/local/theme.json",
+        ]);
+        const theme = join(dir, "themes", "local", "theme.json");
+        await writeFile(
+            theme,
+            JSON.stringify({
+                elements: [
+                    { tag: "Gone A", icon: "a.png" },
+                    { tag: "Gone B", icon: "b.png" },
+                    { tag: "Local Theme", icon: "local.png" },
+                ],
+            }),
+        );
+        const { value: workspace, text } = await captured(process.stderr, () =>
+            withFetch({}, () => loadWorkspace(source)),
+        );
+
+        assert.equal(
+            text.match(/warning: /g)?.length,
+            1,
+            `expected one warning, got:\n${text}`,
+        );
+        assert.match(
+            text,
+            /could not read 2 icons on disk, .*a\.png \(ENOENT\)/,
+        );
+        assert.equal(styleByTag(workspace, "Gone A").icon, undefined);
+        assert.equal(styleByTag(workspace, "Gone B").icon, undefined);
+        assert.match(
+            styleByTag(workspace, "Local Theme").icon,
+            /^data:image\/png/,
+        );
+        assert.ok(!text.includes("file://"), "the warning names a file: URL");
+    });
+});
+
+test("an edited theme file shows on the next load", async () => {
+    await withTempDir(async (dir) => {
+        const source = await writeLocalThemeWorkspace(dir, [
+            "themes/local/theme.json",
+        ]);
+        await withFetch({ default: { body: PNG } }, async () => {
+            await loadWorkspace(source);
+            await writeFile(
+                join(dir, "themes", "local", "theme.json"),
+                JSON.stringify({ elements: [{ tag: "Edited" }] }),
+            );
+            const again = await loadWorkspace(source);
+
+            assert.ok(styleByTag(again, "Edited"), "the edit never showed");
+            assert.equal(styleByTag(again, "Local Theme"), undefined);
+        });
+    });
+});
+
+test("a remote workspace resolves a relative theme against its URL and never reads a file", async () => {
+    const workspace = {
+        name: "Remote",
+        model: {},
+        views: {
+            configuration: {
+                themes: ["themes/one.json", "file:///etc/theme.json"],
+                styles: {
+                    elements: [{ tag: "Sneaky", icon: "file:///etc/icon.png" }],
+                },
+            },
+        },
+    };
+    const { value: loaded, text } = await captured(process.stderr, () =>
+        withFetch(
+            {
+                "https://example.test/workspace.json": {
+                    body: JSON.stringify(workspace),
+                },
+                "https://example.test/themes/one.json": {
+                    body: { elements: [{ tag: "Relative" }] },
+                },
+            },
+            () => loadWorkspace("https://example.test/workspace.json"),
+        ),
+    );
+
+    assert.ok(styleByTag(loaded, "Relative"));
+    assert.match(
+        text,
+        /could not load theme file:\/\/\/etc\/theme\.json — a remote workspace can't read a local theme/,
+    );
+    assert.equal(styleByTag(loaded, "Sneaky").icon, undefined);
 });
 
 test("a theme icon name that cannot be inlined is left as its resolved URL", async () => {

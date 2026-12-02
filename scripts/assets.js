@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { renderDocumentation } from "./documentation/index.js";
 import {
     cacheFileName,
@@ -23,6 +24,9 @@ const BROWSER_UA =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 export const isUrl = (value) => /^https?:\/\//i.test(value);
+
+/** Whether `value` is a `file:` URL. */
+const isFileUrl = (value) => /^file:/i.test(value);
 
 const DATA_URI = /^data:[^,]*?(;base64)?,/is;
 
@@ -64,11 +68,15 @@ async function fetchBytes(url) {
     return Buffer.from(await response.arrayBuffer());
 }
 
+/** The bytes at `url`, a `file:` URL or a remote one. */
+const readBytes = (url) =>
+    isFileUrl(url) ? readFile(fileURLToPath(url)) : fetchBytes(url);
+
 const readSource = async (source) =>
     isDataUri(source)
         ? decodeDataUri(source)
-        : isUrl(source)
-          ? fetchBytes(source)
+        : isUrl(source) || isFileUrl(source)
+          ? readBytes(source)
           : readFile(resolve(process.cwd(), source));
 
 /* --------------------------------------------------------------- downloads */
@@ -92,6 +100,9 @@ const reported = new WeakSet();
  * until `RETRY_FAILED_MS` passes, and then runs again.
  */
 function download(url, read) {
+    // A file on disk is read again on every load, so edit mode picks up an
+    // edited theme with the next save.
+    if (isFileUrl(url)) return read(url);
     const known = downloads.get(url);
     if (
         known &&
@@ -603,13 +614,26 @@ function withThemeIcon(style, themeUrl) {
     return { ...style, icon: new URL(icon, themeUrl).href };
 }
 
+/**
+ * Where the `themes` entry `entry` lives: a remote URL as written, else a
+ * path or relative URL resolved against `base`, the workspace file's URL.
+ */
+function themeLocation(entry, base) {
+    if (typeof entry !== "string" || isUrl(entry) || isFileUrl(entry)) {
+        return entry;
+    }
+    return isFileUrl(base)
+        ? pathToFileURL(resolve(dirname(fileURLToPath(base)), entry)).href
+        : new URL(entry, base).href;
+}
+
 /** The theme at `url`. */
 const readTheme = async (url) =>
-    JSON.parse((await fetchBytes(url)).toString("utf8"));
+    JSON.parse((await readBytes(url)).toString("utf8"));
 
 /** The image at `url` as a data URI. */
 async function readImage(url) {
-    const buffer = await fetchBytes(url);
+    const buffer = await readBytes(url);
     return toDataUri(buffer, describeImage(buffer).mime);
 }
 
@@ -619,20 +643,34 @@ async function readImage(url) {
  * that, so every one of them is resolved here and folded into the
  * workspace. An image that cannot be inlined keeps its URL, and the engine
  * draws its placeholder.
+ *
+ * `base` is the URL of the workspace file. A theme that isn't a URL is a
+ * path read against the workspace file's folder, the way the DSL reads
+ * `theme <file>`, and its icons resolve against the theme file. Only a
+ * workspace on disk reads files: a remote one can't pull a local theme or
+ * icon into the page.
  */
-async function inlineWorkspaceAssets(workspace) {
+async function inlineWorkspaceAssets(workspace, base) {
     const views = workspace.views ?? {};
     views.configuration ??= {};
     const configuration = views.configuration;
     configuration.styles ??= {};
     const styles = configuration.styles;
     const themes = configuration.themes ?? [];
+    const local = isFileUrl(base);
+    const readable = (url) => isUrl(url) || (local && isFileUrl(url));
+    const themeUrls = themes.map((entry) => themeLocation(entry, base));
 
     // Downloaded side by side, merged in order: each theme lays its styles
     // under the ones before it.
     const loaded = await Promise.all(
-        themes.map((themeUrl) =>
-            download(themeUrl, readTheme).then(
+        themes.map((themeUrl, index) =>
+            (readable(themeUrls[index])
+                ? download(themeUrls[index], readTheme)
+                : Promise.reject(
+                      new Error("a remote workspace can't read a local theme"),
+                  )
+            ).then(
                 // The download is shared, and the styles change below.
                 (theme) => structuredClone(theme),
                 (error) => {
@@ -646,7 +684,7 @@ async function inlineWorkspaceAssets(workspace) {
         if (!theme) return;
         styles.elements = [
             ...(theme.elements ?? []).map((style) =>
-                withThemeIcon(style, themes[index]),
+                withThemeIcon(style, themeUrls[index]),
             ),
             ...(styles.elements ?? []),
         ];
@@ -662,8 +700,12 @@ async function inlineWorkspaceAssets(workspace) {
     }
 
     const remote = new Map();
+    /** The files on disk that could not be read, with their errors. */
+    const unread = [];
     const collect = (value) => {
-        if (typeof value === "string" && isUrl(value)) remote.set(value, null);
+        if (typeof value === "string" && readable(value)) {
+            remote.set(value, null);
+        }
     };
 
     for (const style of styles.elements ?? []) collect(style.icon);
@@ -678,15 +720,30 @@ async function inlineWorkspaceAssets(workspace) {
             try {
                 remote.set(url, await download(url, readImage));
             } catch (error) {
-                warnOnce(error, `could not inline ${url}`);
+                if (isFileUrl(url)) unread.push({ url, error });
+                else warnOnce(error, `could not inline ${url}`);
             }
         }),
     );
+    if (unread.length) {
+        // A theme copy often keeps only the icons its workspace uses: one
+        // warning stands for every icon it left out.
+        const [{ url, error }] = unread.sort((a, b) =>
+            a.url.localeCompare(b.url),
+        );
+        const count = unread.length === 1 ? "1 icon" : `${unread.length} icons`;
+        process.stderr.write(
+            `warning: could not read ${count} on disk, so their styles draw none; the first is ${fileURLToPath(url)} (${error.code ?? error.message})\n`,
+        );
+    }
+    // A path on this machine means nothing to the page, so an element icon
+    // that stays a `file:` URL is dropped.
+    const inlined = (value) =>
+        remote.get(value) || (isFileUrl(value) ? undefined : value);
 
     for (const style of styles.elements ?? []) {
-        if (style.icon && remote.get(style.icon)) {
-            style.icon = remote.get(style.icon);
-        }
+        if (style.icon) style.icon = inlined(style.icon);
+        if (style.icon === undefined) delete style.icon;
     }
     for (const view of imageViews) {
         for (const field of IMAGE_FIELDS) {
@@ -796,15 +853,33 @@ export function parseWorkspace(raw, source) {
 export async function loadWorkspace(source, { cwd = process.cwd() } = {}) {
     return prepareWorkspace(
         parseWorkspace(await readWorkspace(source, { cwd }), source),
+        { source, cwd },
     );
+}
+
+/**
+ * The URL of the workspace file at `source`, a URL or a path read against
+ * `cwd`. Without a source, a file in `cwd`.
+ */
+function workspaceUrl(source, cwd) {
+    if (source === undefined) {
+        return pathToFileURL(join(cwd, "workspace.json")).href;
+    }
+    return isUrl(source) || isFileUrl(source)
+        ? source
+        : pathToFileURL(resolve(cwd, source)).href;
 }
 
 /**
  * `workspace` ready for the site: checked, its documentation rendered, its
  * Mermaid diagrams read, and its themes, icons and images folded in. Changes
- * `workspace` and returns it.
+ * `workspace` and returns it. `source` is where the workspace came from, a
+ * URL or a path read against `cwd`: its local themes are read against it.
  */
-export async function prepareWorkspace(workspace) {
+export async function prepareWorkspace(
+    workspace,
+    { source, cwd = process.cwd() } = {},
+) {
     validateWorkspace(workspace);
     // Every section and decision of every documentation scope, rendered to
     // HTML once for every mode (ADR 31). The page reads the HTML.
@@ -816,7 +891,7 @@ export async function prepareWorkspace(workspace) {
     for (const notice of readMermaidDiagrams(workspace)) {
         process.stderr.write(`warning: ${notice}\n`);
     }
-    await inlineWorkspaceAssets(workspace);
+    await inlineWorkspaceAssets(workspace, workspaceUrl(source, cwd));
 
     return workspace;
 }

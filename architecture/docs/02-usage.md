@@ -124,6 +124,31 @@ In a [set](#render-a-set), each value comes from its flag, then the workspace's 
 - A relative `renderizr.logo` resolves beside the workspace file, or the workspace URL, that sets it.
 - The build checks only the values it uses. An invalid one fails the build and names the property and the file that sets it, so a workspace's invalid property that a flag overrides goes unchecked.
 
+## Themes
+
+Name a Structurizr theme in `configuration.themes` by its URL, or by the path of a copy committed beside the workspace. A committed copy keeps the same tag styles and icons on every build, with no network and no dependence on the theme's host:
+
+```text
+workspace.json
+themes/
+  amazon-web-services/
+    theme.json
+    amazon-ec2.png
+    amazon-rds.png
+```
+
+```json
+"configuration": {
+    "themes": ["themes/amazon-web-services/theme.json"]
+}
+```
+
+- A path resolves against the workspace file's folder, the way the DSL reads `theme <file>`. A `file:` URL works too.
+- A theme names its icons relative to itself, so keep them in the folder that holds `theme.json`. Download both from the theme's published folder.
+- The build inlines the theme's styles and icons into the page like a remote theme's. A theme file that is missing or broken prints a warning, and the build goes on without it.
+- A workspace rendered from a URL resolves a relative theme against that URL, and never reads a theme or an icon from disk.
+- Edit mode reads a committed theme again each time it reloads the workspace, so an edited theme shows with the next save of the workspace.
+
 ## Default output
 
 Without `--single-file` or `--artifact`, the build writes `index.html`, an `assets/` folder and a favicon, and for a set, one JSON file per software system scoped workspace. The files use relative URLs, so the site works from any folder of a static host such as GitHub Pages or S3. Use `--base` when a host needs absolute asset paths.
@@ -312,7 +337,7 @@ The build writes one file, `index.html`, that works anywhere a URL can point: Gi
 
 Pick the single file when a folder of files is hard to hand over. One file goes in a chat message, an email, a wiki attachment or a bucket with no build step, and it opens off a USB stick on a machine with no network.
 
-The build fetches themes, element icons and a logo referenced by URL, and folds them all in. The page never reaches for the network, so it also works under a strict content security policy.
+The build fetches themes, element icons and a logo referenced by URL, reads the themes committed beside the workspace, and folds them all in. The page never reaches for the network, so it also works under a strict content security policy.
 
 ## Claude artifact
 

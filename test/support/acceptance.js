@@ -12,7 +12,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
     fixture,
@@ -129,9 +129,10 @@ export const INVALID_SET = [
 const THEMES = join(REPO_ROOT, "test/__fixtures__/themes");
 
 /**
- * Remote themes the acceptance set uses, each with a committed copy so the
- * build needs no network: the theme itself, and a folder holding the icons
- * its styles name, relative to the theme's URL. The AWS theme and its icons
+ * Remote themes with a committed copy, so the build needs no network: the
+ * theme itself, and the folder holding the icons its styles name, relative
+ * to the theme's URL. A theme committed beside a workspace and named by its
+ * path is read the same way, its icons beside it. The AWS theme and its icons
  * are copied verbatim from github.com/structurizr/themes at 3bfd26c, the
  * repository that serves static.structurizr.com. Of its 364 icons, only those
  * of the tags `amazon-web-services.json` uses are committed.
@@ -140,11 +141,21 @@ const THEME_COPIES = new Map([
     [
         "https://static.structurizr.com/themes/amazon-web-services-2020.04.30/theme.json",
         {
-            theme: join(THEMES, "amazon-web-services-2020.04.30.json"),
+            theme: join(THEMES, "amazon-web-services-2020.04.30/theme.json"),
             icons: join(THEMES, "amazon-web-services-2020.04.30"),
         },
     ],
 ]);
+
+/**
+ * The theme a workspace at `source` names by its path, `entry`, read against
+ * the workspace's folder the way the build reads it; null for a URL.
+ */
+function localTheme(entry, source) {
+    if (/^[a-z][a-z\d+.-]*:/i.test(entry)) return null;
+    const theme = resolve(dirname(source), entry);
+    return { theme, icons: dirname(theme) };
+}
 
 /** The media types of the icon files committed beside theme copies. */
 const ICON_TYPES = { ".png": "image/png", ".svg": "image/svg+xml" };
@@ -188,7 +199,7 @@ export function prepareWorkspace(entry) {
     configuration.styles ??= {};
     const styles = configuration.styles;
     for (const url of themes) {
-        const copy = THEME_COPIES.get(url);
+        const copy = THEME_COPIES.get(url) ?? localTheme(url, entry.source);
         if (!copy) continue;
         const theme = JSON.parse(readFileSync(copy.theme, "utf-8"));
         styles.elements = [
