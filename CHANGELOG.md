@@ -21,6 +21,18 @@ A `feat!:` or a `BREAKING CHANGE:` footer additionally gets its own breaking-cha
 
 Renderizr is at `1.0.0`, so ordinary semantic versioning applies: a `feat:` bumps the minor, anything else bumps the patch, and a breaking change bumps the major. The CLI's flags and the shape of its output are the public surface that promise covers.
 
+## [3.4.0](https://github.com/FormulaMonks/renderizr/compare/v3.3.1...v3.4.0) (2026-12-02)
+
+
+### Added
+
+* **assets:** load a theme from a file committed beside the workspace ([#387](https://github.com/FormulaMonks/renderizr/issues/387)) ([a3cf29e](https://github.com/FormulaMonks/renderizr/commit/a3cf29ef3d4a9400ecae7c45554fe9ae93eec84e))
+
+
+### Fixed
+
+* **artifact:** keep renderizr.js when npx installs Renderizr under node_modules ([#386](https://github.com/FormulaMonks/renderizr/issues/386)) ([ef58598](https://github.com/FormulaMonks/renderizr/commit/ef58598579aa9020b5c33dc0d7462c1fcecaa9a8))
+
 ## [3.3.1](https://github.com/FormulaMonks/renderizr/compare/v3.3.0...v3.3.1) (2026-12-01)
 
 
