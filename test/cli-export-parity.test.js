@@ -430,15 +430,18 @@ async function toolbarSvg(browser, site, key, scheme, perspective) {
         `location.protocol === "file:" && document.readyState === "complete"`,
     );
     // The OS's own scheme reaches headless Chrome: pin it either way, and
-    // show everything the export shows.
+    // show everything the export shows. Mark the page before the reload, so
+    // the wait below passes only on the reloaded page: the page before it
+    // already meets the rest in the light scheme, with its ERD entities
+    // collapsed.
     await page.evaluate(`
+        window.beforeReload = true;
         localStorage.setItem("renderizr:theme", "${scheme}");
         localStorage.setItem("renderizr:diagram-labels", JSON.stringify({ descriptions: true, technologies: true, entitiesCollapsed: false }));
         location.reload();
     `);
-    await new Promise((done) => setTimeout(done, 500));
     await page.waitFor(
-        `document.documentElement.dataset.theme === "${scheme}" && document.querySelector('[data-ready="true"][data-view-key=${JSON.stringify(key)}]') && typeof window.renderizrExportView === "function"`,
+        `!window.beforeReload && document.documentElement.dataset.theme === "${scheme}" && document.querySelector('[data-ready="true"][data-view-key=${JSON.stringify(key)}]') && typeof window.renderizrExportView === "function"`,
     );
     await page.settle();
     const { svg, png } = await page.evaluate(`(async () => {
