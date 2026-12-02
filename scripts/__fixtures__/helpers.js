@@ -62,16 +62,20 @@ export async function withTempDir(body) {
 }
 
 /**
- * Run `scripts/build.js` in a child process. The CLI calls `process.exit` on
- * bad input, so its failure modes cannot be observed in-process.
+ * Run `scripts/build.js`, or the CLI at `script`, in a child process. The
+ * CLI calls `process.exit` on bad input, so its failure modes cannot be
+ * observed in-process.
  *
  * Resolves with `{ code, stdout, stderr }` whatever the exit status.
  */
-export async function runCli(args, { cwd = REPO_ROOT, env = {} } = {}) {
+export async function runCli(
+    args,
+    { cwd = REPO_ROOT, env = {}, script = BUILD_JS } = {},
+) {
     try {
         const { stdout, stderr } = await run(
             process.execPath,
-            [BUILD_JS, ...args],
+            [script, ...args],
             {
                 cwd,
                 env: { ...process.env, ...env },
