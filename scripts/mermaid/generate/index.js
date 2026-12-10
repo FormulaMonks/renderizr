@@ -31,7 +31,7 @@ import { trim } from "./plugins.js";
 
 /** The Mermaid release the parser is generated from. */
 // renovate: datasource=npm depName=mermaid
-export const MERMAID_VERSION = "12.2.0";
+export const MERMAID_VERSION = "12.4.1";
 
 /**
  * The tools the bundle is made with, pinned so a rerun at the same Mermaid
