@@ -277,7 +277,7 @@
     color: var(--color-primary);
 }
 
-/* A pencil edit mode can't follow reads as unavailable; its tooltip says why. */
+/* A pencil edit mode can't follow reads as unavailable; its hint says why. */
 .btnGroup button[aria-disabled="true"] {
     opacity: 0.45;
     cursor: not-allowed;
@@ -358,4 +358,25 @@
     font-size: 0.8rem;
     white-space: nowrap;
     color: var(--color-primary);
+}
+
+/*
+ * The disabled pencil's hint: a tooltip in the top layer, placed under the
+ * pencil by script. The popover's own centering is undone so `top` and
+ * `left` place it.
+ */
+.hint {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-width: min(20rem, calc(100vw - 12px));
+    padding: 0.4rem 0.6rem;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--color-foreground);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+    pointer-events: none;
 }

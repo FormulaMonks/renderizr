@@ -220,6 +220,57 @@ export function paintEditState(root: ParentNode, state: EditState) {
 const AUTOMATIC_LAYOUT_REASON =
     "This view uses automatic layout; remove `autoLayout` from the DSL to edit it.";
 
+/** How far the pencil's hint keeps from the pencil and the window's edges. */
+const HINT_GAP = 6;
+
+/** Numbers the hints, so each pencil names its own. */
+let hints = 0;
+
+/**
+ * Give the disabled pencil in `group` a hint that says `reason`: a tooltip
+ * that shows at once on hover and on focus (a tap, on a phone), where the
+ * browser's own waits. It opens in the top layer as a popover, so the
+ * toolbar's sideways scroll on a phone can't clip it, and sits under the
+ * pencil, inside the window. The pencil names it as its description, so
+ * assistive technology reads the reason too.
+ */
+function hint(group: HTMLElement, reason: string) {
+    const pencil = group.querySelector<HTMLElement>(".edit-view");
+    if (!pencil) return;
+    const tip = document.createElement("span");
+    tip.id = `edit-hint-${++hints}`;
+    tip.className = `edit-hint ${styles.hint}`;
+    tip.setAttribute("role", "tooltip");
+    tip.setAttribute("popover", "manual");
+    tip.textContent = reason;
+    pencil.setAttribute("aria-describedby", tip.id);
+    group.appendChild(tip);
+
+    const isOpen = () => tip.matches(":popover-open");
+    const show = () => {
+        if (!tip.isConnected || isOpen()) return;
+        tip.showPopover?.();
+        const anchor = pencil.getBoundingClientRect();
+        const room = document.documentElement.clientWidth;
+        const left = Math.min(
+            anchor.right - tip.offsetWidth,
+            room - tip.offsetWidth - HINT_GAP,
+        );
+        tip.style.left = `${Math.max(HINT_GAP, left)}px`;
+        tip.style.top = `${anchor.bottom + HINT_GAP}px`;
+    };
+    const hide = () => {
+        if (isOpen()) tip.hidePopover?.();
+    };
+    pencil.addEventListener("mouseenter", show);
+    pencil.addEventListener("focus", show);
+    pencil.addEventListener("mouseleave", hide);
+    pencil.addEventListener("blur", hide);
+    pencil.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") hide();
+    });
+}
+
 const escapeAttribute = (text: string) =>
     text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -296,7 +347,7 @@ function editToolbar(group: HTMLElement, route: EditingRoute) {
 /**
  * The pencil, or the edit toolbar in editing, for `view`; `null` for an
  * image view, which has no layout to edit. A pencil that edit mode can't
- * follow stays in the toolbar, disabled, and says why; on a filtered view it
+ * follow stays in the toolbar, disabled, and its hint says why; on a filtered view it
  * links to the base view's editing route instead.
  */
 export function editButtons(
@@ -324,9 +375,10 @@ export function editButtons(
     }
 
     // `aria-disabled` rather than `disabled`, so the pencil keeps its focus
-    // and its tooltip, which is where the reason is.
+    // and its hint, which is where the reason is.
     if (reason === "automaticLayout") {
-        group.innerHTML = `<button type="button" class="edit-view" aria-disabled="true" title="${escapeAttribute(AUTOMATIC_LAYOUT_REASON)}" aria-label="Edit the layout. ${escapeAttribute(AUTOMATIC_LAYOUT_REASON)}">${pencilIcon}</button>`;
+        group.innerHTML = `<button type="button" class="edit-view" aria-disabled="true" aria-label="Edit the layout">${pencilIcon}</button>`;
+        hint(group, AUTOMATIC_LAYOUT_REASON);
         return group;
     }
 
@@ -334,12 +386,13 @@ export function editButtons(
     const baseTitle = base ? model.getTitleForView(base) : view.baseViewKey;
     const why = `This is a filtered view of ${baseTitle}; edit the layout there.`;
     group.innerHTML = `
-        <button type="button" class="edit-view" aria-disabled="true" title="${escapeAttribute(why)}" aria-label="Edit the layout. ${escapeAttribute(why)}">${pencilIcon}</button>
+        <button type="button" class="edit-view" aria-disabled="true" aria-label="Edit the layout">${pencilIcon}</button>
         ${
             base
                 ? `<a class="edit-base-view ${styles.editBase}" href="${escapeAttribute(route.href(base.key))}" title="${escapeAttribute(`Edit the layout of ${baseTitle}`)}">Edit base view</a>`
                 : ""
         }
     `;
+    hint(group, why);
     return group;
 }
