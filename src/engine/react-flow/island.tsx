@@ -1632,6 +1632,13 @@ const nodeTypes = {
     sequence: SequenceLayer,
 };
 const edgeTypes = { line: RouteEdge };
+/**
+ * No React Flow badge on the canvas: the page's footer credits React Flow
+ * ("drawn with React Flow"), and the badge would sit on every diagram. React
+ * Flow only looks for its own badge, so in development (the dev server and
+ * edit mode) the console warns that the attribution is hidden; built sites
+ * never run that check.
+ */
 const proOptions = { hideAttribution: true };
 const nodeOrigin: [number, number] = [0, 0];
 const zoomKeys = ["Meta", "Control"];

@@ -315,10 +315,15 @@ test("the pencil on an automatic-layout view is disabled and says why", () => {
     const { toolbar, route, pencil } = toolbarFor("WarehouseAutomatic");
     assert.ok(pencil, "an automatic-layout view shows the pencil");
     assert.equal(pencil.getAttribute("aria-disabled"), "true");
+    const hint = toolbar.element.querySelector(
+        `#${pencil.getAttribute("aria-describedby")}`,
+    );
+    assert.equal(hint?.getAttribute("role"), "tooltip");
     assert.equal(
-        pencil.title,
+        hint.textContent,
         "This view uses automatic layout; remove `autoLayout` from the DSL to edit it.",
     );
+    assert.equal(pencil.title, "", "no native tooltip doubles the hint");
 
     pencil.click();
     assert.deepEqual(route.calls, [], "a disabled pencil goes nowhere");
@@ -341,7 +346,9 @@ test("the pencil on a filtered view is disabled and links to the base view's edi
         "it names the base view",
     );
     assert.match(
-        pencil.title,
+        toolbar.element.querySelector(
+            `#${pencil.getAttribute("aria-describedby")}`,
+        ).textContent,
         /filtered/i,
         "the pencil says why the view itself is read-only",
     );

@@ -22,7 +22,9 @@ import perspectiveOnIcon from "bootstrap-icons/icons/binoculars-fill.svg?raw";
 import Component from "./_component";
 import PopupMenu from "./popup-menu";
 import { type KeyPress, notation, SHORTCUTS, typesText } from "./shortcuts";
-import styles from "./perspective-control.module.css";
+// The view toolbar's own button group, so the control looks like the label
+// toggles beside it, its pressed state included.
+import styles from "./current-view.module.css";
 
 /** What the menu's first entry says, which switches the perspective off. */
 export const NO_PERSPECTIVE = "No perspective";
@@ -87,7 +89,7 @@ export default class PerspectiveControl extends Component {
         const toolbar = this.element;
         if (!toolbar) return;
         const group = document.createElement("div");
-        group.className = `perspective-buttons ${styles.group}`;
+        group.className = `perspective-buttons ${styles.btnGroup}`;
         const button = document.createElement("button");
         button.className = "perspective";
         button.setAttribute("aria-haspopup", "menu");
