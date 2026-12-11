@@ -21,6 +21,13 @@ A `feat!:` or a `BREAKING CHANGE:` footer additionally gets its own breaking-cha
 
 Renderizr is at `1.0.0`, so ordinary semantic versioning applies: a `feat:` bumps the minor, anything else bumps the patch, and a breaking change bumps the major. The CLI's flags and the shape of its output are the public surface that promise covers.
 
+## [3.5.0](https://github.com/FormulaMonks/renderizr/compare/v3.4.0...v3.5.0) (2026-12-10)
+
+
+### Added
+
+* **edit-mode:** show why the pencil is disabled at once ([#391](https://github.com/FormulaMonks/renderizr/issues/391)) ([1b894d2](https://github.com/FormulaMonks/renderizr/commit/1b894d2fc542df881a1e14f7045e3ea417768ae5))
+
 ## [3.4.0](https://github.com/FormulaMonks/renderizr/compare/v3.3.1...v3.4.0) (2026-12-02)
 
 
