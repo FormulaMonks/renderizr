@@ -61,7 +61,7 @@ importers:
         version: 11.1.1
       temml:
         specifier: ^0.14.0
-        version: 0.14.0
+        version: 0.14.1
       vite:
         specifier: ^8.3.6
         version: 8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -1284,8 +1284,8 @@ packages:
     resolution: {integrity: sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w==}
     engines: {node: '>=12'}
 
-  temml@0.14.0:
-    resolution: {integrity: sha512-tz1LW/5IZpThK8c7ZpdTSH/n56eAj+ThirLieErtKxYC3EKCIiB4sKdRUehAgH+fQmvIKqMfP3gqTLBdLpy9zw==}
+  temml@0.14.1:
+    resolution: {integrity: sha512-g4mi74qfAvLPLxI6QRnIIxOVhy3q7cZPMrXFWyh0JOVM47yYWpz5zd7n+Sk+aPDEue/t9rvSnxSW7KKvYPJHRg==}
     engines: {node: '>=18.13.0'}
 
   tiny-inflate@1.0.3:
@@ -2334,7 +2334,7 @@ snapshots:
     dependencies:
       ansi-regex: 6.5.0
 
-  temml@0.14.0: {}
+  temml@0.14.1: {}
 
   tiny-inflate@1.0.3: {}
 
