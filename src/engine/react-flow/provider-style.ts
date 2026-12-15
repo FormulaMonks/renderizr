@@ -3,7 +3,10 @@
  *
  * A view opts in with the view property `renderizr.style` set to a
  * provider: `aws`, `google-cloud` since #399, `azure` since #400 or
- * `oracle-cloud` since #401. Each provider has a
+ * `oracle-cloud` since #401 or `kubernetes` since #402. Since #402 the
+ * property may name several, comma-separated (`aws, kubernetes`): a tag
+ * takes the group of the first style whose prefix it carries, and the
+ * first style gives text, lines and edges. Each provider has a
  * catalog of group kinds keyed by its themes' tag prefixes. Then (AWS
  * named below; Google Cloud works the same with its own catalog):
  *
@@ -46,7 +49,11 @@ import {
     textSize,
 } from "../geometry/label";
 
-export type Provider = "aws" | "google-cloud" | "azure" | "oracle-cloud";
+/**
+ * The style a view asks for: one provider, or since #402 several,
+ * comma-separated, such as `aws, kubernetes`.
+ */
+export type Provider = string;
 
 /** The view property a view opts in with. */
 export const STYLE_PROPERTY = "renderizr.style";
@@ -355,35 +362,84 @@ const ORACLE_CLOUD: Catalog = {
     foreground: { Light: "#312D2A", Dark: "#F5F4F2" },
 };
 
-const CATALOGS: Record<Provider, Catalog> = {
+/* ---------- Kubernetes (#402) ---------- */
+
+/** The Kubernetes logo's blue, which every community icon is drawn in. */
+const K8S_BLUE = "#326CE5";
+
+const K8S_NODE: GroupStyle = {
+    stroke: "#9E9E9E",
+    border: "Solid",
+    rounded: true,
+};
+
+/**
+ * Kubernetes group kinds, from the community icon set's usage example
+ * (`kubernetes/community`, `icons/docs/k8s-exposed-pod.png`): a cluster is
+ * a rounded frame in the logo's blue with the logo on its corner, a
+ * namespace a rounded frame dashed in black with the `ns` icon on its
+ * border, no group has a fill, and text and traffic edges are black. The
+ * set defines no dark scheme and draws no node. Structurizr's
+ * `kubernetes-v0.3` theme tags `ns`, `node` and `master` (the control
+ * plane's old name); `cluster` is ours. A workload that stays a boundary,
+ * such as a deployment with two pods, draws dashed in the blue.
+ */
+const KUBERNETES: Catalog = {
+    prefixes: ["Kubernetes - "],
+    groups: {
+        cluster: { stroke: K8S_BLUE, border: "Solid", rounded: true },
+        ns: { stroke: "foreground", border: "Dashed", rounded: true },
+        node: K8S_NODE,
+        master: K8S_NODE,
+        "control-plane": K8S_NODE,
+    },
+    otherGroup: { stroke: K8S_BLUE, border: "Dashed", rounded: true },
+    foreground: { Light: "#000000", Dark: "#FFFFFF" },
+};
+
+const CATALOGS: Record<string, Catalog> = {
     aws: AWS,
     "google-cloud": GOOGLE_CLOUD,
     azure: AZURE,
     "oracle-cloud": ORACLE_CLOUD,
+    kubernetes: KUBERNETES,
 };
+
+/** The catalogs a style names, in order, skipping names nobody knows. */
+const catalogsOf = (provider: Provider): Catalog[] =>
+    provider
+        .split(",")
+        .map((name) => name.trim())
+        .flatMap((name) => (CATALOGS[name] ? [CATALOGS[name]] : []));
 
 /** The provider a view asks for, if any. */
 export function providerOf(view: ResolvedView): Provider | undefined {
     const value = view.view.properties?.[STYLE_PROPERTY];
-    return value && value in CATALOGS ? (value as Provider) : undefined;
+    return value && catalogsOf(value).length > 0 ? value : undefined;
 }
 
 const tagsOf = (element: ModelElement) =>
     (element.tags ?? "").split(",").map((tag) => tag.trim());
 
-/** The suffixes of an element's tags that carry one of the provider's prefixes. */
-const providerTags = (catalog: Catalog, element: ModelElement) =>
+/**
+ * The tags of an element that carry one of the styles' prefixes: each
+ * suffix, with the catalog whose prefix it carries.
+ */
+const providerTags = (catalogs: Catalog[], element: ModelElement) =>
     tagsOf(element).flatMap((tag) => {
-        const prefix = catalog.prefixes.find((p) => tag.startsWith(p));
-        return prefix ? [tag.slice(prefix.length)] : [];
+        for (const catalog of catalogs) {
+            const prefix = catalog.prefixes.find((p) => tag.startsWith(p));
+            if (prefix) return [{ catalog, suffix: tag.slice(prefix.length) }];
+        }
+        return [];
     });
 
 /** The group an element is tagged as, if any. */
 function groupOf(
-    catalog: Catalog,
+    catalogs: Catalog[],
     element: ModelElement,
 ): GroupStyle | undefined {
-    for (const suffix of providerTags(catalog, element)) {
+    for (const { catalog, suffix } of providerTags(catalogs, element)) {
         const group = catalog.groups[suffix];
         if (group) return group;
     }
@@ -391,8 +447,8 @@ function groupOf(
 }
 
 /** Whether an element carries a service tag of the provider's that is not a group. */
-const isService = (catalog: Catalog, element: ModelElement) =>
-    !groupOf(catalog, element) && providerTags(catalog, element).length > 0;
+const isService = (catalogs: Catalog[], element: ModelElement) =>
+    !groupOf(catalogs, element) && providerTags(catalogs, element).length > 0;
 
 /** What collapsing service nodes leaves: the view, and each leaf's nodes. */
 export type ProviderView = {
@@ -412,7 +468,7 @@ export function collapseServices(
     provider: Provider,
     { keepSpacing = false }: { keepSpacing?: boolean } = {},
 ): ProviderView {
-    const catalog = CATALOGS[provider];
+    const catalog = catalogsOf(provider);
     const boundaries = new Map(
         view.boundaries.map((b) => [b.id, { ...b, children: [...b.children] }]),
     );
@@ -543,11 +599,20 @@ export function leafStyle(
         shape: "Box",
         iconPosition: "Top",
         opacity: 0,
-        color: CATALOGS[provider].foreground[scheme],
+        color: catalogsOf(provider)[0].foreground[scheme],
         metadata: Boolean(services?.length),
         description: false,
     };
 }
+
+/**
+ * Prototype (#402): a name the way a browser may break it. A browser also
+ * breaks after a hyphen, so `data-orders-db-0` wraps to two lines where a
+ * split at spaces sees one; the box then comes out a line short and the
+ * label fit drops the icon. Kubernetes names are kebab-case, so the
+ * estimate breaks there too.
+ */
+const breakable = (name: string) => name.replace(/-(?=\S)/g, "- ");
 
 /** Room left around an icon-only element's icon and text, past the text column's padding. */
 const LEAF_SLACK = 6;
@@ -565,7 +630,13 @@ export function leafSize(
     const column = LEAF.width - 2 * SIDE_PADDING;
     const nameSize = textSize(LEAF.fontSize * NAME_SCALE);
     const metadataSize = textSize(LEAF.fontSize * METADATA_SCALE);
-    const nameLines = wrapLines(leaf.name, column, nameSize, true, measure);
+    const nameLines = wrapLines(
+        breakable(leaf.name),
+        column,
+        nameSize,
+        true,
+        measure,
+    );
     const metadataLines = leaf.metadata
         ? wrapLines(leaf.metadata, column, metadataSize, false, measure)
         : [];
@@ -594,22 +665,25 @@ export function leafSize(
 export const leafMetadata = (services: ModelElement[] | undefined) =>
     services?.map((node) => node.name).join(" / ") ?? "";
 
-/** The group a boundary draws as, if any. */
+/**
+ * The group a boundary draws as, if any: its group kind, or the other
+ * group of the style its first service tag belongs to.
+ */
 function groupFor(
-    catalog: Catalog,
+    catalogs: Catalog[],
     boundary: ResolvedBoundary,
 ): GroupStyle | undefined {
     const element = boundary.kind === "Element" ? boundary.element : undefined;
+    if (!element) return undefined;
     return (
-        element &&
-        (groupOf(catalog, element) ??
-            (isService(catalog, element) ? catalog.otherGroup : undefined))
+        groupOf(catalogs, element) ??
+        providerTags(catalogs, element)[0]?.catalog.otherGroup
     );
 }
 
 /** Prototype (#401): whether a boundary's group centers its name. */
 export const centersName = (boundary: ResolvedBoundary, provider: Provider) =>
-    Boolean(groupFor(CATALOGS[provider], boundary)?.centered);
+    Boolean(groupFor(catalogsOf(provider), boundary)?.centered);
 
 /** A boundary's style as a provider group, when its element is tagged one. */
 export function groupStyle(
@@ -618,8 +692,9 @@ export function groupStyle(
     scheme: Scheme,
     provider: Provider,
 ): ElementStyle {
-    const catalog = CATALOGS[provider];
-    const group = groupFor(catalog, boundary);
+    const catalogs = catalogsOf(provider);
+    const [catalog] = catalogs;
+    const group = groupFor(catalogs, boundary);
     const fill = group?.fill?.[scheme];
     const stroke =
         group?.stroke === "foreground"
@@ -652,7 +727,9 @@ export const edgeStyle = (
     routing: "Orthogonal",
     style: "Solid",
     dashed: false,
-    color: (CATALOGS[provider].edge ?? CATALOGS[provider].foreground)[scheme],
+    color: (catalogsOf(provider)[0].edge ?? catalogsOf(provider)[0].foreground)[
+        scheme
+    ],
     thickness: 2,
     fontSize: 16,
 });
@@ -675,7 +752,13 @@ export function iconRect(
     const width = box.content.width - 2 * SIDE_PADDING;
     const nameSize = textSize(box.fontSize * NAME_SCALE);
     const metadataSize = textSize(box.fontSize * METADATA_SCALE);
-    const nameLines = wrapLines(box.name, width, nameSize, true, measure);
+    const nameLines = wrapLines(
+        breakable(box.name),
+        width,
+        nameSize,
+        true,
+        measure,
+    );
     const metadataLines = box.metadata
         ? wrapLines(box.metadata, width, metadataSize, false, measure)
         : [];
