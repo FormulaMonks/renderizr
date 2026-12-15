@@ -688,8 +688,7 @@ async function inlineWorkspaceAssets(workspace, base) {
     const readable = (url) => isUrl(url) || (local && isFileUrl(url));
     const themeUrls = themes.map((entry) => themeLocation(entry, base));
 
-    // Downloaded side by side, merged in order: each theme lays its styles
-    // under the ones before it.
+    // Downloaded side by side, merged in order below.
     const loadTheme = (url) => {
         // A theme Renderizr hosts reads the copy in the package, whatever
         // workspace names it, so the build needs no network for it.
@@ -713,19 +712,21 @@ async function inlineWorkspaceAssets(workspace, base) {
             ),
         ),
     );
-    loaded.forEach((theme, index) => {
-        if (!theme) return;
-        styles.elements = [
-            ...(theme.elements ?? []).map((style) =>
+    // Themes lay their styles under the workspace's own, in the order the
+    // workspace names them, so a later theme restyles a tag an earlier one
+    // styles, as Structurizr reads them.
+    styles.elements = [
+        ...loaded.flatMap((theme, index) =>
+            (theme?.elements ?? []).map((style) =>
                 withThemeIcon(style, themeUrls[index]),
             ),
-            ...(styles.elements ?? []),
-        ];
-        styles.relationships = [
-            ...(theme.relationships ?? []),
-            ...(styles.relationships ?? []),
-        ];
-    });
+        ),
+        ...(styles.elements ?? []),
+    ];
+    styles.relationships = [
+        ...loaded.flatMap((theme) => theme?.relationships ?? []),
+        ...(styles.relationships ?? []),
+    ];
 
     if (themes.length) {
         // Leaving these in makes the renderer wait on the network at startup.

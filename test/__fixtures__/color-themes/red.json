@@ -1,0 +1,261 @@
+{
+    "name": "Red Theme",
+    "description": "A shop on the default theme and the red hosted theme: a person, a software system, its containers and a container's components, with the boundaries around them.",
+    "model": {
+        "people": [
+            {
+                "id": "1",
+                "name": "Customer",
+                "description": "Buys from the shop.",
+                "tags": "Element,Person",
+                "relationships": [
+                    {
+                        "id": "20",
+                        "sourceId": "1",
+                        "destinationId": "3",
+                        "description": "Shops on",
+                        "technology": "HTTPS",
+                        "tags": "Relationship"
+                    },
+                    {
+                        "id": "21",
+                        "sourceId": "1",
+                        "destinationId": "5",
+                        "description": "Shops on",
+                        "technology": "HTTPS",
+                        "tags": "Relationship"
+                    }
+                ]
+            }
+        ],
+        "softwareSystems": [
+            {
+                "id": "2",
+                "name": "Shop",
+                "description": "Takes and tracks orders.",
+                "tags": "Element,Software System",
+                "containers": [
+                    {
+                        "id": "3",
+                        "name": "Storefront",
+                        "description": "Serves the storefront.",
+                        "technology": "TypeScript",
+                        "tags": "Element,Container",
+                        "relationships": [
+                            {
+                                "id": "22",
+                                "sourceId": "3",
+                                "destinationId": "4",
+                                "description": "Places orders through",
+                                "technology": "HTTPS",
+                                "tags": "Relationship"
+                            },
+                            {
+                                "id": "27",
+                                "sourceId": "3",
+                                "destinationId": "6",
+                                "description": "Places orders through",
+                                "technology": "HTTPS",
+                                "tags": "Relationship"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "4",
+                        "name": "Orders API",
+                        "description": "Takes orders.",
+                        "technology": "Node.js",
+                        "tags": "Element,Container",
+                        "components": [
+                            {
+                                "id": "6",
+                                "name": "Order Controller",
+                                "description": "Answers order requests.",
+                                "technology": "Express",
+                                "tags": "Element,Component",
+                                "relationships": [
+                                    {
+                                        "id": "23",
+                                        "sourceId": "6",
+                                        "destinationId": "7",
+                                        "description": "Saves orders with",
+                                        "technology": "",
+                                        "tags": "Relationship"
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "7",
+                                "name": "Order Repository",
+                                "description": "Reads and writes orders.",
+                                "technology": "Prisma",
+                                "tags": "Element,Component",
+                                "relationships": [
+                                    {
+                                        "id": "24",
+                                        "sourceId": "7",
+                                        "destinationId": "8",
+                                        "description": "Reads and writes orders in",
+                                        "technology": "SQL",
+                                        "tags": "Relationship"
+                                    }
+                                ]
+                            }
+                        ],
+                        "relationships": [
+                            {
+                                "id": "25",
+                                "sourceId": "4",
+                                "destinationId": "8",
+                                "description": "Reads and writes orders in",
+                                "technology": "SQL",
+                                "tags": "Relationship"
+                            },
+                            {
+                                "id": "29",
+                                "sourceId": "4",
+                                "destinationId": "10",
+                                "description": "Charges cards through",
+                                "technology": "HTTPS",
+                                "tags": "Relationship"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "8",
+                        "name": "Orders Database",
+                        "description": "Holds orders.",
+                        "technology": "PostgreSQL",
+                        "tags": "Element,Container"
+                    },
+                    {
+                        "id": "5",
+                        "name": "Mobile App",
+                        "description": "Lets customers order on the go.",
+                        "technology": "Swift",
+                        "tags": "Element,Container",
+                        "relationships": [
+                            {
+                                "id": "28",
+                                "sourceId": "5",
+                                "destinationId": "4",
+                                "description": "Places orders through",
+                                "technology": "HTTPS",
+                                "tags": "Relationship"
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "id": "10",
+                "name": "Payment Provider",
+                "description": "Charges cards.",
+                "tags": "Element,Software System"
+            }
+        ]
+    },
+    "views": {
+        "configuration": {
+            "themes": [
+                "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/default.json",
+                "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/red.json"
+            ]
+        },
+        "containerViews": [
+            {
+                "key": "Containers",
+                "softwareSystemId": "2",
+                "description": "The shop's containers inside its boundary, in red.",
+                "automaticLayout": {
+                    "implementation": "Graphviz",
+                    "rankDirection": "TopBottom",
+                    "rankSeparation": 300,
+                    "nodeSeparation": 300,
+                    "edgeSeparation": 0,
+                    "vertices": false
+                },
+                "elements": [
+                    {
+                        "id": "1"
+                    },
+                    {
+                        "id": "3"
+                    },
+                    {
+                        "id": "4"
+                    },
+                    {
+                        "id": "5"
+                    },
+                    {
+                        "id": "8"
+                    },
+                    {
+                        "id": "10"
+                    }
+                ],
+                "relationships": [
+                    {
+                        "id": "20"
+                    },
+                    {
+                        "id": "21"
+                    },
+                    {
+                        "id": "22"
+                    },
+                    {
+                        "id": "25"
+                    },
+                    {
+                        "id": "28"
+                    },
+                    {
+                        "id": "29"
+                    }
+                ]
+            }
+        ],
+        "componentViews": [
+            {
+                "key": "Components",
+                "containerId": "4",
+                "description": "The Orders API's components inside its boundary, in red.",
+                "automaticLayout": {
+                    "implementation": "Graphviz",
+                    "rankDirection": "TopBottom",
+                    "rankSeparation": 300,
+                    "nodeSeparation": 300,
+                    "edgeSeparation": 0,
+                    "vertices": false
+                },
+                "elements": [
+                    {
+                        "id": "3"
+                    },
+                    {
+                        "id": "6"
+                    },
+                    {
+                        "id": "7"
+                    },
+                    {
+                        "id": "8"
+                    }
+                ],
+                "relationships": [
+                    {
+                        "id": "23"
+                    },
+                    {
+                        "id": "24"
+                    },
+                    {
+                        "id": "27"
+                    }
+                ]
+            }
+        ]
+    }
+}

@@ -6,7 +6,18 @@
  */
 
 /** The hosted themes, by file name without `.json`. */
-export const THEMES = ["default", "shapes", "status"];
+export const THEMES = [
+    "default",
+    "shapes",
+    "status",
+    "red",
+    "yellow",
+    "green",
+    "purple",
+    "orange",
+    "magenta",
+    "gray",
+];
 
 /** The folder in the package that holds the hosted themes. */
 const THEMES_DIR = new URL("../themes/", import.meta.url);
