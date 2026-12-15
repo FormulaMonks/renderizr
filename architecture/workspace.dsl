@@ -26,7 +26,13 @@ workspace "Renderizr" {
     }
 
     views {
-        themes "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/default.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/shapes.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/status.json"
+        # The release whose hosted themes the views use. release-please bumps it
+        # on each release pull request, and release.yml then runs
+        # `pnpm architecture:themes` to carry it into workspace.json.
+        # x-release-please-start-version
+        !const VERSION "3.5.0"
+        # x-release-please-end
+        themes "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v${VERSION}/themes/default.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v${VERSION}/themes/shapes.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v${VERSION}/themes/status.json"
 
         !const AUTHOR "Author: Andrés Zorro <andres.zorro@monks.com>"
 

@@ -153,6 +153,8 @@ themes/
 
 Renderizr hosts three themes at each release tag, served by jsDelivr. Name them by URL, with the tag of the release you want:
 
+<!-- The release tag below is an example, written once. Leave it as it is on every release: the one theme version a release bumps is `VERSION` in architecture/workspace.dsl. -->
+
 ```text
 themes "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/default.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/shapes.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/status.json"
 ```
