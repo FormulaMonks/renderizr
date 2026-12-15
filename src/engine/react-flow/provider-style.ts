@@ -66,6 +66,8 @@ type GroupStyle = {
     text?: Record<Scheme, string>;
     /** Prototype (#401): rounded corners, square when unset. */
     rounded?: boolean;
+    /** Prototype (#401): the icon and name centered at the top, not at the left. */
+    centered?: boolean;
 };
 
 /** What a provider's style is made of, keyed by the tags its themes use. */
@@ -280,7 +282,9 @@ const ociGroup = (
             Dark: mix(DARK_CANVAS, OCI_NEUTRAL_3, rest.dark ?? DARK_TINT),
         },
     }),
-    ...(rest.rounded && { rounded: true }),
+    // Oracle centers the names of the groups it rounds: location groups,
+    // the region, domains and other groups.
+    ...(rest.rounded && { rounded: true, centered: true }),
     ...(rest.sienna && { text: { Light: OCI_SIENNA, Dark: "#D9895F" } }),
 });
 
@@ -590,6 +594,23 @@ export function leafSize(
 export const leafMetadata = (services: ModelElement[] | undefined) =>
     services?.map((node) => node.name).join(" / ") ?? "";
 
+/** The group a boundary draws as, if any. */
+function groupFor(
+    catalog: Catalog,
+    boundary: ResolvedBoundary,
+): GroupStyle | undefined {
+    const element = boundary.kind === "Element" ? boundary.element : undefined;
+    return (
+        element &&
+        (groupOf(catalog, element) ??
+            (isService(catalog, element) ? catalog.otherGroup : undefined))
+    );
+}
+
+/** Prototype (#401): whether a boundary's group centers its name. */
+export const centersName = (boundary: ResolvedBoundary, provider: Provider) =>
+    Boolean(groupFor(CATALOGS[provider], boundary)?.centered);
+
 /** A boundary's style as a provider group, when its element is tagged one. */
 export function groupStyle(
     boundary: ResolvedBoundary,
@@ -598,11 +619,7 @@ export function groupStyle(
     provider: Provider,
 ): ElementStyle {
     const catalog = CATALOGS[provider];
-    const element = boundary.kind === "Element" ? boundary.element : undefined;
-    const group =
-        element &&
-        (groupOf(catalog, element) ??
-            (isService(catalog, element) ? catalog.otherGroup : undefined));
+    const group = groupFor(catalog, boundary);
     const fill = group?.fill?.[scheme];
     const stroke =
         group?.stroke === "foreground"

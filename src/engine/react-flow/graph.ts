@@ -95,6 +95,7 @@ import {
     leafMetadata,
     leafSize,
     leafStyle,
+    centersName,
     providerOf,
 } from "./provider-style";
 import {
@@ -1069,7 +1070,15 @@ function drawView(
             mermaid
                 ? { ...input, padding: MERMAID_GROUP_PADDING }
                 : collapsed
-                  ? { ...input, bandAtTop: true, padding: GROUP_PADDING }
+                  ? {
+                        ...input,
+                        bandAtTop: true,
+                        padding: GROUP_PADDING,
+                        centerName: centersName(
+                            view.boundaries.find((b) => b.id === input.id)!,
+                            collapsed.provider,
+                        ),
+                    }
                   : input,
     );
     const keys = edgeKeys(view.relationships, drawn);
