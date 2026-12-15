@@ -1,0 +1,24 @@
+# Hand translation of the AmazonWebServicesDeployment view
+direction: right
+aws: Amazon Web Services {
+  icon: https://icons.terrastruct.com/aws%2F_Group%20Icons%2FAWS-Cloud_light-bg.svg
+  style: {stroke: "#232F3E"; fill: white}
+  region: US-East-1 {
+    icon: https://icons.terrastruct.com/aws%2F_Group%20Icons%2FRegion_light-bg.svg
+    style: {stroke: "#00A4A6"; stroke-dash: 4; fill: white}
+    dns: DNS router {shape: image; icon: https://icons.terrastruct.com/aws%2FNetworking%20&%20Content%20Delivery%2FAmazon-Route-53.svg}
+    lb: Load Balancer {shape: image; icon: https://icons.terrastruct.com/aws%2FNetworking%20&%20Content%20Delivery%2FElastic-Load-Balancing.svg}
+    asg: Autoscaling group {
+      icon: https://icons.terrastruct.com/aws%2FCompute%2FAmazon-EC2-Auto-Scaling.svg
+      style: {stroke: "#ED7100"; stroke-dash: 4; fill: white}
+      web: "Web Application\n(Ubuntu server)" {shape: image; icon: https://icons.terrastruct.com/aws%2FCompute%2FAmazon-EC2.svg}
+    }
+    rds: Amazon RDS {
+      style: {stroke: "#3B48CC"; fill: white}
+      db: "Database Schema\n(MySQL)" {shape: image; icon: https://icons.terrastruct.com/aws%2FDatabase%2FAmazon-RDS.svg}
+    }
+    dns -> lb: Forwards requests to [HTTPS]
+    lb -> asg.web: Forwards requests to [HTTPS]
+    asg.web -> rds.db: Reads from and writes to [MySQL/SSL]
+  }
+}

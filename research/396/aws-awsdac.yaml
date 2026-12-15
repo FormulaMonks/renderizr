@@ -1,0 +1,77 @@
+# Hand translation of the AmazonWebServicesDeployment view
+Diagram:
+  DefinitionFiles:
+    - Type: URL
+      Url: "https://raw.githubusercontent.com/awslabs/diagram-as-code/main/definitions/definition-for-aws-icons-light.yaml"
+  Resources:
+    Canvas:
+      Type: AWS::Diagram::Canvas
+      Direction: horizontal
+      Children:
+        - AWSCloud
+    AWSCloud:
+      Type: AWS::Diagram::Cloud
+      Direction: horizontal
+      Preset: AWSCloud
+      Title: Amazon Web Services
+      Children:
+        - USEast1
+    USEast1:
+      Type: AWS::Region
+      Title: US-East-1
+      Direction: horizontal
+      Children:
+        - DNS
+        - LB
+        - ASG
+        - RDS
+    DNS:
+      Type: AWS::Route53::HostedZone
+      Title: DNS router
+    LB:
+      Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+      Preset: Application Load Balancer
+      Title: Load Balancer
+    ASG:
+      Type: AWS::AutoScaling::AutoScalingGroup
+      Title: Autoscaling group
+      Children:
+        - Web
+    Web:
+      Type: AWS::EC2::Instance
+      Title: "Web Application\n(Ubuntu server)"
+    RDS:
+      Type: AWS::Diagram::VerticalStack
+      Children:
+        - DB
+    DB:
+      Type: AWS::RDS::DBInstance
+      Title: "Database Schema\n(MySQL)"
+  Links:
+    - Source: DNS
+      SourcePosition: E
+      Target: LB
+      TargetPosition: W
+      TargetArrowHead:
+        Type: Open
+      Labels:
+        SourceRight:
+          Title: "HTTPS"
+    - Source: LB
+      SourcePosition: E
+      Target: Web
+      TargetPosition: W
+      TargetArrowHead:
+        Type: Open
+      Labels:
+        SourceRight:
+          Title: "HTTPS"
+    - Source: Web
+      SourcePosition: E
+      Target: DB
+      TargetPosition: W
+      TargetArrowHead:
+        Type: Open
+      Labels:
+        SourceRight:
+          Title: "MySQL/SSL"
