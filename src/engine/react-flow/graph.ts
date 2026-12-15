@@ -89,6 +89,7 @@ import { indicatorKinds } from "../geometry/indicators";
 import {
     collapseServices,
     edgeStyle,
+    GROUP_PADDING,
     groupStyle,
     iconRect,
     leafMetadata,
@@ -834,7 +835,10 @@ function drawView(
     // Prototype (#397): a view in a provider's style collapses its service
     // nodes before anything is laid out.
     const provider = providerOf(asResolved);
-    const collapsed = provider ? collapseServices(asResolved) : undefined;
+    // "Calculate layout" keeps the separations its dialog asks for.
+    const collapsed = provider
+        ? collapseServices(asResolved, { keepSpacing: Boolean(calculate) })
+        : undefined;
     const view: ResolvedView = collapsed?.view ?? asResolved;
     const animation = animationOf(model, view);
     if (view.image) {
@@ -1045,7 +1049,7 @@ function drawView(
             mermaid
                 ? { ...input, padding: MERMAID_GROUP_PADDING }
                 : collapsed
-                  ? { ...input, bandAtTop: true }
+                  ? { ...input, bandAtTop: true, padding: GROUP_PADDING }
                   : input,
     );
     const keys = edgeKeys(view.relationships, drawn);
@@ -1582,7 +1586,11 @@ function layOutView(
         parent,
         boundaries,
         vertices: layout.edges,
-        gap: mermaid ? MERMAID_GROUP_PADDING : BOUNDARY_PADDING,
+        gap: mermaid
+            ? MERMAID_GROUP_PADDING
+            : providerOf(view)
+              ? GROUP_PADDING
+              : BOUNDARY_PADDING,
         rankAxis:
             rankDirection === "LeftRight" || rankDirection === "RightLeft"
                 ? "x"

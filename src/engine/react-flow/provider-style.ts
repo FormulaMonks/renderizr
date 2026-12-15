@@ -125,7 +125,10 @@ export type ProviderView = {
  * into that child, innermost first, so `Amazon RDS > MySQL > Database
  * Schema` draws as one element. Relationships to a collapsed node go.
  */
-export function collapseServices(view: ResolvedView): ProviderView {
+export function collapseServices(
+    view: ResolvedView,
+    { keepSpacing = false }: { keepSpacing?: boolean } = {},
+): ProviderView {
     const boundaries = new Map(
         view.boundaries.map((b) => [b.id, { ...b, children: [...b.children] }]),
     );
@@ -163,6 +166,9 @@ export function collapseServices(view: ResolvedView): ProviderView {
     return {
         view: {
             ...view,
+            ...(!keepSpacing && {
+                automaticLayout: tighter(view.automaticLayout),
+            }),
             boundaries: kept,
             elements: view.elements.filter((e) => !removed.has(e.id)),
             relationships: view.relationships.filter(
@@ -177,6 +183,33 @@ export function collapseServices(view: ResolvedView): ProviderView {
 
 /** How big an icon-only element is: room for the icon and two short lines. */
 const LEAF = { width: 200, height: 170, fontSize: 18 };
+
+/**
+ * The room a provider group keeps around its children, in place of
+ * `BOUNDARY_PADDING`'s 50: the same shrink as the separations, so nested
+ * groups do not pile up margins around small icons.
+ */
+export const GROUP_PADDING = 25;
+
+/** The width of a default C4 box, which Structurizr's separations suit. */
+const C4_WIDTH = 450;
+
+/**
+ * Automatic layout's separations, scaled to icon-only elements: the gaps
+ * Structurizr's defaults leave between 450-wide boxes, shrunk as much as
+ * the elements shrink. Edge labels still get their own room from Dagre.
+ */
+function tighter(
+    settings: ResolvedView["automaticLayout"],
+): ResolvedView["automaticLayout"] {
+    const scale = LEAF.width / C4_WIDTH;
+    return {
+        ...settings,
+        rankSeparation: Math.round(settings.rankSeparation * scale),
+        nodeSeparation: Math.round(settings.nodeSeparation * scale),
+        edgeSeparation: Math.round(settings.edgeSeparation * scale),
+    };
+}
 
 /**
  * An element's style, icon-only: the box drawn at zero opacity, so only the
