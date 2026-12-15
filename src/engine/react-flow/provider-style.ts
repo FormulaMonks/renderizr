@@ -1,8 +1,10 @@
 /**
  * Prototype (#397): draw a deployment view in a cloud provider's style.
  *
- * A view opts in with the view property `renderizr.style` set to `aws`.
- * Then:
+ * A view opts in with the view property `renderizr.style` set to a
+ * provider: `aws`, or `google-cloud` since #399. Each provider has a
+ * catalog of group kinds keyed by its themes' tag prefixes. Then (AWS
+ * named below; Google Cloud works the same with its own catalog):
  *
  * - a deployment node tagged as an AWS group kind (Cloud, Region, VPC,
  *   availability zone, subnet, Auto Scaling group) draws as a provider
@@ -43,78 +45,189 @@ import {
     textSize,
 } from "../geometry/label";
 
-export type Provider = "aws";
+export type Provider = "aws" | "google-cloud";
 
 /** The view property a view opts in with. */
 export const STYLE_PROPERTY = "renderizr.style";
 
-const AWS_PREFIX = "Amazon Web Services - ";
-
 type Scheme = "Light" | "Dark";
 
-/** The foreground: text, lines and the AWS Cloud border. */
-const FOREGROUND: Record<Scheme, string> = {
-    Light: "#232F3E",
-    Dark: "#FFFFFF",
-};
-
 type GroupStyle = {
-    /** A category color, or the scheme's foreground. */
-    stroke: string | "foreground";
-    border: "Solid" | "Dashed";
+    /** A category color, the scheme's foreground, or the group's own fill. */
+    stroke: string | "foreground" | "fill";
+    border: "Solid" | "Dashed" | "Dotted";
+    /**
+     * Prototype (#399): a fill per scheme. A group with a fill and no
+     * `stroke` of its own draws its border in the fill, so it shows none.
+     */
+    fill?: Record<Scheme, string>;
 };
 
-const CLOUD: GroupStyle = { stroke: "foreground", border: "Solid" };
-const REGION: GroupStyle = { stroke: "#00A4A6", border: "Dashed" };
-const ZONE: GroupStyle = { stroke: "#00A4A6", border: "Dashed" };
-const VPC: GroupStyle = { stroke: "#8C4FFF", border: "Solid" };
-const PUBLIC: GroupStyle = { stroke: "#7AA116", border: "Solid" };
-const PRIVATE: GroupStyle = { stroke: "#00A4A6", border: "Solid" };
-const SCALING: GroupStyle = { stroke: "#ED7100", border: "Dashed" };
+/** What a provider's style is made of, keyed by the tags its themes use. */
+type Catalog = {
+    /** Tag prefixes of the provider's themes, one per theme family. */
+    prefixes: string[];
+    /** Group kinds by the tag suffix after a prefix. */
+    groups: Record<string, GroupStyle>;
+    /** What a boundary of the provider's that is no group kind draws as. */
+    otherGroup?: GroupStyle;
+    /** Text and lines of elements. */
+    foreground: Record<Scheme, string>;
+    /** A group's name; the foreground when unset. */
+    groupText?: Record<Scheme, string>;
+    /** Edges; the foreground when unset. */
+    edge?: Record<Scheme, string>;
+};
+
+/* ---------- AWS (#397) ---------- */
+
+const AWS_CLOUD: GroupStyle = { stroke: "foreground", border: "Solid" };
+const AWS_REGION: GroupStyle = { stroke: "#00A4A6", border: "Dashed" };
+const AWS_ZONE: GroupStyle = { stroke: "#00A4A6", border: "Dashed" };
+const AWS_VPC: GroupStyle = { stroke: "#8C4FFF", border: "Solid" };
+const AWS_PUBLIC: GroupStyle = { stroke: "#7AA116", border: "Solid" };
+const AWS_PRIVATE: GroupStyle = { stroke: "#00A4A6", border: "Solid" };
+const AWS_SCALING: GroupStyle = { stroke: "#ED7100", border: "Dashed" };
 
 /**
  * AWS group kinds by the tag suffix Structurizr's themes give them. The
  * themes spell some differently from one version to the next, and none has
  * an availability zone, so `Availability Zone` is ours.
  */
-const AWS_GROUPS: Record<string, GroupStyle> = {
-    Cloud: CLOUD,
-    Region: REGION,
-    "Availability Zone": ZONE,
-    VPC: VPC,
-    "Virtual private cloud VPC": VPC,
-    "VPC Virtual private cloud VPC": VPC,
-    "VPC subnet public": PUBLIC,
-    "VPC subnet private": PRIVATE,
-    "Auto Scaling": SCALING,
-    "EC2 Auto Scaling": SCALING,
+const AWS: Catalog = {
+    prefixes: ["Amazon Web Services - "],
+    groups: {
+        Cloud: AWS_CLOUD,
+        Region: AWS_REGION,
+        "Availability Zone": AWS_ZONE,
+        VPC: AWS_VPC,
+        "Virtual private cloud VPC": AWS_VPC,
+        "VPC Virtual private cloud VPC": AWS_VPC,
+        "VPC subnet public": AWS_PUBLIC,
+        "VPC subnet private": AWS_PRIVATE,
+        "Auto Scaling": AWS_SCALING,
+        "EC2 Auto Scaling": AWS_SCALING,
+    },
+    foreground: { Light: "#232F3E", Dark: "#FFFFFF" },
+};
+
+/* ---------- Google Cloud (#399) ---------- */
+
+/** The dark canvas the dark fills are mixed over: `SCHEME_DEFAULTS.Dark`. */
+const DARK_CANVAS = "#111111";
+
+/** How much of a hue a dark fill takes over the dark canvas. */
+const DARK_TINT = 0.2;
+
+/** `#rrggbb` mixed `amount` of the way from `base` to `hue`. */
+function mix(base: string, hue: string, amount: number): string {
+    const channels = (c: string) =>
+        [1, 3, 5].map((at) => Number.parseInt(c.slice(at, at + 2), 16));
+    const [b, h] = [channels(base), channels(hue)];
+    return `#${b
+        .map((value, i) =>
+            Math.round(value + (h[i] - value) * amount)
+                .toString(16)
+                .padStart(2, "0"),
+        )
+        .join("")}`;
+}
+
+/**
+ * A Google Cloud zone: the pastel fill of Google's icon kit on light, no
+ * border, and on dark (which Google does not define) its Material hue at a
+ * fifth over the dark canvas.
+ */
+const zone = (light: string, hue: string): GroupStyle => ({
+    stroke: "fill",
+    border: "Solid",
+    fill: { Light: light, Dark: mix(DARK_CANVAS, hue, DARK_TINT) },
+});
+
+const GC_PROJECT = zone("#F6F6F6", "#9E9E9E");
+const GC_LOGICAL = zone("#E3F2FD", "#2196F3");
+
+/**
+ * Google Cloud group kinds. Google's icon kit ("GCP icons and sample
+ * diagrams", as draw.io's `mxgraph.gcp2` zones carry it) draws zones as
+ * filled rectangles with 2px corners, no border, no shadow and a grey name
+ * at the top left. Structurizr's Google Cloud themes tag only services, so
+ * every name here is ours. The kit has no VPC network zone; it draws as a
+ * logical grouping.
+ */
+const GOOGLE_CLOUD: Catalog = {
+    prefixes: ["Google Cloud - ", "Google Cloud Platform - "],
+    groups: {
+        "Google Cloud": GC_PROJECT,
+        Project: GC_PROJECT,
+        Account: zone("#E8EAF6", "#3F51B5"),
+        Region: zone("#ECEFF1", "#607D8B"),
+        Zone: zone("#FFF3E0", "#FF9800"),
+        "VPC Network": GC_LOGICAL,
+        Subnetwork: zone("#EDE7F6", "#673AB7"),
+        Firewall: zone("#FBE9E7", "#FF5722"),
+        "Kubernetes Cluster": zone("#FCE4EC", "#E91E63"),
+        Pod: zone("#E8F5E9", "#4CAF50"),
+        "Instance Group": zone("#F9FBE7", "#CDDC39"),
+        "Replica Pool": zone("#E0F7FA", "#00BCD4"),
+        "Logical Grouping": GC_LOGICAL,
+        "Infrastructure System": zone("#F3E5F5", "#9C27B0"),
+        "On-Premises": zone("#EFEBE9", "#795548"),
+        "External SaaS Providers": zone("#FFEBEE", "#F44336"),
+        "External Data Sources": zone("#FFF8E1", "#FFC107"),
+        "External Infrastructure 1st Party": zone("#E1F5FE", "#03A9F4"),
+        "External Infrastructure 3rd Party": zone("#E0F2F1", "#009688"),
+        "Optional Component": { stroke: "#4284F3", border: "Dotted" },
+    },
+    // A service node that stays a boundary, such as a GKE cluster's
+    // `Kubernetes Engine` node, reads as a logical grouping.
+    otherGroup: GC_LOGICAL,
+    foreground: { Light: "#424242", Dark: "#E0E0E0" },
+    groupText: { Light: "#757575", Dark: "#BDBDBD" },
+    // The kit's primary path.
+    edge: { Light: "#4284F3", Dark: "#4284F3" },
+};
+
+const CATALOGS: Record<Provider, Catalog> = {
+    aws: AWS,
+    "google-cloud": GOOGLE_CLOUD,
 };
 
 /** The provider a view asks for, if any. */
 export function providerOf(view: ResolvedView): Provider | undefined {
-    return view.view.properties?.[STYLE_PROPERTY] === "aws" ? "aws" : undefined;
+    const value = view.view.properties?.[STYLE_PROPERTY];
+    return value && value in CATALOGS ? (value as Provider) : undefined;
 }
 
 const tagsOf = (element: ModelElement) =>
     (element.tags ?? "").split(",").map((tag) => tag.trim());
 
-/** The AWS group an element is tagged as, if any. */
-function groupOf(element: ModelElement): GroupStyle | undefined {
-    for (const tag of tagsOf(element)) {
-        if (!tag.startsWith(AWS_PREFIX)) continue;
-        const group = AWS_GROUPS[tag.slice(AWS_PREFIX.length)];
+/** The suffixes of an element's tags that carry one of the provider's prefixes. */
+const providerTags = (catalog: Catalog, element: ModelElement) =>
+    tagsOf(element).flatMap((tag) => {
+        const prefix = catalog.prefixes.find((p) => tag.startsWith(p));
+        return prefix ? [tag.slice(prefix.length)] : [];
+    });
+
+/** The group an element is tagged as, if any. */
+function groupOf(
+    catalog: Catalog,
+    element: ModelElement,
+): GroupStyle | undefined {
+    for (const suffix of providerTags(catalog, element)) {
+        const group = catalog.groups[suffix];
         if (group) return group;
     }
     return undefined;
 }
 
-/** Whether an element carries an AWS service tag that is not a group. */
-const isService = (element: ModelElement) =>
-    !groupOf(element) &&
-    tagsOf(element).some((tag) => tag.startsWith(AWS_PREFIX));
+/** Whether an element carries a service tag of the provider's that is not a group. */
+const isService = (catalog: Catalog, element: ModelElement) =>
+    !groupOf(catalog, element) && providerTags(catalog, element).length > 0;
 
 /** What collapsing service nodes leaves: the view, and each leaf's nodes. */
 export type ProviderView = {
+    provider: Provider;
     view: ResolvedView;
     /** The service nodes each element stands for, outermost first. */
     services: Map<string, ModelElement[]>;
@@ -127,8 +240,10 @@ export type ProviderView = {
  */
 export function collapseServices(
     view: ResolvedView,
+    provider: Provider,
     { keepSpacing = false }: { keepSpacing?: boolean } = {},
 ): ProviderView {
+    const catalog = CATALOGS[provider];
     const boundaries = new Map(
         view.boundaries.map((b) => [b.id, { ...b, children: [...b.children] }]),
     );
@@ -137,7 +252,21 @@ export function collapseServices(
     for (const boundary of [...view.boundaries].reverse()) {
         const current = boundaries.get(boundary.id)!;
         if (current.kind !== "Element") continue;
-        if (!isService(current.element) || current.children.length !== 1)
+        // Prototype (#399): an untagged node, such as `PostgreSQL 16` in
+        // `Cloud SQL`, collapses too when it is a service node's only
+        // child, so the service draws as one element.
+        const parentElement = current.parent
+            ? boundaries.get(current.parent)
+            : undefined;
+        const runtime =
+            providerTags(catalog, current.element).length === 0 &&
+            parentElement?.kind === "Element" &&
+            isService(catalog, parentElement.element) &&
+            parentElement.children.length === 1;
+        if (
+            !(isService(catalog, current.element) || runtime) ||
+            current.children.length !== 1
+        )
             continue;
         const [child] = current.children;
         // A child that is itself still a boundary keeps the node.
@@ -164,6 +293,7 @@ export function collapseServices(
             return { ...current, depth: depthOf(current) };
         });
     return {
+        provider,
         view: {
             ...view,
             ...(!keepSpacing && {
@@ -228,11 +358,13 @@ export function leafStyle(
     style: ElementStyle,
     services: ModelElement[] | undefined,
     scheme: Scheme,
+    provider: Provider,
 ): ElementStyle {
-    const service = services?.at(-1);
-    const icon = service
-        ? findElementStyle(model, service, scheme, []).icon
-        : undefined;
+    // The innermost node with an icon: an untagged runtime node has none.
+    const icon = [...(services ?? [])]
+        .reverse()
+        .map((node) => findElementStyle(model, node, scheme, []).icon)
+        .find(Boolean);
     return {
         ...style,
         ...LEAF,
@@ -242,7 +374,7 @@ export function leafStyle(
         shape: "Box",
         iconPosition: "Top",
         opacity: 0,
-        color: FOREGROUND[scheme],
+        color: CATALOGS[provider].foreground[scheme],
         metadata: Boolean(services?.length),
         description: false,
     };
@@ -298,37 +430,45 @@ export function groupStyle(
     boundary: ResolvedBoundary,
     style: ElementStyle,
     scheme: Scheme,
+    provider: Provider,
 ): ElementStyle {
+    const catalog = CATALOGS[provider];
+    const element = boundary.kind === "Element" ? boundary.element : undefined;
     const group =
-        boundary.kind === "Element" ? groupOf(boundary.element) : undefined;
+        element &&
+        (groupOf(catalog, element) ??
+            (isService(catalog, element) ? catalog.otherGroup : undefined));
+    const fill = group?.fill?.[scheme];
+    const stroke =
+        group?.stroke === "foreground"
+            ? catalog.foreground[scheme]
+            : group?.stroke === "fill"
+              ? fill
+              : group?.stroke;
     return {
         ...style,
-        ...(group && {
-            stroke:
-                group.stroke === "foreground"
-                    ? FOREGROUND[scheme]
-                    : group.stroke,
-            border: group.border,
-        }),
-        // No fill: a group shows the canvas, light or dark.
-        background: "none",
+        ...(group && { stroke, border: group.border }),
+        // No fill unless the provider fills its groups: AWS's show the
+        // canvas, light or dark; Google Cloud's are tinted zones.
+        background: fill ?? "none",
         strokeWidth: 2,
-        color: FOREGROUND[scheme],
+        color: (catalog.groupText ?? catalog.foreground)[scheme],
         metadata: false,
         fontSize: LEAF.fontSize,
     };
 }
 
-/** An edge's style: orthogonal, solid and thin, in the foreground color. */
+/** An edge's style: orthogonal, solid and thin, in the provider's line color. */
 export const edgeStyle = (
     style: RelationshipStyle,
     scheme: Scheme,
+    provider: Provider,
 ): RelationshipStyle => ({
     ...style,
     routing: "Orthogonal",
     style: "Solid",
     dashed: false,
-    color: FOREGROUND[scheme],
+    color: (CATALOGS[provider].edge ?? CATALOGS[provider].foreground)[scheme],
     thickness: 2,
     fontSize: 16,
 });

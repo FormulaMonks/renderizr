@@ -845,7 +845,9 @@ function drawView(
     const provider = providerOf(asResolved);
     // "Calculate layout" keeps the separations its dialog asks for.
     const collapsed = provider
-        ? collapseServices(asResolved, { keepSpacing: Boolean(calculate) })
+        ? collapseServices(asResolved, provider, {
+              keepSpacing: Boolean(calculate),
+          })
         : undefined;
     const view: ResolvedView = collapsed?.view ?? asResolved;
     const animation = animationOf(model, view);
@@ -929,7 +931,7 @@ function drawView(
                   );
         const services = collapsed?.services.get(placed.id);
         const style: MermaidNodeStyle = collapsed
-            ? leafStyle(model, found, services, colorScheme)
+            ? leafStyle(model, found, services, colorScheme, collapsed.provider)
             : found;
         // An unknown shape draws as a Box, at the style's size.
         const shape = style.shape ?? "Box";
@@ -1057,6 +1059,7 @@ function drawView(
                         b,
                         boundaryStyle(model, b, colorScheme),
                         colorScheme,
+                        collapsed.provider,
                     )
                   : boundaryStyle(model, b, colorScheme),
         ]),
@@ -1111,7 +1114,7 @@ function drawView(
                       perspective,
                   );
         const style: MermaidEdgeStyle = collapsed
-            ? edgeStyle(foundEdge, colorScheme)
+            ? edgeStyle(foundEdge, colorScheme, collapsed.provider)
             : foundEdge;
         // Only a dynamic view tells its own story about a relationship. The
         // descriptions toggle is for elements: an edge keeps its description.
