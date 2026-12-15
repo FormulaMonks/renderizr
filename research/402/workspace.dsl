@@ -113,7 +113,7 @@ workspace "Kubernetes provider style" "Prototype (#402): deployment views in the
                 shape Cylinder
             }
             element "Kubernetes - cluster" {
-                icon https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo.png
+                icon https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo.svg
             }
         }
         theme https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/kubernetes-v0.3/theme.json

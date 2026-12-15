@@ -713,7 +713,7 @@
                         "tag": "Database"
                     },
                     {
-                        "icon": "https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo.png",
+                        "icon": "https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo.svg",
                         "tag": "Kubernetes - cluster"
                     }
                 ]
