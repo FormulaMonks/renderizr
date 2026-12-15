@@ -2,7 +2,7 @@
  * Prototype (#397): draw a deployment view in a cloud provider's style.
  *
  * A view opts in with the view property `renderizr.style` set to a
- * provider: `aws`, or `google-cloud` since #399. Each provider has a
+ * provider: `aws`, `google-cloud` since #399 or `azure` since #400. Each provider has a
  * catalog of group kinds keyed by its themes' tag prefixes. Then (AWS
  * named below; Google Cloud works the same with its own catalog):
  *
@@ -45,7 +45,7 @@ import {
     textSize,
 } from "../geometry/label";
 
-export type Provider = "aws" | "google-cloud";
+export type Provider = "aws" | "google-cloud" | "azure";
 
 /** The view property a view opts in with. */
 export const STYLE_PROPERTY = "renderizr.style";
@@ -188,9 +188,68 @@ const GOOGLE_CLOUD: Catalog = {
     edge: { Light: "#4284F3", Dark: "#4284F3" },
 };
 
+/* ---------- Microsoft Azure (#400) ---------- */
+
+/**
+ * An Azure group: a border and, when the reference fills it, a fill. Azure
+ * defines no dark scheme either, so a dark fill mixes the border's hue at a
+ * fifth over the dark canvas, the way Google Cloud's do.
+ */
+const azureGroup = (
+    stroke: string,
+    border: GroupStyle["border"],
+    light?: string,
+): GroupStyle => ({
+    stroke,
+    border,
+    ...(light && {
+        fill: { Light: light, Dark: mix(DARK_CANVAS, stroke, DARK_TINT) },
+    }),
+});
+
+const AZ_SCALE = azureGroup("#0078D4", "Dashed");
+const AZ_PANEL = azureGroup("#D8D8D8", "Solid", "#ECF3FB");
+
+/**
+ * Microsoft Azure group kinds. Microsoft publishes no group catalog: the
+ * Architecture Center draws its diagrams in Visio, each in its own way. The
+ * colors here come from three of them: the hub-spoke topology (virtual
+ * networks dashed in `#1490DF`), the baseline AKS cluster (subnets dashed
+ * grey on white, the cluster a pale blue panel) and the zone-redundant App
+ * Service baseline (the region a grey panel, zones bordered in yellow).
+ * Square corners, Segoe UI and black text and lines throughout. Structurizr's
+ * Azure themes tag `Virtual Networks`, `Subnet` (since 2023.01.24),
+ * `Resource Groups`, `Subscriptions`, `Management Groups`,
+ * `Availability Sets` and `VM Scale Sets`; `Microsoft Azure`, `Region`,
+ * `Availability Zone` and `On-Premises` are ours.
+ */
+const AZURE: Catalog = {
+    prefixes: ["Microsoft Azure - "],
+    groups: {
+        "Microsoft Azure": azureGroup("foreground", "Solid"),
+        "Management Groups": azureGroup("#7F7F7F", "Solid"),
+        Subscriptions: azureGroup("#0078D4", "Solid"),
+        "Resource Groups": azureGroup("#A5A5A5", "Dotted"),
+        Region: azureGroup("#BFBFBF", "Solid", "#F2F2F2"),
+        "Availability Zone": azureGroup("#FFD965", "Solid", "#FAFAFA"),
+        "Virtual Networks": azureGroup("#1490DF", "Dashed"),
+        "Virtual Networks (Classic)": azureGroup("#1490DF", "Dashed"),
+        "Virtual Networks - Classic": azureGroup("#1490DF", "Dashed"),
+        Subnet: azureGroup("#7F7F7F", "Dashed", "#FFFFFF"),
+        "Availability Sets": AZ_SCALE,
+        "VM Scale Sets": AZ_SCALE,
+        "On-Premises": azureGroup("#7F7F7F", "Solid", "#F2F2F2"),
+    },
+    // A service node that stays a boundary, such as an AKS cluster with
+    // more than one workload, reads as the AKS baseline's pale blue panel.
+    otherGroup: AZ_PANEL,
+    foreground: { Light: "#000000", Dark: "#F2F2F2" },
+};
+
 const CATALOGS: Record<Provider, Catalog> = {
     aws: AWS,
     "google-cloud": GOOGLE_CLOUD,
+    azure: AZURE,
 };
 
 /** The provider a view asks for, if any. */
