@@ -244,14 +244,40 @@ function withoutComments(svg) {
     return current;
 }
 
+/** Namespaces only editors read, which the minifier drops. */
+const EDITOR_NAMESPACES = "sodipodi|inkscape|rdf|cc|dc";
+
+/**
+ * `svg` with every element in an editor namespace gone, with its children:
+ * once the namespace's declaration goes, an element left behind (such as
+ * Inkscape's `<sodipodi:namedview>`) makes the SVG invalid XML, and the
+ * browser draws a broken image (#409). Removed again until none is left,
+ * since one may sit inside another.
+ */
+function withoutEditorElements(svg) {
+    const paired = new RegExp(
+        `<(${EDITOR_NAMESPACES}):([\\w-]+)\\b[^>]*?(?<!/)>[\\s\\S]*?</\\1:\\2\\s*>`,
+        "gi",
+    );
+    const empty = new RegExp(`<(${EDITOR_NAMESPACES}):[\\w-]+\\b[^>]*/>`, "gi");
+    let previous;
+    let current = svg;
+    do {
+        previous = current;
+        current = current.replace(empty, "").replace(paired, "");
+    } while (current !== previous);
+    return current;
+}
+
 /** Editor cruft is where the savings are; path data is left alone. */
 const minifySvg = (svg) =>
-    withoutComments(
-        svg
-            .replace(/<\?xml[\s\S]*?\?>/g, "")
-            .replace(/<!DOCTYPE[\s\S]*?>/gi, ""),
+    withoutEditorElements(
+        withoutComments(
+            svg
+                .replace(/<\?xml[\s\S]*?\?>/g, "")
+                .replace(/<!DOCTYPE[\s\S]*?>/gi, ""),
+        ).replace(/<metadata[\s\S]*?<\/metadata>/gi, ""),
     )
-        .replace(/<metadata[\s\S]*?<\/metadata>/gi, "")
         .replace(/<(desc|title)[\s\S]*?<\/\1>/gi, "")
         .replace(/\s(sodipodi|inkscape|rdf|cc|dc):[\w-]+\s*=\s*"[^"]*"/gi, "")
         .replace(/\sxmlns:(sodipodi|inkscape|rdf|cc|dc)\s*=\s*"[^"]*"/gi, "")

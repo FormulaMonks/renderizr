@@ -1,0 +1,34 @@
+{
+    "id": 0,
+    "name": "Inkscape icon",
+    "description": "An element styled with an icon saved by Inkscape, the Kubernetes logo (#409).",
+    "model": {
+        "softwareSystems": [
+            {
+                "id": "1",
+                "name": "Cluster",
+                "description": "Runs the workloads.",
+                "tags": "Element,Software System,Kubernetes"
+            }
+        ]
+    },
+    "views": {
+        "systemLandscapeViews": [
+            {
+                "key": "Landscape",
+                "elements": [{ "id": "1", "x": 0, "y": 0 }],
+                "automaticLayout": { "rankDirection": "TopBottom" }
+            }
+        ],
+        "configuration": {
+            "styles": {
+                "elements": [
+                    {
+                        "tag": "Kubernetes",
+                        "icon": "https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo.svg"
+                    }
+                ]
+            }
+        }
+    }
+}
