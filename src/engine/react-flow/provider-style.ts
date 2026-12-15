@@ -150,7 +150,7 @@ const GC_LOGICAL = zone("#E3F2FD", "#2196F3");
 /**
  * Google Cloud group kinds. Google's icon kit ("GCP icons and sample
  * diagrams", as draw.io's `mxgraph.gcp2` zones carry it) draws zones as
- * filled rectangles with 2px corners, no border, no shadow and a grey name
+ * filled rectangles with 2px corners, no border, no shadow and a gray name
  * at the top left. Structurizr's Google Cloud themes tag only services, so
  * every name here is ours. The kit has no VPC network zone; it draws as a
  * logical grouping.
@@ -215,8 +215,8 @@ const AZ_PANEL = azureGroup("#D8D8D8", "Solid", "#ECF3FB");
  * Architecture Center draws its diagrams in Visio, each in its own way. The
  * colors here come from three of them: the hub-spoke topology (virtual
  * networks dashed in `#1490DF`), the baseline AKS cluster (subnets dashed
- * grey on white, the cluster a pale blue panel) and the zone-redundant App
- * Service baseline (the region a grey panel, zones bordered in yellow).
+ * gray on white, the cluster a pale blue panel) and the zone-redundant App
+ * Service baseline (the region a gray panel, zones bordered in yellow).
  * Square corners, Segoe UI and black text and lines throughout. Structurizr's
  * Azure themes tag `Virtual Networks`, `Subnet` (since 2023.01.24),
  * `Resource Groups`, `Subscriptions`, `Management Groups`,
