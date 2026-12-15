@@ -3,7 +3,8 @@
  *
  * A view opts in with the view property `renderizr.style` set to a
  * provider: `aws`, `google-cloud` since #399, `azure` since #400 or
- * `oracle-cloud` since #401 or `kubernetes` since #402. Since #402 the
+ * `oracle-cloud` since #401, `kubernetes` since #402 or `openshift` since
+ * #403. Since #402 the
  * property may name several, comma-separated (`aws, kubernetes`): a tag
  * takes the group of the first style whose prefix it carries, and the
  * first style gives text, lines and edges. Each provider has a
@@ -397,12 +398,110 @@ const KUBERNETES: Catalog = {
     foreground: { Light: "#000000", Dark: "#FFFFFF" },
 };
 
+/* ---------- Red Hat OpenShift (#403) ---------- */
+
+const RH_CANVAS = "#FFFFFF";
+const RH_ZONE_HUE = "#4CB6D6";
+
+/**
+ * A Red Hat group: a fill and a border on light, and on dark (which Red Hat
+ * does not define) the same hues mixed over the dark canvas. Red Hat draws
+ * its zones translucent (`#4CB6D6` at a tenth, its border at a fifth), so
+ * each is mixed over white here: a group nests on an opaque box.
+ */
+const redHatGroup = (
+    light: { fill?: string; stroke: string },
+    dark: { fill?: string; stroke: string },
+    border: GroupStyle["border"] = "Solid",
+): GroupStyle => ({
+    stroke: light.stroke,
+    border,
+    ...(light.fill &&
+        dark.fill && { fill: { Light: light.fill, Dark: dark.fill } }),
+});
+
+const RH_ZONE = redHatGroup(
+    {
+        fill: mix(RH_CANVAS, RH_ZONE_HUE, 0.1),
+        stroke: mix(RH_CANVAS, RH_ZONE_HUE, 0.2),
+    },
+    {
+        fill: mix(DARK_CANVAS, RH_ZONE_HUE, 0.12),
+        stroke: mix(DARK_CANVAS, RH_ZONE_HUE, 0.35),
+    },
+);
+const RH_PLATFORM = redHatGroup(
+    { fill: "#E6E6E6", stroke: "#E6E6E6" },
+    {
+        fill: mix(DARK_CANVAS, "#E6E6E6", 0.15),
+        stroke: mix(DARK_CANVAS, "#E6E6E6", 0.15),
+    },
+);
+const RH_PROJECT = redHatGroup({ stroke: "#1D4174" }, { stroke: "#5B84C4" });
+const RH_LOCATION = redHatGroup({ stroke: "#AAAAAA" }, { stroke: "#6A6A6A" });
+/** Red Hat's Detail level: physical boxes solid, virtualized dashed. */
+const RH_PHYSICAL = { stroke: "#CFCFCF", dark: "#4A4A4A" };
+
+/**
+ * Red Hat OpenShift group kinds, from the Schematic library of the Red Hat
+ * Portfolio Architecture Center (`osspa/osspa-tool`) and the 74 diagrams in
+ * `osspa/portfolio-architecture-examples`: a cluster is the gray PLATFORM
+ * box (`#E6E6E6`, no border of its own), zones, worker nodes and other
+ * groupings are `#4CB6D6` at a tenth with a border at a fifth, the control
+ * plane is white, corners are square, group names are bold `#4C4C4C` at the
+ * top left, text is `#595959` and data lines are `#4C4C4C`. Red Hat has no
+ * convention for projects (one diagram borders one in `#1D4174`, which this
+ * follows) and no dark scheme. No Structurizr theme exists, so every
+ * `OpenShift - ` tag is ours. The catalog also claims the Kubernetes theme's
+ * prefix, so a namespace, node or cluster tagged for Kubernetes draws the
+ * Red Hat way in an OpenShift view.
+ */
+const OPENSHIFT: Catalog = {
+    prefixes: ["OpenShift - ", "Kubernetes - "],
+    groups: {
+        // OpenShift's own tags.
+        Cluster: RH_PLATFORM,
+        "Control Plane": redHatGroup(
+            { fill: "#FFFFFF", stroke: "#FFFFFF" },
+            {
+                fill: mix(DARK_CANVAS, "#FFFFFF", 0.06),
+                stroke: mix(DARK_CANVAS, "#FFFFFF", 0.06),
+            },
+        ),
+        Zone: RH_ZONE,
+        Project: RH_PROJECT,
+        Cloud: RH_LOCATION,
+        "Data Center": RH_LOCATION,
+        Physical: redHatGroup(
+            { stroke: RH_PHYSICAL.stroke },
+            { stroke: RH_PHYSICAL.dark },
+        ),
+        Virtualized: redHatGroup(
+            { stroke: RH_PHYSICAL.stroke },
+            { stroke: RH_PHYSICAL.dark },
+            "Dashed",
+        ),
+        // The Kubernetes theme's, drawn the Red Hat way.
+        cluster: RH_PLATFORM,
+        ns: RH_PROJECT,
+        node: RH_ZONE,
+        master: RH_ZONE,
+        "control-plane": RH_ZONE,
+    },
+    otherGroup: RH_ZONE,
+    foreground: { Light: "#595959", Dark: "#D0D0D0" },
+    groupText: { Light: "#4C4C4C", Dark: "#E0E0E0" },
+    // Red Hat's data lines.
+    edge: { Light: "#4C4C4C", Dark: "#BDBDBD" },
+};
+
 const CATALOGS: Record<string, Catalog> = {
     aws: AWS,
     "google-cloud": GOOGLE_CLOUD,
     azure: AZURE,
     "oracle-cloud": ORACLE_CLOUD,
     kubernetes: KUBERNETES,
+    openshift: OPENSHIFT,
 };
 
 /** The catalogs a style names, in order, skipping names nobody knows. */
