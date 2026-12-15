@@ -18,6 +18,7 @@ import {
 } from "./fonts.js";
 import { readMermaidDiagrams } from "./mermaid/index.js";
 import { scratchDir } from "./scratch-dir.js";
+import { packagedTheme } from "./themes.js";
 
 /** Google only serves woff2 to browsers it recognizes. */
 const BROWSER_UA =
@@ -689,18 +690,24 @@ async function inlineWorkspaceAssets(workspace, base) {
 
     // Downloaded side by side, merged in order: each theme lays its styles
     // under the ones before it.
+    const loadTheme = (url) => {
+        // A theme Renderizr hosts reads the copy in the package, whatever
+        // workspace names it, so the build needs no network for it.
+        const packaged = packagedTheme(url);
+        if (packaged) return readTheme(packaged);
+        return readable(url)
+            ? download(url, readTheme)
+            : Promise.reject(
+                  new Error("a remote workspace can't read a local theme"),
+              );
+    };
     const loaded = await Promise.all(
-        themes.map((themeUrl, index) =>
-            (readable(themeUrls[index])
-                ? download(themeUrls[index], readTheme)
-                : Promise.reject(
-                      new Error("a remote workspace can't read a local theme"),
-                  )
-            ).then(
+        themes.map((entry, index) =>
+            loadTheme(themeUrls[index]).then(
                 // The download is shared, and the styles change below.
                 (theme) => structuredClone(theme),
                 (error) => {
-                    warnOnce(error, `could not load theme ${themeUrl}`);
+                    warnOnce(error, `could not load theme ${entry}`);
                     return null;
                 },
             ),

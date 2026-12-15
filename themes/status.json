@@ -1,0 +1,51 @@
+{
+    "name": "Renderizr Status",
+    "description": "Colors and borders for elements and relationships tagged by their lifecycle and reach: New, Deprecated, Inactive and External.",
+    "elements": [
+        {
+            "tag": "Deprecated",
+            "background": "#cc4444",
+            "stroke": "#aa3434",
+            "color": "#ffffff"
+        },
+        {
+            "tag": "External",
+            "background": "#999999",
+            "color": "#ffffff"
+        },
+        {
+            "tag": "Inactive",
+            "border": "Dashed",
+            "opacity": 50
+        },
+        {
+            "tag": "New",
+            "background": "#2c8c2a",
+            "stroke": "#277525",
+            "color": "#ffffff"
+        }
+    ],
+    "relationships": [
+        {
+            "tag": "Relationship",
+            "style": "Solid"
+        },
+        {
+            "tag": "Inactive",
+            "style": "Dashed",
+            "opacity": 50
+        },
+        {
+            "tag": "Deprecated",
+            "color": "#aa3434"
+        },
+        {
+            "tag": "External",
+            "color": "#999999"
+        },
+        {
+            "tag": "New",
+            "color": "#34aa34"
+        }
+    ]
+}

@@ -149,6 +149,24 @@ themes/
 - A workspace rendered from a URL resolves a relative theme against that URL, and never reads a theme or an icon from disk.
 - Edit mode reads a committed theme again each time it reloads the workspace, so an edited theme shows with the next save of the workspace.
 
+### Hosted themes
+
+Renderizr hosts three themes at each release tag, served by jsDelivr. Name them by URL, with the tag of the release you want:
+
+```text
+themes "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/default.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/shapes.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/status.json"
+```
+
+| Theme          | Styles                                                                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `default.json` | Structurizr's default theme: the C4 blues for people, software systems, containers and components                                        |
+| `shapes.json`  | Shapes by tag: `Database`, `Function`, `WebApp`, `MobileApp`, `Agent`, and `Broker`, `Bus`, `EventBus`, `MessageBroker` and `MessageBus` |
+| `status.json`  | Colors and borders by tag, for elements and relationships: `New`, `Deprecated`, `Inactive` and `External`                                |
+
+- A release tag never moves, so Structurizr draws the workspace the same way until you name a later tag.
+- The build reads the copy of each hosted theme in its own package, whatever release tag the URL names, so it needs no network for them. A branch such as `@main`, or a version range such as `@v3`, downloads like any other theme.
+- A release only adds element and relationship tags, or theme files. A restyle ships as a theme file with a name of its own.
+
 ## Default output
 
 Without `--single-file` or `--artifact`, the build writes `index.html`, an `assets/` folder and a favicon, and for a set, one JSON file per software system scoped workspace. The files use relative URLs, so the site works from any folder of a static host such as GitHub Pages or S3. Use `--base` when a host needs absolute asset paths.

@@ -26,7 +26,7 @@ workspace "Renderizr" {
     }
 
     views {
-        themes "https://formulamonks.github.io/scaffoldizr/assets/scaffoldizr-default.json" "https://formulamonks.github.io/scaffoldizr/assets/scaffoldizr-shapes.json" "https://formulamonks.github.io/scaffoldizr/assets/scaffoldizr-status.json"
+        themes "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/default.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/shapes.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/status.json"
 
         !const AUTHOR "Author: Andrés Zorro <andres.zorro@monks.com>"
 

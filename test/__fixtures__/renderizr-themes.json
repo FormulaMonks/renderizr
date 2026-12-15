@@ -1,0 +1,266 @@
+{
+    "name": "Renderizr Themes",
+    "description": "A shop on the default, shapes and status themes Renderizr hosts, drawing every status the status theme styles and every shape the shapes theme draws. The build reads each theme from the package, with no network.",
+    "model": {
+        "people": [
+            {
+                "id": "1",
+                "name": "Customer",
+                "description": "Buys from the shop.",
+                "tags": "Element,Person",
+                "relationships": [
+                    {
+                        "id": "20",
+                        "sourceId": "1",
+                        "destinationId": "3",
+                        "description": "Shops on",
+                        "technology": "HTTPS",
+                        "tags": "Relationship"
+                    },
+                    {
+                        "id": "21",
+                        "sourceId": "1",
+                        "destinationId": "4",
+                        "description": "Shops on",
+                        "technology": "HTTPS",
+                        "tags": "Relationship,New"
+                    }
+                ]
+            }
+        ],
+        "softwareSystems": [
+            {
+                "id": "2",
+                "name": "Shop",
+                "description": "Takes and tracks orders.",
+                "tags": "Element,Software System",
+                "containers": [
+                    {
+                        "id": "3",
+                        "name": "Storefront",
+                        "description": "Serves the storefront.",
+                        "technology": "TypeScript",
+                        "tags": "Element,Container,WebApp",
+                        "relationships": [
+                            {
+                                "id": "22",
+                                "sourceId": "3",
+                                "destinationId": "5",
+                                "description": "Places orders through",
+                                "technology": "HTTPS",
+                                "tags": "Relationship"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "4",
+                        "name": "Mobile App",
+                        "description": "Lets customers order on the go.",
+                        "technology": "Swift",
+                        "tags": "Element,Container,MobileApp,New",
+                        "relationships": [
+                            {
+                                "id": "23",
+                                "sourceId": "4",
+                                "destinationId": "5",
+                                "description": "Places orders through",
+                                "technology": "HTTPS",
+                                "tags": "Relationship,New"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "5",
+                        "name": "Orders API",
+                        "description": "Takes orders.",
+                        "technology": "Node.js",
+                        "tags": "Element,Container,",
+                        "relationships": [
+                            {
+                                "id": "24",
+                                "sourceId": "5",
+                                "destinationId": "6",
+                                "description": "Reads and writes orders in",
+                                "technology": "SQL",
+                                "tags": "Relationship"
+                            },
+                            {
+                                "id": "25",
+                                "sourceId": "5",
+                                "destinationId": "7",
+                                "description": "Publishes order events to",
+                                "technology": "AMQP",
+                                "tags": "Relationship"
+                            },
+                            {
+                                "id": "26",
+                                "sourceId": "5",
+                                "destinationId": "10",
+                                "description": "Charges cards through",
+                                "technology": "HTTPS",
+                                "tags": "Relationship,External"
+                            },
+                            {
+                                "id": "27",
+                                "sourceId": "5",
+                                "destinationId": "11",
+                                "description": "Wrote orders to",
+                                "technology": "SOAP",
+                                "tags": "Relationship,Deprecated"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "6",
+                        "name": "Orders Database",
+                        "description": "Holds orders.",
+                        "technology": "PostgreSQL",
+                        "tags": "Element,Container,Database"
+                    },
+                    {
+                        "id": "7",
+                        "name": "Event Bus",
+                        "description": "Carries order events.",
+                        "technology": "RabbitMQ",
+                        "tags": "Element,Container,MessageBus",
+                        "relationships": [
+                            {
+                                "id": "28",
+                                "sourceId": "7",
+                                "destinationId": "8",
+                                "description": "Delivers order events to",
+                                "technology": "AMQP",
+                                "tags": "Relationship"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "8",
+                        "name": "Receipt Sender",
+                        "description": "Emails a receipt for each order.",
+                        "technology": "AWS Lambda",
+                        "tags": "Element,Container,Function"
+                    },
+                    {
+                        "id": "9",
+                        "name": "Support Agent",
+                        "description": "Answers questions about orders.",
+                        "technology": "Claude",
+                        "tags": "Element,Container,Agent,Inactive",
+                        "relationships": [
+                            {
+                                "id": "29",
+                                "sourceId": "9",
+                                "destinationId": "5",
+                                "description": "Looks orders up in",
+                                "technology": "HTTPS",
+                                "tags": "Relationship,Inactive"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "11",
+                        "name": "Legacy Orders",
+                        "description": "Held orders before the Orders API.",
+                        "technology": "Java",
+                        "tags": "Element,Container,Deprecated"
+                    }
+                ]
+            },
+            {
+                "id": "10",
+                "name": "Payment Provider",
+                "description": "Charges cards.",
+                "tags": "Element,Software System,External"
+            }
+        ]
+    },
+    "views": {
+        "configuration": {
+            "themes": [
+                "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/default.json",
+                "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/shapes.json",
+                "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/status.json"
+            ]
+        },
+        "containerViews": [
+            {
+                "key": "Containers",
+                "softwareSystemId": "2",
+                "description": "The shop's containers, in every status and every shape the hosted themes draw.",
+                "automaticLayout": {
+                    "implementation": "Graphviz",
+                    "rankDirection": "TopBottom",
+                    "rankSeparation": 300,
+                    "nodeSeparation": 300,
+                    "edgeSeparation": 0,
+                    "vertices": false
+                },
+                "elements": [
+                    {
+                        "id": "1"
+                    },
+                    {
+                        "id": "3"
+                    },
+                    {
+                        "id": "4"
+                    },
+                    {
+                        "id": "5"
+                    },
+                    {
+                        "id": "6"
+                    },
+                    {
+                        "id": "7"
+                    },
+                    {
+                        "id": "8"
+                    },
+                    {
+                        "id": "9"
+                    },
+                    {
+                        "id": "10"
+                    },
+                    {
+                        "id": "11"
+                    }
+                ],
+                "relationships": [
+                    {
+                        "id": "20"
+                    },
+                    {
+                        "id": "21"
+                    },
+                    {
+                        "id": "22"
+                    },
+                    {
+                        "id": "23"
+                    },
+                    {
+                        "id": "24"
+                    },
+                    {
+                        "id": "25"
+                    },
+                    {
+                        "id": "26"
+                    },
+                    {
+                        "id": "27"
+                    },
+                    {
+                        "id": "28"
+                    },
+                    {
+                        "id": "29"
+                    }
+                ]
+            }
+        ]
+    }
+}

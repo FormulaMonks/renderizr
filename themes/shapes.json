@@ -1,0 +1,46 @@
+{
+    "name": "Renderizr Shapes",
+    "description": "Shapes for elements tagged by what they are: Database, Function, WebApp, Agent and the message buses.",
+    "elements": [
+        {
+            "tag": "Broker",
+            "shape": "Pipe"
+        },
+        {
+            "tag": "Bus",
+            "shape": "Pipe"
+        },
+        {
+            "tag": "Database",
+            "shape": "Cylinder"
+        },
+        {
+            "tag": "EventBus",
+            "shape": "Pipe"
+        },
+        {
+            "tag": "Function",
+            "shape": "Hexagon"
+        },
+        {
+            "tag": "MessageBroker",
+            "shape": "Pipe"
+        },
+        {
+            "tag": "MessageBus",
+            "shape": "Pipe"
+        },
+        {
+            "tag": "MobileApp",
+            "shape": "MobileDevicePortrait"
+        },
+        {
+            "tag": "WebApp",
+            "shape": "WebBrowser"
+        },
+        {
+            "tag": "Agent",
+            "shape": "Robot"
+        }
+    ]
+}

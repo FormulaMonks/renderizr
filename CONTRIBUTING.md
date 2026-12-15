@@ -226,6 +226,7 @@ src/            the single-page app that ships in the output — TypeScript, bun
 test/           the tests for src/, plus the DOM and module-hook harness they run on
 architecture/   Renderizr's own Structurizr workspace, which the dev server renders by default
 public/         static files copied into every build (currently the favicon)
+themes/         the hosted themes, which jsDelivr serves at each release tag (ADR 33)
 ```
 
 | Path                              | What lives there                                                                                                                     |
@@ -235,6 +236,7 @@ public/         static files copied into every build (currently the favicon)
 | `scripts/main.js`                 | Parses arguments, loads assets and runs Vite, or starts edit mode                                                                    |
 | `scripts/cli.js`                  | Option definitions and `--help` text                                                                                                 |
 | `scripts/assets.js`               | Fetching and embedding the workspace, themes, element icons, logo and font                                                           |
+| `scripts/themes.js`               | Recognizing a hosted theme's URL and finding its copy in `themes/`                                                                   |
 | `scripts/branding.js`             | Choosing the branding from the flags and the workspace's `renderizr.*` properties, shared by the build, edit mode and the dev server |
 | `scripts/config.js`               | The Vite configuration, shared by the build and the dev server                                                                       |
 | `scripts/plugins.js`              | Build plugins: branding injection and single-file inlining                                                                           |

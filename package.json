@@ -53,6 +53,7 @@
         "!scripts/mermaid/generate",
         "src",
         "public",
+        "themes",
         "index.html",
         "tsconfig.json",
         "NOTICE",
