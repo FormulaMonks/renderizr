@@ -126,6 +126,55 @@ test("SVG is minified before it is encoded", () => {
     assert.ok(!decoded.includes(">\n"), "whitespace between tags survived");
 });
 
+test("SVG minification leaves no editor element whose namespace it drops", () => {
+    // Shaped like Inkscape's output, as in the Kubernetes logo (#409): an
+    // editor element with children, a self-closing one, and one nested in
+    // an element that stays.
+    const svg = [
+        '<svg xmlns="http://www.w3.org/2000/svg"',
+        '   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"',
+        '   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"',
+        '   xmlns:xlink="http://www.w3.org/1999/xlink"',
+        '   inkscape:version="1.2.1" viewBox="0 0 10 10">',
+        '  <sodipodi:namedview id="base" pagecolor="#ffffff">',
+        '    <inkscape:page x="0" y="0" width="10" height="10" />',
+        "  </sodipodi:namedview>",
+        '  <sodipodi:guide position="5,5" orientation="1,0"/>',
+        '  <g inkscape:groupmode="layer" id="layer1">',
+        '    <inkscape:path-effect effect="spiro" id="effect1" />',
+        '    <use xlink:href="#r" />',
+        '    <rect id="r" width="10" height="10" />',
+        "  </g>",
+        "</svg>",
+    ].join("\n");
+
+    const uri = toDataUri(Buffer.from(svg), "image/svg+xml");
+    const decoded = decodeURIComponent(
+        uri.replace(/^data:image\/svg\+xml,/, ""),
+    );
+
+    assert.ok(
+        !/sodipodi|inkscape/.test(decoded),
+        `an editor element survived: ${decoded}`,
+    );
+    // Every prefix the markup still uses is declared, so it parses as XML.
+    const declared = new Set(
+        [...decoded.matchAll(/xmlns:([\w-]+)=/g)].map(([, prefix]) => prefix),
+    );
+    const used = [
+        ...decoded.matchAll(/<\/?([\w-]+):/g),
+        ...decoded.matchAll(/\s([\w-]+):[\w-]+=/g),
+    ]
+        .map(([, prefix]) => prefix)
+        .filter((prefix) => prefix !== "xmlns");
+    for (const prefix of used) {
+        assert.ok(declared.has(prefix), `${prefix}: is used but not declared`);
+    }
+    assert.ok(decoded.includes("<rect"));
+    assert.ok(decoded.includes("<use"));
+    assert.ok(decoded.includes("</g>"));
+});
+
 test("SVG encoding never emits a bare double quote, which would end an attribute", () => {
     const uri = toDataUri(
         Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><rect /></svg>'),
