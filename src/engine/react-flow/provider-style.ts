@@ -190,7 +190,7 @@ export function collapseServices(
 const LEAF = { width: 240, height: 170, fontSize: 18 };
 
 /** The element width the separations scale to: #397's 200. */
-const SCALED_WIDTH = 200;
+const SCALED_WIDTH = 120;
 
 /**
  * The room a provider group keeps around its children, in place of
@@ -245,6 +245,47 @@ export function leafStyle(
         color: FOREGROUND[scheme],
         metadata: Boolean(services?.length),
         description: false,
+    };
+}
+
+/** Room left around an icon-only element's icon and text, past the text column's padding. */
+const LEAF_SLACK = 6;
+
+/**
+ * Prototype (#398): an icon-only element's box, fitted to what it draws:
+ * as wide as its icon or its widest line, wrapped in `LEAF`'s column, and
+ * as tall as its icon, name and metadata. Layout, the router and edit
+ * mode's selection then see the icon and its name, not a box nobody sees.
+ */
+export function leafSize(
+    leaf: { name: string; metadata: string; icon: boolean },
+    measure: MeasureText,
+): { width: number; height: number } {
+    const column = LEAF.width - 2 * SIDE_PADDING;
+    const nameSize = textSize(LEAF.fontSize * NAME_SCALE);
+    const metadataSize = textSize(LEAF.fontSize * METADATA_SCALE);
+    const nameLines = wrapLines(leaf.name, column, nameSize, true, measure);
+    const metadataLines = leaf.metadata
+        ? wrapLines(leaf.metadata, column, metadataSize, false, measure)
+        : [];
+    const widest = Math.max(
+        leaf.icon ? ICON_SIZE : 0,
+        ...nameLines.map((line) => measure(line, nameSize, true)),
+        ...metadataLines.map((line) => measure(line, metadataSize, false)),
+    );
+    const block =
+        (leaf.icon ? ICON_SIZE + ICON_TOP_GAP : 0) +
+        nameLines.length * nameSize * LINE_HEIGHT +
+        (metadataLines.length
+            ? NAME_GAP + metadataLines.length * metadataSize * LINE_HEIGHT
+            : 0);
+    return {
+        // The text column keeps its padding; the slack keeps a browser's
+        // slightly wider text on the same lines.
+        width: Math.ceil(
+            Math.min(widest, column) + 2 * SIDE_PADDING + LEAF_SLACK,
+        ),
+        height: Math.ceil(block + 2 * LEAF_SLACK),
     };
 }
 

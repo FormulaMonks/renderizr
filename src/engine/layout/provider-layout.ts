@@ -121,17 +121,40 @@ export function layOutGroups(
             const g = inner.get(id);
             return g ? { size: g.box, anchor: g.anchor } : undefined;
         };
+        // Dagre lines up node centers, so every node's anchor must sit the
+        // same distance before its center. That distance is the most any
+        // element's own anchor sits before its center, so elements need
+        // little padding and stacked siblings stay close; a node whose
+        // anchor sits further back is padded before it, one whose anchor
+        // sits nearer is padded after it.
+        const offset = (s: {
+            size: { width: number; height: number };
+            anchor: number;
+        }) => s.size[extent] / 2 - s.anchor;
+        const lead = Math.max(
+            0,
+            ...members.flatMap((id) => {
+                const s = nodes.has(id) ? sized(id) : undefined;
+                return s ? [offset(s)] : [];
+            }),
+        );
+        const padding = new Map<string, { before: number; after: number }>();
         const placed: CompoundGraph = {
             nodes: members.flatMap((id) => {
                 const s = sized(id);
                 if (!s) return [];
-                // Centered on the anchor: as far past it as before it.
-                const half = Math.max(s.anchor, s.size[extent] - s.anchor);
+                const off = offset(s);
+                const pad =
+                    off > lead
+                        ? { before: 2 * (off - lead), after: 0 }
+                        : { before: 0, after: 2 * (lead - off) };
+                padding.set(id, pad);
+                const length = s.size[extent] + pad.before + pad.after;
                 return [
                     {
                         id,
-                        width: across === "x" ? 2 * half : s.size.width,
-                        height: across === "y" ? 2 * half : s.size.height,
+                        width: across === "x" ? length : s.size.width,
+                        height: across === "y" ? length : s.size.height,
                     },
                 ];
             }),
@@ -147,9 +170,7 @@ export function layOutGroups(
         const layout = layOut(placed, { ...settings, vertices: false });
         const boxes = new Map<string, Bounds>();
         for (const [id, at] of layout.boxes) {
-            const s = sized(id)!;
-            const center = at[across] + at[extent] / 2;
-            const start = center - s.anchor;
+            const start = at[across] + padding.get(id)!.before;
             const corner =
                 across === "y" ? { x: at.x, y: start } : { x: start, y: at.y };
             const node = nodes.get(id);

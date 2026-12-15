@@ -93,10 +93,15 @@ import {
     groupStyle,
     iconRect,
     leafMetadata,
+    leafSize,
     leafStyle,
     providerOf,
 } from "./provider-style";
-import { type IconPosition, iconPositionOf } from "../geometry/label";
+import {
+    type IconPosition,
+    iconPositionOf,
+    SIDE_PADDING,
+} from "../geometry/label";
 import { arrowheadPath, type LineStyle } from "../geometry/line";
 import {
     type EndMarker,
@@ -334,6 +339,8 @@ export type EdgeLine = {
     faded?: true;
     /** A Mermaid edge's: its ends spread evenly around their sides' middles. */
     centered?: boolean;
+    /** Prototype (#398): a lone end moves to face its partner. */
+    straight?: boolean;
 };
 
 /** What an image view draws: the variant for the scheme, if it has one. */
@@ -963,7 +970,16 @@ function drawView(
                         family: style.fontFamily,
                     },
                 )
-              : shapeSize(shape, style.width, style.height);
+              : collapsed
+                ? leafSize(
+                      {
+                          name: placed.element.name,
+                          metadata: leafMetadata(services),
+                          icon: Boolean(style.icon),
+                      },
+                      measure,
+                  )
+                : shapeSize(shape, style.width, style.height);
         const strokeWidth = style.strokeWidth ?? defaults.strokeWidth;
         const geometry = shapeGeometry(shape, width, height, strokeWidth);
         const count = formatInstanceCount(placed.element.instances);
@@ -1150,6 +1166,7 @@ function drawView(
             style: style.style,
             opacity: style.opacity / 100,
             ...faded(relationship),
+            ...(collapsed && { straight: true }),
             ...(line && {
                 centered: true,
                 markers: {
@@ -1830,9 +1847,9 @@ function providerObstacles(
         const top = box.y + icon.y + icon.height + 2;
         out.push(
             obstacle(`label:${box.id}`, {
-                x: box.x + box.content.x + 20,
+                x: box.x + box.content.x + SIDE_PADDING - 6,
                 y: top,
-                width: box.content.width - 40,
+                width: box.content.width - 2 * (SIDE_PADDING - 6),
                 height: box.y + box.content.y + box.content.height - top,
             }),
         );

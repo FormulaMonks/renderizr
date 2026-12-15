@@ -86,6 +86,11 @@ export type RoutingEdge = {
     /** A Mermaid edge's: its ends spread evenly around their sides' middles. */
     centered?: boolean;
     /**
+     * Prototype (#398): an edge between facing sides runs straight where a
+     * lone end can move to face its partner, as a Mermaid edge does.
+     */
+    straight?: boolean;
+    /**
      * A Mermaid edge's: how each end fits its End marker. Without it the
      * source end takes no room and the line stops `thickness` short of the
      * target end, under the arrowhead.
@@ -603,7 +608,8 @@ function alignFacingEnds(
             .length === 1;
     for (const [index, edge] of edges.entries()) {
         const chosen = sides.get(index);
-        if (!edge.centered || loops.has(index) || !chosen) continue;
+        if (!(edge.centered || edge.straight) || loops.has(index) || !chosen)
+            continue;
         if (!facing(chosen.source, chosen.target)) continue;
         const { source, target } = elementsOf(edge);
         const ends = [
