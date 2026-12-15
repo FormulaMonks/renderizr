@@ -138,6 +138,7 @@ import {
     layOut,
     layOutClusters,
 } from "../layout/automatic";
+import { layOutGroups } from "../layout/provider-layout";
 import {
     drawSequence,
     type SequenceDrawing,
@@ -1195,6 +1196,17 @@ function drawView(
             new Map(
                 deriveBoundaries(inputs, placed, measure).map((b) => [b.id, b]),
             ),
+        // Prototype (#398): how far below its top each icon's center sits.
+        collapsed
+            ? new Map(
+                  elements
+                      .filter((e) => e.icon)
+                      .map((e) => {
+                          const icon = iconRect(e, measure);
+                          return [e.id, icon.y + icon.height / 2];
+                      }),
+              )
+            : undefined,
     );
     for (const edge of edges)
         edge.vertices =
@@ -1218,8 +1230,8 @@ function drawView(
     );
 
     // Each edge already carries every field a `RoutingEdge` names.
-    const routes = routeView(
-        [...drawn.values()].map(({ box, geometry }): RoutingElement => {
+    const routingElements: RoutingElement[] = [
+        ...[...drawn.values()].map(({ box, geometry }): RoutingElement => {
             // Prototype (#397): an icon-only element's edges end on
             // its icon.
             if (!collapsed || !box.icon)
@@ -1229,6 +1241,8 @@ function drawView(
                 id: box.id,
                 x: box.x + icon.x,
                 y: box.y + icon.y,
+                // Prototype (#398): never under the icon, where the name is.
+                sides: ["top", "left", "right"],
                 geometry: shapeGeometry(
                     "Box",
                     icon.width,
@@ -1237,8 +1251,14 @@ function drawView(
                 ),
             };
         }),
-        edges,
-    );
+        // Prototype (#398): what edges route around but never end on: each
+        // icon-only element's label below its icon, and each group's icon
+        // and name in its band on top.
+        ...(collapsed
+            ? providerObstacles(drawn, drawnBoundaries, measure)
+            : []),
+    ];
+    const routes = routeView(routingElements, edges);
     // Labels are placed in view order, clear of the elements, the boundary
     // label bands and the labels before them (spec 10.8).
     const placedLabels = placeEdgeLabels(
@@ -1464,6 +1484,7 @@ function positionElements(
     keys: (string | undefined)[],
     labels: ReadonlyMap<string, LabelRoom>,
     boundaries: DeriveBoundaries,
+    anchors?: ReadonlyMap<string, number>,
 ): Positions {
     const vertices = new Map<string, Point[]>();
     if (view.layout === "stored")
@@ -1497,6 +1518,7 @@ function positionElements(
             labels,
             boundaries,
             view.automaticLayout,
+            anchors,
         );
         return { moved, vertices, placements: [] };
     }
@@ -1547,8 +1569,11 @@ function layOutView(
     labels: ReadonlyMap<string, LabelRoom>,
     boundaries: DeriveBoundaries,
     settings: LayoutSettings,
+    anchors?: ReadonlyMap<string, number>,
 ): { moved: Map<string, Point>; vertices: Map<string, Point[]> } {
     const { mermaid } = view;
+    const boxFor = (id: string, placed: ReadonlyMap<string, Bounds>) =>
+        boundaries(placed).get(id);
     // A Mermaid diagram lays its subgraphs out by Mermaid's own rule.
     const lay = mermaid
         ? (graph: CompoundGraph, s: LayoutSettings) =>
@@ -1558,7 +1583,10 @@ function layOutView(
                   rankBonus: MERMAID_RANK_BONUS,
                   order: mermaid.order,
               })
-        : layOut;
+        : anchors
+          ? (graph: CompoundGraph, s: LayoutSettings) =>
+                layOutGroups(graph, s, { boxFor, anchors })
+          : layOut;
     const layout = lay(
         {
             nodes: elements.map(({ id, width, height }) => ({
@@ -1570,7 +1598,12 @@ function layOutView(
             boundaries: layoutBoundaries(view),
             edges: edges.map((edge) => ({
                 ...edge,
-                label: labels.get(edge.id)?.room,
+                // Prototype (#398): an icon-only view keeps only the room
+                // the label takes as drawn, not upstream's 1.2 x its wrap
+                // width.
+                label: anchors
+                    ? (labels.get(edge.id)?.size ?? labels.get(edge.id)?.room)
+                    : labels.get(edge.id)?.room,
             })),
         },
         settings,
@@ -1771,4 +1804,53 @@ export function readyFor(
     return (
         viewKey !== undefined && paintedKey != null && viewKey === paintedKey
     );
+}
+
+/**
+ * Prototype (#398): obstacles the router keeps edges out of in a provider
+ * style: the label under each icon-only element's icon, and the icon and
+ * name at the top left of each group. Their ids start with `obstacle:`, so
+ * no edge ends on one.
+ */
+function providerObstacles(
+    drawn: ReadonlyMap<string, { box: ElementBox }>,
+    boundaries: BoundaryBox[],
+    measure: MeasureText,
+): RoutingElement[] {
+    const obstacle = (id: string, r: Bounds): RoutingElement => ({
+        id: `obstacle:${id}`,
+        x: r.x,
+        y: r.y,
+        geometry: shapeGeometry("Box", r.width, r.height, 0),
+    });
+    const out: RoutingElement[] = [];
+    for (const { box } of drawn.values()) {
+        if (!box.icon) continue;
+        const icon = iconRect(box, measure);
+        const top = box.y + icon.y + icon.height + 2;
+        out.push(
+            obstacle(`label:${box.id}`, {
+                x: box.x + box.content.x + 20,
+                y: top,
+                width: box.content.width - 40,
+                height: box.y + box.content.y + box.content.height - top,
+            }),
+        );
+    }
+    for (const b of boundaries) {
+        const parts = [b.name, b.iconBox].filter((p): p is Bounds =>
+            Boolean(p),
+        );
+        const around = boundsOf(parts);
+        if (!around) continue;
+        out.push(
+            obstacle(`band:${b.id}`, {
+                x: b.x + around.x,
+                y: b.y + around.y,
+                width: around.width,
+                height: around.height,
+            }),
+        );
+    }
+    return out;
 }

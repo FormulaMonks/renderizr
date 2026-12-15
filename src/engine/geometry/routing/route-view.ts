@@ -65,6 +65,8 @@ export type RoutingElement = {
     y: number;
     /** The shape it is drawn as, which its edge ends touch. */
     geometry: ShapeGeometry;
+    /** Prototype (#398): the sides its edge ends may take; all by default. */
+    sides?: readonly Side[];
 };
 
 /** One edge to route. Its source and target are among the view's elements. */
@@ -215,6 +217,7 @@ export function routeView(
                   edge.routing,
                   (a, b) => isStraightClear(a, b, others, [from, to], padding),
                   roomOf(edge),
+                  { source: source.sides, target: target.sides },
               );
         sides.set(index, chosen);
         rooms.set(

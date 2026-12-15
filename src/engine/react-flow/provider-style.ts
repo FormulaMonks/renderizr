@@ -181,8 +181,16 @@ export function collapseServices(
     };
 }
 
-/** How big an icon-only element is: room for the icon and two short lines. */
-const LEAF = { width: 200, height: 170, fontSize: 18 };
+/**
+ * How big an icon-only element is: room for the icon and two short lines.
+ * Prototype (#398): 240 wide, not 200, so a bold name in Inter keeps a word
+ * like "Application" on one line; at 200 the column is 140 wide, the word
+ * breaks mid-word and the label fit drops the icon.
+ */
+const LEAF = { width: 240, height: 170, fontSize: 18 };
+
+/** The element width the separations scale to: #397's 200. */
+const SCALED_WIDTH = 200;
 
 /**
  * The room a provider group keeps around its children, in place of
@@ -202,7 +210,7 @@ const C4_WIDTH = 450;
 function tighter(
     settings: ResolvedView["automaticLayout"],
 ): ResolvedView["automaticLayout"] {
-    const scale = LEAF.width / C4_WIDTH;
+    const scale = SCALED_WIDTH / C4_WIDTH;
     return {
         ...settings,
         rankSeparation: Math.round(settings.rankSeparation * scale),
