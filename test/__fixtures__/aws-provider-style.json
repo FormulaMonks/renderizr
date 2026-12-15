@@ -376,6 +376,11 @@
                     {
                         "shape": "Cylinder",
                         "tag": "Database"
+                    },
+                    {
+                        "tag": "Amazon Web Services - Cloud",
+                        "colorScheme": "Dark",
+                        "icon": "https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/main/dist/Groups/AWSCloud_Dark.png"
                     }
                 ]
             },

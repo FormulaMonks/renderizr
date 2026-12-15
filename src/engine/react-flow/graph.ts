@@ -1032,7 +1032,11 @@ function drawView(
                       colorScheme,
                   )
                 : collapsed
-                  ? groupStyle(b, boundaryStyle(model, b, colorScheme))
+                  ? groupStyle(
+                        b,
+                        boundaryStyle(model, b, colorScheme),
+                        colorScheme,
+                    )
                   : boundaryStyle(model, b, colorScheme),
         ]),
     );
@@ -1086,7 +1090,7 @@ function drawView(
                       perspective,
                   );
         const style: MermaidEdgeStyle = collapsed
-            ? edgeStyle(foundEdge)
+            ? edgeStyle(foundEdge, colorScheme)
             : foundEdge;
         // Only a dynamic view tells its own story about a relationship. The
         // descriptions toggle is for elements: an edge keeps its description.

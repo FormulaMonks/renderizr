@@ -12,11 +12,15 @@
  *   child collapses into that child, which takes the node's icon and names
  *   the node under its own name;
  * - every element draws icon-only: the icon with the name below, no box;
- * - every edge routes orthogonally, solid, in the AWS line color.
+ * - every edge routes orthogonally, solid, in the text color.
  *
  * The group catalog follows the presets of awslabs `diagram-as-code`
  * (`definition-for-aws-icons-light.yaml`), keyed by the tags of
- * Structurizr's AWS themes.
+ * Structurizr's AWS themes. The color scheme follows the dark mode of
+ * awslabs `aws-icons-for-plantuml` (`AWSCommon.puml`): text and lines in
+ * the foreground color (squid ink on light, white on dark), the AWS Cloud
+ * border in the foreground color too, every other group border in its
+ * category color on both, and no group fill, so groups show the canvas.
  */
 import type {
     ElementStyle,
@@ -46,26 +50,26 @@ export const STYLE_PROPERTY = "renderizr.style";
 
 const AWS_PREFIX = "Amazon Web Services - ";
 
-type GroupStyle = {
-    stroke: string;
-    border: "Solid" | "Dashed";
-    background?: string;
+type Scheme = "Light" | "Dark";
+
+/** The foreground: text, lines and the AWS Cloud border. */
+const FOREGROUND: Record<Scheme, string> = {
+    Light: "#232F3E",
+    Dark: "#FFFFFF",
 };
 
-const CLOUD: GroupStyle = { stroke: "#232F3E", border: "Solid" };
+type GroupStyle = {
+    /** A category color, or the scheme's foreground. */
+    stroke: string | "foreground";
+    border: "Solid" | "Dashed";
+};
+
+const CLOUD: GroupStyle = { stroke: "foreground", border: "Solid" };
 const REGION: GroupStyle = { stroke: "#00A4A6", border: "Dashed" };
 const ZONE: GroupStyle = { stroke: "#00A4A6", border: "Dashed" };
 const VPC: GroupStyle = { stroke: "#8C4FFF", border: "Solid" };
-const PUBLIC: GroupStyle = {
-    stroke: "#7AA116",
-    border: "Solid",
-    background: "#F2F6E8",
-};
-const PRIVATE: GroupStyle = {
-    stroke: "#00A4A6",
-    border: "Solid",
-    background: "#E6F6F7",
-};
+const PUBLIC: GroupStyle = { stroke: "#7AA116", border: "Solid" };
+const PRIVATE: GroupStyle = { stroke: "#00A4A6", border: "Solid" };
 const SCALING: GroupStyle = { stroke: "#ED7100", border: "Dashed" };
 
 /**
@@ -85,9 +89,6 @@ const AWS_GROUPS: Record<string, GroupStyle> = {
     "Auto Scaling": SCALING,
     "EC2 Auto Scaling": SCALING,
 };
-
-const LINE = "#545B64";
-const TEXT = "#232F3E";
 
 /** The provider a view asks for, if any. */
 export function providerOf(view: ResolvedView): Provider | undefined {
@@ -185,7 +186,7 @@ export function leafStyle(
     model: WorkspaceModel,
     style: ElementStyle,
     services: ModelElement[] | undefined,
-    scheme: "Light" | "Dark",
+    scheme: Scheme,
 ): ElementStyle {
     const service = services?.at(-1);
     const icon = service
@@ -200,7 +201,7 @@ export function leafStyle(
         shape: "Box",
         iconPosition: "Top",
         opacity: 0,
-        color: TEXT,
+        color: FOREGROUND[scheme],
         metadata: Boolean(services?.length),
         description: false,
     };
@@ -214,30 +215,38 @@ export const leafMetadata = (services: ModelElement[] | undefined) =>
 export function groupStyle(
     boundary: ResolvedBoundary,
     style: ElementStyle,
+    scheme: Scheme,
 ): ElementStyle {
     const group =
         boundary.kind === "Element" ? groupOf(boundary.element) : undefined;
     return {
         ...style,
         ...(group && {
-            stroke: group.stroke,
+            stroke:
+                group.stroke === "foreground"
+                    ? FOREGROUND[scheme]
+                    : group.stroke,
             border: group.border,
-            background: group.background ?? style.background,
         }),
+        // No fill: a group shows the canvas, light or dark.
+        background: "none",
         strokeWidth: 2,
-        color: TEXT,
+        color: FOREGROUND[scheme],
         metadata: false,
         fontSize: LEAF.fontSize,
     };
 }
 
-/** An edge's style: orthogonal, solid and thin, in the AWS line color. */
-export const edgeStyle = (style: RelationshipStyle): RelationshipStyle => ({
+/** An edge's style: orthogonal, solid and thin, in the foreground color. */
+export const edgeStyle = (
+    style: RelationshipStyle,
+    scheme: Scheme,
+): RelationshipStyle => ({
     ...style,
     routing: "Orthogonal",
     style: "Solid",
     dashed: false,
-    color: LINE,
+    color: FOREGROUND[scheme],
     thickness: 2,
     fontSize: 16,
 });
