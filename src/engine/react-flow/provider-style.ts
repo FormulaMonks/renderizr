@@ -2,7 +2,8 @@
  * Prototype (#397): draw a deployment view in a cloud provider's style.
  *
  * A view opts in with the view property `renderizr.style` set to a
- * provider: `aws`, `google-cloud` since #399 or `azure` since #400. Each provider has a
+ * provider: `aws`, `google-cloud` since #399, `azure` since #400 or
+ * `oracle-cloud` since #401. Each provider has a
  * catalog of group kinds keyed by its themes' tag prefixes. Then (AWS
  * named below; Google Cloud works the same with its own catalog):
  *
@@ -45,7 +46,7 @@ import {
     textSize,
 } from "../geometry/label";
 
-export type Provider = "aws" | "google-cloud" | "azure";
+export type Provider = "aws" | "google-cloud" | "azure" | "oracle-cloud";
 
 /** The view property a view opts in with. */
 export const STYLE_PROPERTY = "renderizr.style";
@@ -61,6 +62,10 @@ type GroupStyle = {
      * `stroke` of its own draws its border in the fill, so it shows none.
      */
     fill?: Record<Scheme, string>;
+    /** Prototype (#401): the group's name, when it has a color of its own. */
+    text?: Record<Scheme, string>;
+    /** Prototype (#401): rounded corners, square when unset. */
+    rounded?: boolean;
 };
 
 /** What a provider's style is made of, keyed by the tags its themes use. */
@@ -246,10 +251,111 @@ const AZURE: Catalog = {
     foreground: { Light: "#000000", Dark: "#F2F2F2" },
 };
 
+/* ---------- Oracle Cloud Infrastructure (#401) ---------- */
+
+const OCI_NEUTRAL_3 = "#9E9892";
+const OCI_SIENNA = "#AE562C";
+
+/**
+ * An OCI group: a border, a fill and, on dark (which Oracle does not
+ * define), the fill as Neutral 3 at `dark` over the dark canvas. OCI's
+ * fills are all neutrals, so a hue per group would leave them alike; the
+ * amount keeps the region, availability domain and fault domain apart.
+ */
+const ociGroup = (
+    stroke: string,
+    border: GroupStyle["border"],
+    rest: {
+        light?: string;
+        dark?: number;
+        rounded?: boolean;
+        sienna?: boolean;
+    },
+): GroupStyle => ({
+    stroke,
+    border,
+    ...(rest.light && {
+        fill: {
+            Light: rest.light,
+            Dark: mix(DARK_CANVAS, OCI_NEUTRAL_3, rest.dark ?? DARK_TINT),
+        },
+    }),
+    ...(rest.rounded && { rounded: true }),
+    ...(rest.sienna && { text: { Light: OCI_SIENNA, Dark: "#D9895F" } }),
+});
+
+/** Oracle Cloud, on-premises, the Internet and other clouds. */
+const OCI_LOCATION = ociGroup(OCI_NEUTRAL_3, "Solid", {
+    light: "#F5F4F2",
+    dark: 0.15,
+    rounded: true,
+});
+const OCI_NETWORK = ociGroup(OCI_SIENNA, "Dashed", { sienna: true });
+const OCI_SCOPE = ociGroup(OCI_NEUTRAL_3, "Dashed", {});
+const OCI_OTHER = ociGroup(OCI_NEUTRAL_3, "Dashed", {
+    light: "#FCFBFA",
+    dark: 0.08,
+    rounded: true,
+});
+
+/**
+ * Oracle Cloud Infrastructure group kinds, from the style guide of Oracle's
+ * OCI architecture diagram toolkit (`OCI_Icons.pptx`) and the `.drawio`
+ * files Oracle commits in `oracle-devrel/technology-engineering`: location
+ * groups and the region in Neutral 1 with a Neutral 3 border and small
+ * rounded corners, availability domains in Neutral 2, fault domains in Air,
+ * tenancies and compartments dashed Neutral 3 with no fill, VCNs and
+ * subnets dashed Sienna with a Sienna name, text and lines in Bark and
+ * Oracle Sans. Structurizr's OCI themes tag `Compartments`, the VCN (`VCN`
+ * in 2020, `Virtual Cloud Network` since 2021), `Instance Pools`,
+ * autoscaling and on-premises data centers (spelled three ways); `Oracle
+ * Cloud`, `Tenancy`, `Region`, `Availability Domain`, `Fault Domain` and
+ * the subnets are ours.
+ */
+const ORACLE_CLOUD: Catalog = {
+    prefixes: ["Oracle Cloud Infrastructure - "],
+    groups: {
+        "Oracle Cloud": OCI_LOCATION,
+        Tenancy: OCI_SCOPE,
+        Region: OCI_LOCATION,
+        Compartments: OCI_SCOPE,
+        "Availability Domain": ociGroup(OCI_NEUTRAL_3, "Solid", {
+            light: "#DFDCD8",
+            dark: 0.3,
+            rounded: true,
+        }),
+        "Fault Domain": ociGroup(OCI_NEUTRAL_3, "Solid", {
+            light: "#FCFBFA",
+            dark: 0.08,
+            rounded: true,
+        }),
+        VCN: OCI_NETWORK,
+        "Virtual Cloud Network": OCI_NETWORK,
+        Subnet: OCI_NETWORK,
+        "Public Subnet": OCI_NETWORK,
+        "Private Subnet": OCI_NETWORK,
+        "Instance Pools": OCI_OTHER,
+        Autoscaling: OCI_OTHER,
+        AutoScale: OCI_OTHER,
+        "OnPremises Data Center": OCI_LOCATION,
+        "Data Center": OCI_LOCATION,
+        "Customer DataCenter": OCI_LOCATION,
+        "Internet Cloud": OCI_LOCATION,
+        "Other Cloud Services": OCI_LOCATION,
+        "Private Cloud": OCI_LOCATION,
+    },
+    // A service node that stays a boundary, such as an OKE cluster with
+    // more than one workload: Oracle's "other group".
+    otherGroup: OCI_OTHER,
+    // Bark on light; Neutral 1 on dark.
+    foreground: { Light: "#312D2A", Dark: "#F5F4F2" },
+};
+
 const CATALOGS: Record<Provider, Catalog> = {
     aws: AWS,
     "google-cloud": GOOGLE_CLOUD,
     azure: AZURE,
+    "oracle-cloud": ORACLE_CLOUD,
 };
 
 /** The provider a view asks for, if any. */
@@ -510,8 +616,10 @@ export function groupStyle(
         // No fill unless the provider fills its groups: AWS's show the
         // canvas, light or dark; Google Cloud's are tinted zones.
         background: fill ?? "none",
+        // Prototype (#401): OCI rounds its location groups' corners.
+        ...(group?.rounded && { shape: "RoundedBox" }),
         strokeWidth: 2,
-        color: (catalog.groupText ?? catalog.foreground)[scheme],
+        color: (group?.text ?? catalog.groupText ?? catalog.foreground)[scheme],
         metadata: false,
         fontSize: LEAF.fontSize,
     };
