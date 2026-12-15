@@ -1,0 +1,280 @@
+/**
+ * Prototype (#397): draw a deployment view in a cloud provider's style.
+ *
+ * A view opts in with the view property `renderizr.style` set to `aws`.
+ * Then:
+ *
+ * - a deployment node tagged as an AWS group kind (Cloud, Region, VPC,
+ *   availability zone, subnet, Auto Scaling group) draws as a provider
+ *   boundary: the group's border color and dash, its name and icon at the
+ *   top left, no metadata line;
+ * - a deployment node tagged as any other AWS service that wraps one drawn
+ *   child collapses into that child, which takes the node's icon and names
+ *   the node under its own name;
+ * - every element draws icon-only: the icon with the name below, no box;
+ * - every edge routes orthogonally, solid, in the AWS line color.
+ *
+ * The group catalog follows the presets of awslabs `diagram-as-code`
+ * (`definition-for-aws-icons-light.yaml`), keyed by the tags of
+ * Structurizr's AWS themes.
+ */
+import type {
+    ElementStyle,
+    ModelElement,
+    RelationshipStyle,
+    ResolvedBoundary,
+    ResolvedView,
+    WorkspaceModel,
+} from "../../model/index";
+import { findElementStyle } from "../../model/index";
+import { type MeasureText, wrapLines } from "../geometry/boundary";
+import {
+    ICON_SIZE,
+    ICON_TOP_GAP,
+    LINE_HEIGHT,
+    METADATA_SCALE,
+    NAME_GAP,
+    NAME_SCALE,
+    SIDE_PADDING,
+    textSize,
+} from "../geometry/label";
+
+export type Provider = "aws";
+
+/** The view property a view opts in with. */
+export const STYLE_PROPERTY = "renderizr.style";
+
+const AWS_PREFIX = "Amazon Web Services - ";
+
+type GroupStyle = {
+    stroke: string;
+    border: "Solid" | "Dashed";
+    background?: string;
+};
+
+const CLOUD: GroupStyle = { stroke: "#232F3E", border: "Solid" };
+const REGION: GroupStyle = { stroke: "#00A4A6", border: "Dashed" };
+const ZONE: GroupStyle = { stroke: "#00A4A6", border: "Dashed" };
+const VPC: GroupStyle = { stroke: "#8C4FFF", border: "Solid" };
+const PUBLIC: GroupStyle = {
+    stroke: "#7AA116",
+    border: "Solid",
+    background: "#F2F6E8",
+};
+const PRIVATE: GroupStyle = {
+    stroke: "#00A4A6",
+    border: "Solid",
+    background: "#E6F6F7",
+};
+const SCALING: GroupStyle = { stroke: "#ED7100", border: "Dashed" };
+
+/**
+ * AWS group kinds by the tag suffix Structurizr's themes give them. The
+ * themes spell some differently from one version to the next, and none has
+ * an availability zone, so `Availability Zone` is ours.
+ */
+const AWS_GROUPS: Record<string, GroupStyle> = {
+    Cloud: CLOUD,
+    Region: REGION,
+    "Availability Zone": ZONE,
+    VPC: VPC,
+    "Virtual private cloud VPC": VPC,
+    "VPC Virtual private cloud VPC": VPC,
+    "VPC subnet public": PUBLIC,
+    "VPC subnet private": PRIVATE,
+    "Auto Scaling": SCALING,
+    "EC2 Auto Scaling": SCALING,
+};
+
+const LINE = "#545B64";
+const TEXT = "#232F3E";
+
+/** The provider a view asks for, if any. */
+export function providerOf(view: ResolvedView): Provider | undefined {
+    return view.view.properties?.[STYLE_PROPERTY] === "aws" ? "aws" : undefined;
+}
+
+const tagsOf = (element: ModelElement) =>
+    (element.tags ?? "").split(",").map((tag) => tag.trim());
+
+/** The AWS group an element is tagged as, if any. */
+function groupOf(element: ModelElement): GroupStyle | undefined {
+    for (const tag of tagsOf(element)) {
+        if (!tag.startsWith(AWS_PREFIX)) continue;
+        const group = AWS_GROUPS[tag.slice(AWS_PREFIX.length)];
+        if (group) return group;
+    }
+    return undefined;
+}
+
+/** Whether an element carries an AWS service tag that is not a group. */
+const isService = (element: ModelElement) =>
+    !groupOf(element) &&
+    tagsOf(element).some((tag) => tag.startsWith(AWS_PREFIX));
+
+/** What collapsing service nodes leaves: the view, and each leaf's nodes. */
+export type ProviderView = {
+    view: ResolvedView;
+    /** The service nodes each element stands for, outermost first. */
+    services: Map<string, ModelElement[]>;
+};
+
+/**
+ * Collapse every service deployment node that wraps exactly one drawn child
+ * into that child, innermost first, so `Amazon RDS > MySQL > Database
+ * Schema` draws as one element. Relationships to a collapsed node go.
+ */
+export function collapseServices(view: ResolvedView): ProviderView {
+    const boundaries = new Map(
+        view.boundaries.map((b) => [b.id, { ...b, children: [...b.children] }]),
+    );
+    const services = new Map<string, ModelElement[]>();
+    const removed = new Set<string>();
+    for (const boundary of [...view.boundaries].reverse()) {
+        const current = boundaries.get(boundary.id)!;
+        if (current.kind !== "Element") continue;
+        if (!isService(current.element) || current.children.length !== 1)
+            continue;
+        const [child] = current.children;
+        // A child that is itself still a boundary keeps the node.
+        if (boundaries.has(child)) continue;
+        services.set(child, [current.element, ...(services.get(child) ?? [])]);
+        const parent = current.parent && boundaries.get(current.parent);
+        if (parent) {
+            parent.children = parent.children.map((id) =>
+                id === current.id ? child : id,
+            );
+        }
+        boundaries.delete(current.id);
+        removed.add(current.id);
+    }
+    // Depth counts the boundaries left around each one.
+    const depthOf = (b: ResolvedBoundary): number =>
+        b.parent && boundaries.has(b.parent)
+            ? depthOf(boundaries.get(b.parent)!) + 1
+            : 0;
+    const kept = view.boundaries
+        .filter((b) => boundaries.has(b.id))
+        .map((b) => {
+            const current = boundaries.get(b.id)!;
+            return { ...current, depth: depthOf(current) };
+        });
+    return {
+        view: {
+            ...view,
+            boundaries: kept,
+            elements: view.elements.filter((e) => !removed.has(e.id)),
+            relationships: view.relationships.filter(
+                ({ relationship }) =>
+                    !removed.has(relationship.sourceId) &&
+                    !removed.has(relationship.destinationId),
+            ),
+        },
+        services,
+    };
+}
+
+/** How big an icon-only element is: room for the icon and two short lines. */
+const LEAF = { width: 200, height: 170, fontSize: 18 };
+
+/**
+ * An element's style, icon-only: the box drawn at zero opacity, so only the
+ * icon and text show; the icon of the innermost service node it stands for.
+ */
+export function leafStyle(
+    model: WorkspaceModel,
+    style: ElementStyle,
+    services: ModelElement[] | undefined,
+    scheme: "Light" | "Dark",
+): ElementStyle {
+    const service = services?.at(-1);
+    const icon = service
+        ? findElementStyle(model, service, scheme, []).icon
+        : undefined;
+    return {
+        ...style,
+        ...LEAF,
+        icon: icon ?? style.icon,
+        // Any shape draws as a box nobody sees; a cylinder's lids would
+        // squeeze out the icon.
+        shape: "Box",
+        iconPosition: "Top",
+        opacity: 0,
+        color: TEXT,
+        metadata: Boolean(services?.length),
+        description: false,
+    };
+}
+
+/** What an icon-only element says under its name: the nodes it stands for. */
+export const leafMetadata = (services: ModelElement[] | undefined) =>
+    services?.map((node) => node.name).join(" / ") ?? "";
+
+/** A boundary's style as a provider group, when its element is tagged one. */
+export function groupStyle(
+    boundary: ResolvedBoundary,
+    style: ElementStyle,
+): ElementStyle {
+    const group =
+        boundary.kind === "Element" ? groupOf(boundary.element) : undefined;
+    return {
+        ...style,
+        ...(group && {
+            stroke: group.stroke,
+            border: group.border,
+            background: group.background ?? style.background,
+        }),
+        strokeWidth: 2,
+        color: TEXT,
+        metadata: false,
+        fontSize: LEAF.fontSize,
+    };
+}
+
+/** An edge's style: orthogonal, solid and thin, in the AWS line color. */
+export const edgeStyle = (style: RelationshipStyle): RelationshipStyle => ({
+    ...style,
+    routing: "Orthogonal",
+    style: "Solid",
+    dashed: false,
+    color: LINE,
+    thickness: 2,
+    fontSize: 16,
+});
+
+/**
+ * Where an icon-only element's icon sits, relative to its box: the label
+ * block (icon, gap, name, metadata) is centered in the content area, with
+ * the name wrapped the way `measure` estimates. Edges end on this rect, so
+ * they touch the icon and not the box nobody sees.
+ */
+export function iconRect(
+    box: {
+        content: { x: number; y: number; width: number; height: number };
+        name: string;
+        metadata: string;
+        fontSize: number;
+    },
+    measure: MeasureText,
+) {
+    const width = box.content.width - 2 * SIDE_PADDING;
+    const nameSize = textSize(box.fontSize * NAME_SCALE);
+    const metadataSize = textSize(box.fontSize * METADATA_SCALE);
+    const nameLines = wrapLines(box.name, width, nameSize, true, measure);
+    const metadataLines = box.metadata
+        ? wrapLines(box.metadata, width, metadataSize, false, measure)
+        : [];
+    const block =
+        ICON_SIZE +
+        ICON_TOP_GAP +
+        nameLines.length * nameSize * LINE_HEIGHT +
+        (metadataLines.length
+            ? NAME_GAP + metadataLines.length * metadataSize * LINE_HEIGHT
+            : 0);
+    return {
+        x: box.content.x + (box.content.width - ICON_SIZE) / 2,
+        y: box.content.y + (box.content.height - block) / 2,
+        width: ICON_SIZE,
+        height: ICON_SIZE,
+    };
+}

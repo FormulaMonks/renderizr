@@ -86,6 +86,15 @@ import {
     placeEdgeLabels,
 } from "../geometry/edge-label";
 import { indicatorKinds } from "../geometry/indicators";
+import {
+    collapseServices,
+    edgeStyle,
+    groupStyle,
+    iconRect,
+    leafMetadata,
+    leafStyle,
+    providerOf,
+} from "./provider-style";
 import { type IconPosition, iconPositionOf } from "../geometry/label";
 import { arrowheadPath, type LineStyle } from "../geometry/line";
 import {
@@ -814,7 +823,7 @@ function drawView(
     if (!resolved) return undefined;
     // "Calculate layout" lays the whole view out as an automatic layout
     // would, with the dialog's options (spec 15).
-    const view: ResolvedView = calculate
+    const asResolved: ResolvedView = calculate
         ? {
               ...resolved,
               layout: "automatic",
@@ -822,6 +831,11 @@ function drawView(
               automaticLayout: { ...resolved.automaticLayout, ...calculate },
           }
         : resolved;
+    // Prototype (#397): a view in a provider's style collapses its service
+    // nodes before anything is laid out.
+    const provider = providerOf(asResolved);
+    const collapsed = provider ? collapseServices(asResolved) : undefined;
+    const view: ResolvedView = collapsed?.view ?? asResolved;
     const animation = animationOf(model, view);
     if (view.image) {
         return {
@@ -891,7 +905,7 @@ function drawView(
         const targets = node
             ? mermaidNodeTargets(model, node.link, key).map(indicatorOf)
             : kindsFor(placed.element);
-        const style: MermaidNodeStyle =
+        const found: MermaidNodeStyle =
             mermaid && node
                 ? mermaidNodeStyle(model, mermaid, node, colorScheme)
                 : findElementStyle(
@@ -901,6 +915,10 @@ function drawView(
                       [],
                       perspective,
                   );
+        const services = collapsed?.services.get(placed.id);
+        const style: MermaidNodeStyle = collapsed
+            ? leafStyle(model, found, services, colorScheme)
+            : found;
         // An unknown shape draws as a Box, at the style's size.
         const shape = style.shape ?? "Box";
         const entity = mermaid?.entities.get(placed.id);
@@ -963,10 +981,11 @@ function drawView(
             parts: geometry.parts,
             name: placed.element.name,
             // The technologies toggle hides the whole line, the type with it.
-            metadata:
-                style.metadata && labels.technologies
-                    ? getMetadataForElement(model, placed.element, true)
-                    : "",
+            metadata: collapsed
+                ? leafMetadata(services)
+                : style.metadata && labels.technologies
+                  ? getMetadataForElement(model, placed.element, true)
+                  : "",
             description:
                 labels.descriptions && style.description
                     ? (placed.element.description ?? "")
@@ -1012,12 +1031,18 @@ function drawView(
                       mermaid.subgraphs.get(b.id),
                       colorScheme,
                   )
-                : boundaryStyle(model, b, colorScheme),
+                : collapsed
+                  ? groupStyle(b, boundaryStyle(model, b, colorScheme))
+                  : boundaryStyle(model, b, colorScheme),
         ]),
     );
     const inputs = boundaryInputs(model, view.boundaries, styles, labels).map(
         (input) =>
-            mermaid ? { ...input, padding: MERMAID_GROUP_PADDING } : input,
+            mermaid
+                ? { ...input, padding: MERMAID_GROUP_PADDING }
+                : collapsed
+                  ? { ...input, bandAtTop: true }
+                  : input,
     );
     const keys = edgeKeys(view.relationships, drawn);
     const edges: EdgeDraft[] = [];
@@ -1045,7 +1070,7 @@ function drawView(
         const to = drawn.get(toId);
         if (!from || !to) continue;
         const line = mermaid?.edges.get(placed.id);
-        const style: MermaidEdgeStyle =
+        const foundEdge: MermaidEdgeStyle =
             mermaid && line
                 ? mermaidEdgeStyle(model, mermaid, line, colorScheme)
                 : findRelationshipStyle(
@@ -1060,6 +1085,9 @@ function drawView(
                       [],
                       perspective,
                   );
+        const style: MermaidEdgeStyle = collapsed
+            ? edgeStyle(foundEdge)
+            : foundEdge;
         // Only a dynamic view tells its own story about a relationship. The
         // descriptions toggle is for elements: an edge keeps its description.
         const description = style.description
@@ -1183,14 +1211,24 @@ function drawView(
 
     // Each edge already carries every field a `RoutingEdge` names.
     const routes = routeView(
-        [...drawn.values()].map(
-            ({ box, geometry }): RoutingElement => ({
+        [...drawn.values()].map(({ box, geometry }): RoutingElement => {
+            // Prototype (#397): an icon-only element's edges end on
+            // its icon.
+            if (!collapsed || !box.icon)
+                return { id: box.id, x: box.x, y: box.y, geometry };
+            const icon = iconRect(box, measure);
+            return {
                 id: box.id,
-                x: box.x,
-                y: box.y,
-                geometry,
-            }),
-        ),
+                x: box.x + icon.x,
+                y: box.y + icon.y,
+                geometry: shapeGeometry(
+                    "Box",
+                    icon.width,
+                    icon.height,
+                    box.strokeWidth,
+                ),
+            };
+        }),
         edges,
     );
     // Labels are placed in view order, clear of the elements, the boundary

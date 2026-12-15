@@ -134,6 +134,8 @@ export type BoundaryInput = {
     /** Ids of the elements and boundaries drawn directly inside it. */
     children: string[];
     label: BoundaryLabel;
+    /** Prototype (#397): the band runs along the top, as a provider group's. */
+    bandAtTop?: boolean;
 };
 
 /** Lines of text set at one size, with the top-left of the first line. */
@@ -374,16 +376,26 @@ export function deriveBoundaries(
             around.width + 2 * padding,
             minimumWidth(input.label, measure),
         );
-        const bandTop = around.height + 2 * padding;
+        const bandTop = input.bandAtTop
+            ? BAND_MARGIN
+            : around.height + 2 * padding;
         const band = layoutBand(input.label, width, bandTop, measure);
+        // On top, the band takes a margin above as well as below its text,
+        // and the children keep their padding under it.
+        const above = input.bandAtTop ? BAND_MARGIN + band.band.height : 0;
         const boundary: DerivedBoundary = {
             id: input.id,
             children: input.children,
             x: around.x - padding,
-            y: around.y - padding,
+            y: around.y - padding - above,
             width,
-            height: bandTop + band.band.height,
+            height: input.bandAtTop
+                ? above + around.height + 2 * padding
+                : bandTop + band.band.height,
             ...band,
+            ...(input.bandAtTop && {
+                band: { x: 0, y: 0, width, height: above },
+            }),
         };
         derived.set(input.id, boundary);
         return boundary;
