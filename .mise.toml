@@ -10,7 +10,24 @@
 #
 # .nvmrc carries the same Node major for nvm, fnm and actions/setup-node's
 # `node-version-file`. Keep the two in step.
+#
+# Structurizr's tools are pinned here too: `pnpm architecture:merge`,
+# `pnpm fixtures:acceptance` and `pnpm test:structurizr` write files that CI
+# checks byte for byte against this version, so every maintainer and the
+# `structurizr` CI job run the same one. mise downloads structurizr.war and
+# writes a `structurizr-cli` wrapper beside it, which puts the tools on the
+# PATH the way Renderizr looks for them when STRUCTURIZR_CLI is unset. The WAR
+# runs on Java 21: Groovy, bundled in it, fails some `!script` blocks on
+# Java 26. Renovate bumps the version here and in mise.lock
+# (renovate.json, customManagers).
 
 [tools]
 node = "26"
 "npm:pnpm" = "11"
+java = "temurin-21"
+
+[tools."http:structurizr"]
+version = "2026.09.19"
+url = "https://download.structurizr.com/structurizr-{{version}}.war"
+bin = "structurizr.war"
+postinstall = """printf '#!/bin/sh\nexec java -jar "$(dirname "$0")/structurizr.war" "$@"\n' > "$MISE_TOOL_INSTALL_PATH/structurizr-cli" && chmod +x "$MISE_TOOL_INSTALL_PATH/structurizr-cli""""

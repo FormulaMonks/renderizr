@@ -348,15 +348,17 @@ jobs:
   # Structurizr's own tools against what this repository commits (spec 19.3).
   # The acceptance fixture keeps its layout in its committed workspace.json,
   # and `pnpm fixtures:acceptance` merges the DSL into it; this job runs that
-  # with the pinned 2026 distribution and fails when the committed fixture is
-  # out of date. Renovate bumps STRUCTURIZR_VERSION through the comment above
-  # it (renovate.json, customManagers).
+  # with the Structurizr version .mise.toml pins and fails when the committed
+  # fixture is out of date. mise installs that structurizr.war, its
+  # `structurizr-cli` wrapper and Java 21, the same tools a maintainer gets
+  # from `mise install`. Renovate bumps the version in .mise.toml and
+  # mise.lock (renovate.json, customManagers).
   structurizr:
     name: structurizr
     runs-on: ubuntu-latest
     env:
-      # renovate: datasource=github-releases depName=structurizr/structurizr
-      STRUCTURIZR_VERSION: "2026.09.19"
+      # The wrapper mise writes beside structurizr.war.
+      STRUCTURIZR_CLI: structurizr-cli
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -378,32 +380,12 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # The WAR needs Java 21. Groovy, bundled in it, fails some `!script`
-      # blocks on Java 26, so the job stays on the version Structurizr names.
-      - name: Set up Java 21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      # Only Java and Structurizr: Node and pnpm come from the steps above.
+      # mise caches the 200 MB WAR between runs, keyed on mise.lock.
+      - name: Set up Structurizr's tools
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Cache structurizr.war
-        id: war-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/structurizr
-          key: structurizr-war-${{ env.STRUCTURIZR_VERSION }}
-
-      - name: Download structurizr.war
-        if: steps.war-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p "${RUNNER_TEMP}/structurizr"
-          curl --fail --silent --show-error --location \
-            --output "${RUNNER_TEMP}/structurizr/structurizr.war" \
-            "https://download.structurizr.com/structurizr-${STRUCTURIZR_VERSION}.war"
-
-      - name: Point STRUCTURIZR_CLI at it
-        run: |
-          echo "STRUCTURIZR_CLI=java -jar ${RUNNER_TEMP}/structurizr/structurizr.war" >> "$GITHUB_ENV"
+          install_args: java http:structurizr
 
       # Edit mode's DSL pipeline against the real tools: export, a layout
       # save, a DSL change and a merge that keeps the layout, with every
@@ -419,7 +401,7 @@ jobs:
           if git diff --exit-code -- test/__fixtures__/acceptance; then
             exit 0
           fi
-          echo "::error title=Acceptance fixture out of date::pnpm fixtures:acceptance changed test/__fixtures__/acceptance. Run it with Structurizr ${STRUCTURIZR_VERSION} (STRUCTURIZR_CLI=\"java -jar structurizr.war\") and commit the result."
+          echo "::error title=Acceptance fixture out of date::pnpm fixtures:acceptance changed test/__fixtures__/acceptance. Run it with the Structurizr version .mise.toml pins (mise install puts it on the PATH) and commit the result."
           exit 1
 
       # GitHub Pages publishes Renderizr's own architecture documentation from
@@ -433,7 +415,7 @@ jobs:
           if git diff --exit-code -- architecture; then
             exit 0
           fi
-          echo "::error title=Architecture workspace out of date::pnpm architecture:merge changed architecture/workspace.json. Run it with Structurizr ${STRUCTURIZR_VERSION} (STRUCTURIZR_CLI=\"java -jar structurizr.war\"), or save from renderizr edit on architecture/, and commit the result."
+          echo "::error title=Architecture workspace out of date::pnpm architecture:merge changed architecture/workspace.json. Run it with the Structurizr version .mise.toml pins (mise install puts it on the PATH), or save from renderizr edit on architecture/, and commit the result."
           exit 1
 
   # Every acceptance view in one HTML page, for a person reviewing a change to
