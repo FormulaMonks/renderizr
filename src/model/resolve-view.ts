@@ -1,3 +1,5 @@
+/** Resolves a view key into what the engine draws: elements, edges, layout. */
+
 import { type ResolvedBoundary, resolveBoundaries } from "./boundaries";
 import { type EditedLayout, relationshipKeys } from "./edited-layout";
 import {
@@ -19,7 +21,6 @@ import type {
 } from "./types";
 import type { WorkspaceModel } from "./workspace";
 
-/** Structurizr's defaults for a view that names no layout of its own. */
 export const DEFAULT_AUTOMATIC_LAYOUT: AutomaticLayoutSettings = {
     implementation: "Dagre",
     rankDirection: "LeftRight",
@@ -30,13 +31,8 @@ export const DEFAULT_AUTOMATIC_LAYOUT: AutomaticLayoutSettings = {
 };
 
 /**
- * Which layout a view gets (spec section 7), counting only elements that are
- * not drawn as boundaries:
- *
- * - `automatic`: every element at (0,0), so the whole view is laid out.
- * - `stored`: none at (0,0), drawn where the workspace says.
- * - `unplaced`: some at (0,0); the stored layout is kept and each unplaced
- *   element is placed around it.
+ * By how many elements, boundaries aside, sit at (0,0): all, none or some
+ * (spec 7).
  */
 export type LayoutMode = "automatic" | "stored" | "unplaced";
 
@@ -52,17 +48,11 @@ export type ResolvedRelationship = RelationshipView & {
     relationship: ModelRelationship;
 };
 
-/**
- * The fields of an image view that hold its picture, one per variant; the
- * engine picks one by the diagram's scheme. `IMAGE_FIELDS` in
- * `scripts/assets.js` names the same three, for the build to inline.
- */
+/** `IMAGE_FIELDS` in `scripts/assets.js` names the same three. */
 const IMAGE_FIELDS = ["content", "contentLight", "contentDark"] as const;
 
-/** An image view's variants. */
 export type ImageContent = Pick<ModelView, (typeof IMAGE_FIELDS)[number]>;
 
-/** The picture fields `view` sets, and no others. */
 const imageContentOf = (view: ModelView): ImageContent =>
     Object.fromEntries(IMAGE_FIELDS.map((field) => [field, view[field]]));
 
@@ -73,49 +63,20 @@ export type ResolvedView = {
     description: string;
     elements: ResolvedElement[];
     relationships: ResolvedRelationship[];
-    /**
-     * Everything drawn as a boundary (spec 8), outer before inner: elements
-     * with at least one child in the view, whether the view lists them or
-     * not, groups and the enterprise boundary.
-     */
     boundaries: ResolvedBoundary[];
     layout: LayoutMode;
-    /** Ids of the unplaced elements, in view order. Empty unless `layout` is `unplaced`. */
     unplaced: string[];
     automaticLayout: AutomaticLayoutSettings;
-    /** Set on a filtered view: its base view and the tag filter applied to it. */
     filter?: ViewFilter;
-    /** Set on an image view: its picture in each variant it has. */
     image?: ImageContent;
-    /** Set on a Mermaid diagram: what its nodes, edges and subgraphs came from. */
     mermaid?: ResolvedMermaid;
-    /**
-     * Set on a Mermaid sequence diagram: its sequence script, which the
-     * page lays out in place of placement and routing.
-     */
     sequence?: MermaidSequence;
     view: ModelView;
 };
 
 /**
- * Turn a view key into a concrete view: its type, elements with coordinates,
- * relationships, layout settings, title and description.
- *
- * A filtered view resolves to its base view minus what its tag filter drops,
- * under its own key, title and description (spec 12): a filtered view with
- * no description has none, rather than its base's. A relationship survives
- * only when it passes the filter and both its ends survive. A dynamic view
- * listing one relationship twice at one order draws it once (spec 11).
- * Boundaries and the layout mode are worked out from the survivors, so a
- * stored base keeps their coordinates and an automatic one lays out what is
- * left.
- *
- * An `edited` layout (ADR 18) is laid over the view's own coordinates and
- * vertices before any of that is worked out, so the layout mode follows the
- * coordinates the author sees.
- *
- * `undefined` when the workspace has no view with that key, or a filtered
- * view's base is missing or itself filtered (`findViewError` says why).
+ * A filtered view keeps its own key, title and description (spec 12). The
+ * `edited` layout (ADR 18) applies first, so the layout mode follows it.
  */
 export function resolveView(
     model: WorkspaceModel,
@@ -147,12 +108,7 @@ export function resolveView(
 
     const survivors = new Set(elements.map((e) => e.id));
     const relationships: ResolvedRelationship[] = [];
-    /**
-     * A dynamic view draws one edge per relationship per order, read as an
-     * integer, so "1" and "01" are one edge (spec 11); a repeat takes no
-     * key. An order that isn't an integer keeps its text; `findViewError`
-     * refuses the view anyway.
-     */
+    // "1" and "01" are one edge, and a repeat gets a null key (spec 11).
     const listings = view.relationships ?? [];
     const keys = relationshipKeys(listings, view.type === "Dynamic");
     for (const [index, placement] of listings.entries()) {
@@ -171,8 +127,7 @@ export function resolveView(
         const route = edited?.relationships?.[key];
         relationships.push({
             ...placement,
-            // Its vertices, routing mode and label position; nothing
-            // downstream changes the vertex list it is handed.
+            // Shared, not copied: nothing downstream mutates the vertices.
             ...(route as RelationshipView | undefined),
             relationship,
         });
@@ -214,12 +169,7 @@ export function resolveView(
     };
 }
 
-/**
- * A Mermaid diagram resolved the way a custom view is (ADR 24): its nodes,
- * edges and subgraphs, every node at the origin so the whole diagram lays
- * out automatically. `undefined` for one that can't be drawn, which
- * `findViewError` explains.
- */
+/** Resolved the way a custom view is, and always automatic (ADR 24). */
 function resolveMermaidView(
     model: WorkspaceModel,
     view: ModelView,

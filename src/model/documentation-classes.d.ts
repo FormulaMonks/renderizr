@@ -1,11 +1,5 @@
-/**
- * The types of `documentation-classes.js`, the class names the build writes
- * into rendered documentation. The names stay plain JavaScript so the build
- * and the page read one copy; this file lets the page's TypeScript import
- * it.
- */
+/** The types of `documentation-classes.js`, for the page's TypeScript. */
 
-/** Each kind of markup the build writes a class name on. */
 type ClassRole =
     | "tableWrap"
     | "alert"
@@ -37,5 +31,4 @@ type ClassRole =
     | "diagramNote"
     | "diagramNoteSource";
 
-/** The class name of each kind of markup the build writes, by its role. */
 export declare const CLASSES: Readonly<Record<ClassRole, string>>;

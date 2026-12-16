@@ -1,19 +1,6 @@
 /**
- * Where activating an element or a relationship can take the reader (spec
- * 6.1). The engine draws one indicator per kind and makes only items with
- * targets focusable; the page acts on one target or offers several in the
- * target menu. Both ask this module, so they never disagree.
- *
- * The order is the spec's: the element link, the drill-down views, the
- * element's image views, the element's own documentation and decisions,
- * then properties whose value is an `http(s)` URL. An element offers only
- * its own documentation scope, and an instance the one of the element it
- * instantiates.
- *
- * In a set (ADR 26), an element can also lead into another workspace of the
- * set, as the set loader recorded it in the carrying workspace's crossings;
- * a software system named after a workspace of the set leads there right
- * after its element link.
+ * Where activating an element or a relationship takes the reader, in the
+ * spec's order (spec 6.1); in a set, into another workspace too (ADR 26).
  */
 
 import {
@@ -35,9 +22,8 @@ import type { ModelElement, ModelRelationship } from "./types";
 import type { WorkspaceModel } from "./workspace";
 
 /**
- * What a target leads to, which is also the indicator drawn for it. A
- * `workspace` is another workspace of the set. A `link` is either the
- * element link or an `http(s)` property.
+ * Also the indicator drawn for it. A `link` is the element link or an
+ * `http(s)` property.
  */
 export type TargetKind =
     | "view"
@@ -46,16 +32,11 @@ export type TargetKind =
     | "workspace"
     | "link";
 
-/** The target kinds that lead to one of Renderizr's document pages. */
 export type PageKind = "documentation" | "decisions";
 
 /**
- * Where a crossing lands in the workspace it enters: a view, the
- * documentation or decisions page (at document `id` when it is set, and
- * the decisions index under `filter` when that is), or `null` for the
- * target's default view. A document's `id` carries its documentation
- * scope's slug path (ADR 30); a slug path alone opens that scope's first
- * section.
+ * `null` is the target's default view. A document `id` carries its scope's
+ * slug path, which alone opens the scope's first section (ADR 30).
  */
 export type Landing =
     | { view: string }
@@ -63,12 +44,8 @@ export type Landing =
     | null;
 
 /**
- * Another workspace of the set, labeled with its name, and where the
- * crossing lands there. An authored address that names a full workspace
- * trail carries that `trail`, which replaces the reader's. A crossing into
- * the documentation or decisions of the software system a workspace is
- * scoped to `shows` them: it is labeled and drawn as the element's own
- * documents are.
+ * A `trail` replaces the reader's. `shows` marks a crossing into the scoped
+ * software system's documents, drawn as the element's own.
  */
 export type WorkspaceTarget = {
     kind: "workspace";
@@ -79,7 +56,6 @@ export type WorkspaceTarget = {
     shows?: PageKind;
 };
 
-/** One destination, labeled as the target menu lists it. */
 export type Target =
     | { kind: "view"; key: string; label: string }
     | { kind: "documentation"; search: string; label: string }
@@ -88,9 +64,8 @@ export type Target =
     | { kind: "link"; url: string; label: string };
 
 /**
- * An element or relationship of one workspace that leads into another
- * workspace of the set, as the set loader records it
- * (`scripts/workspace-set.js`). `element` is its id.
+ * As the set loader records it (`scripts/workspace-set.js`); `element` is
+ * the id of an element or relationship.
  */
 export type Crossing = {
     element: string;
@@ -100,9 +75,8 @@ export type Crossing = {
 };
 
 /**
- * What the software system a workspace of the set is scoped to carries as
- * a documentation scope, as the set loader records it: its slug path in
- * that workspace, and whether it carries sections and decisions.
+ * What the software system a workspace is scoped to carries; `scope` is its
+ * slug path in that workspace.
  */
 export type SetDocuments = {
     scope: string;
@@ -111,10 +85,8 @@ export type SetDocuments = {
 };
 
 /**
- * Another workspace of the set, named before it loads: its slug, its name,
- * and what its software system carries as a documentation scope when it
- * carries anything. The set loader writes it (`setMemberOf` in
- * `scripts/plugins.js`), and the page and the model read this one shape.
+ * Another workspace of the set, named before it loads (`setMemberOf` in
+ * `scripts/plugins.js`).
  */
 export type SetMember = {
     slug: string;
@@ -122,23 +94,16 @@ export type SetMember = {
     documents?: SetDocuments;
 };
 
-/**
- * What a workspace knows of the set it belongs to: the other workspaces,
- * and its own crossings into them.
- */
 export type SetLinks = {
     workspaces: readonly SetMember[];
     crossings: readonly Crossing[];
 };
 
-/** A lone workspace's: no other workspace, and nothing that crosses. */
 export const NO_SET: SetLinks = { workspaces: [], crossings: [] };
 
 /**
- * Each document page: the router's name for it, as `main.ts` registers it,
- * the query parameter that picks one document there, the workspace's list
- * of ids it may pick, and its label in the target menu. A kind's name is
- * also the path segment Structurizr gives the same page.
+ * `page` is the router's name as `main.ts` registers it; each key is also
+ * Structurizr's path segment for the same page.
  */
 const PAGES: Record<
     PageKind,
@@ -163,7 +128,6 @@ const PAGES: Record<
     },
 };
 
-/** Every document page kind, in the order the lookups below try them. */
 const PAGE_KINDS = Object.keys(PAGES) as PageKind[];
 
 /** Schemes that run code in the page that opens them. */
@@ -178,10 +142,8 @@ const WORKSPACE_LINK = /^\{workspace:\d+\}/;
 /** An authored address that names a full workspace trail: `#/orders/…`. */
 const TRAIL_ADDRESS = /^#(\/[^?#]*[^/?#][^?#]*)(?:\?(.*))?$/;
 
-/** A web address: the one kind of property value that is a target. */
 const HTTP = /^https?:\/\//i;
 
-/** Structurizr's own hosts: `structurizr.com` and its subdomains. */
 const STRUCTURIZR_HOST = /(^|\.)structurizr\.com$/i;
 
 const decode = (value: string) => {
@@ -198,14 +160,9 @@ function viewTarget(model: WorkspaceModel, key: string): Target | undefined {
     return { kind: "view", key, label: model.getTitleForView(view) };
 }
 
-/** The documentation scopes of `model` that carry documents of `kind`. */
 const scopesWith = (model: WorkspaceModel, kind: PageKind) =>
     model.scopes.filter((scope) => scope[PAGES[kind].ids].length);
 
-/**
- * The ids of `scope`'s documents of `kind`, in the order its page lists
- * them: sections by their order, decisions newest first.
- */
 const idsOf = (scope: DocumentationScope, kind: PageKind): string[] =>
     kind === "documentation"
         ? scope.sections
@@ -213,23 +170,16 @@ const idsOf = (scope: DocumentationScope, kind: PageKind): string[] =>
               .map(sectionId)
         : decisionOrder(scope.decisions).map((decision) => decision.id);
 
-/** Where on a document page a target opens; every part may be left out. */
 type PageRoute = {
-    /** The documentation scope whose document it opens. */
     scope?: DocumentationScope;
-    /** The document's own id in `scope`. */
     id?: string;
-    /** The decisions page's filter, as `scopeFilterOf` names a scope. */
+    /** As `scopeFilterOf` names a scope. */
     filter?: string | null;
 };
 
 /**
- * The documentation or decisions page, opened at document `id` of `scope`.
- * An id the scope lacks opens the scope's first document, or the page's
- * landing for the workspace's own, as it always did. A scope that carries
- * no such documents, or no scope at all, opens the landing. A route to the
- * decisions keeps a `filter` that some scope answers to. `undefined` when
- * no documentation scope carries such documents.
+ * An id `scope` lacks opens its first document, or the page's landing for
+ * the workspace's own; `undefined` when no scope carries `kind`.
  */
 function pageTarget(
     model: WorkspaceModel,
@@ -252,11 +202,8 @@ function pageTarget(
 }
 
 /**
- * The documentation scope and document id that `address` names, a
- * document's id as Renderizr addresses it: the scope's slug path, then the
- * document's own id (`internet-banking-system/01-context`, ADR 30). An id
- * of the workspace's own reads as written. The scope is `undefined` when
- * the slug path names no documentation scope.
+ * `address` is a scope's slug path, then the document's own id (ADR 30); an
+ * id of the workspace's own reads as written.
  */
 function addressed(
     model: WorkspaceModel,
@@ -273,7 +220,6 @@ function addressed(
     return [scope, address.slice(slash + 1)];
 }
 
-/** Renderizr's own route, as its query string: `?view=key`, `?page=docs…`. */
 function routeTarget(model: WorkspaceModel, query: string): Target | undefined {
     const params = new URLSearchParams(query);
     const kind = PAGE_KINDS.find((k) => PAGES[k].page === params.get("page"));
@@ -287,7 +233,6 @@ function routeTarget(model: WorkspaceModel, query: string): Target | undefined {
     return view === null ? undefined : viewTarget(model, view);
 }
 
-/** Where Renderizr's own route `query` lands in the workspace it names. */
 function routeLanding(query: string): Landing {
     const params = new URLSearchParams(query);
     const page = PAGE_KINDS.find((k) => PAGES[k].page === params.get("page"));
@@ -300,11 +245,6 @@ function routeLanding(query: string): Landing {
     return view ? { view } : null;
 }
 
-/**
- * The document page a Structurizr path names, `…/documentation/<name>…` or
- * `…/decisions/<name>…`: its kind, and the names after it, which name a
- * documentation scope. `undefined` when no segment names one.
- */
 function pageSegments(
     segments: readonly string[],
 ): { kind: PageKind; names: string[] } | undefined {
@@ -316,9 +256,8 @@ function pageSegments(
 }
 
 /**
- * The slug path that Structurizr's name path `names` gives a documentation
- * scope in a workspace this one hasn't loaded: each name's slug, from the
- * software system down. No name, or `*`, is the workspace's own, `""`.
+ * A scope's slug path in a workspace not loaded here. No name, or `*`, is
+ * the workspace's own.
  */
 const namedPath = (names: readonly string[]) =>
     names.length === 0 || (names.length === 1 && names[0] === WORKSPACE_SCOPE)
@@ -326,13 +265,8 @@ const namedPath = (names: readonly string[]) =>
         : names.map((name) => slugOf(decode(name))).join("/");
 
 /**
- * Where the path after `{workspace:N}` lands in the workspace it enters,
- * read the way `structurizrTarget` reads it: `/diagrams#key` at that view,
- * `/documentation` and `/decisions` at those pages, and anything else at
- * the default view. Names after the page's name the documentation scope:
- * the documentation lands at the section the fragment names in it, or its
- * first; the decisions at the decision the fragment names, or the index
- * filtered to the scope.
+ * Reads the path after `{workspace:N}` the way `structurizrTarget` does;
+ * anything else lands at the default view.
  */
 function linkLanding(link: string): Landing {
     const rest = link.replace(WORKSPACE_LINK, "");
@@ -353,7 +287,6 @@ function linkLanding(link: string): Landing {
         : { page, id: "", filter: scope };
 }
 
-/** The query of the address a crossing to `landing` pushes. */
 export function landingSearch(landing: Landing): string {
     if (landing && "page" in landing) {
         const { page, param } = PAGES[landing.page];
@@ -368,10 +301,8 @@ export function landingSearch(landing: Landing): string {
 }
 
 /**
- * What the workspace `model` lacks of `landing`, as the reader is told it
- * ("view Deployment", "documentation"), or `null` when the crossing lands
- * where it says. A document page that lacks only the document named opens
- * at its first. A page counts every documentation scope of `model`.
+ * As the reader is told it ("view Deployment"). A page that lacks only the
+ * named document still opens at its first.
  */
 export function missingLanding(
     model: WorkspaceModel,
@@ -386,7 +317,6 @@ export function missingLanding(
     return scopesWith(model, landing.page).length === 0 ? landing.page : null;
 }
 
-/** The workspace `slug` of the set, as a target landing at `landing`. */
 function workspaceTarget(
     model: WorkspaceModel,
     slug: string,
@@ -397,11 +327,7 @@ function workspaceTarget(
     return { kind: "workspace", slug, label: member.name, landing };
 }
 
-/**
- * Where the link `link` of the element `element` crosses, as the set loader
- * recorded it: a `{workspace:N}/…` link at what its path names, a followed
- * raw-file link at the default view. `undefined` when it crosses nowhere.
- */
+/** A followed raw-file link lands at the default view. */
 function crossingTarget(
     model: WorkspaceModel,
     link: string,
@@ -417,11 +343,6 @@ function crossingTarget(
     return workspaceTarget(model, crossing.slug, landing);
 }
 
-/**
- * An authored address that names a full workspace trail, `#/orders/…`,
- * which leads to the workspace it ends at. `undefined` when a workspace on
- * it isn't in the set.
- */
 function trailTarget(
     model: WorkspaceModel,
     path: string,
@@ -439,12 +360,7 @@ function trailTarget(
     return target && { ...target, trail };
 }
 
-/**
- * The documentation scope that Structurizr's name path `names` names, one
- * element name from the software system down, matched as written or
- * percent-encoded and ignoring case. No name, or `*`, names the
- * workspace's. `undefined` when no documentation scope answers to it.
- */
+/** Matches each name as written or percent-encoded, ignoring case. */
 function scopeNamed(
     model: WorkspaceModel,
     names: readonly string[],
@@ -461,10 +377,8 @@ function scopeNamed(
 }
 
 /**
- * Structurizr's own pages under a workspace's address: `…/diagrams#key`,
- * `…/documentation[/<name>…]#section` and `…/decisions[/<name>…]#id`,
- * where the names after the page's name an element's documentation scope.
- * `undefined` for any other path.
+ * Structurizr's own pages: `…/diagrams#key`, `…/documentation[/<name>…]#id`
+ * and `…/decisions[/<name>…]#id`.
  */
 function structurizrTarget(
     model: WorkspaceModel,
@@ -483,7 +397,6 @@ function structurizrTarget(
     });
 }
 
-/** The path of a link to a page on Structurizr's hosts, or `undefined`. */
 function structurizrPath(url: string): string | undefined {
     try {
         const { hostname, pathname } = new URL(url);
@@ -493,7 +406,6 @@ function structurizrPath(url: string): string | undefined {
     }
 }
 
-/** The link's host, or the link itself when it has none, as `mailto:`. */
 function hostOf(url: string): string {
     try {
         return new URL(url).host || url;
@@ -503,16 +415,8 @@ function hostOf(url: string): string {
 }
 
 /**
- * What an element link leads to (spec 6.1, rule 1): a view in this
- * workspace, the documentation or the decisions, another workspace of the
- * set, or anywhere else, which opens in a new tab. Only Renderizr's own
- * routes, the `{workspace}/…` form and pages on Structurizr's hosts lead
- * inside the workspace. A link leads into another workspace when the set
- * loader matched it on `element`, the id of the element or relationship
- * carrying it, or when it is an address that names a full workspace trail
- * (ADR 26). `undefined` when the link leads nowhere: a view or page this
- * workspace does not have, a `{workspace:N}` link that matches no
- * workspace, or a script.
+ * Only Renderizr's own routes, `{workspace}/…` and Structurizr's hosts lead
+ * inside; a dead link or a script leads nowhere (spec 6.1, rule 1; ADR 26).
  */
 export function classifyLink(
     model: WorkspaceModel,
@@ -550,7 +454,7 @@ export function classifyLink(
     return own || { kind: "link", url: link, label: hostOf(link) };
 }
 
-/** Rule 5: properties whose value is an `http(s)` URL, in written order. */
+/** Rule 5 (spec 6.1). */
 function propertyTargets(properties: Record<string, string>): Target[] {
     return Object.entries(properties)
         .filter(([, value]) => HTTP.test(value.trim()))
@@ -562,10 +466,8 @@ function propertyTargets(properties: Record<string, string>): Target[] {
 }
 
 /**
- * Rule 2: a software system (or an instance of one) drills down to its
- * system context and container views, a container (or an instance of one)
- * to its component views. Deployment nodes have none; an author who wants
- * one sets the node's `url`.
+ * Rule 2 (spec 6.1). Deployment nodes have none; an author who wants one
+ * sets the node's `url`.
  */
 function drillDownViews(model: WorkspaceModel, element: ModelElement) {
     switch (element.type) {
@@ -592,15 +494,10 @@ function drillDownViews(model: WorkspaceModel, element: ModelElement) {
     }
 }
 
-/**
- * The indicator drawn for `target`: its kind, or for a crossing into
- * another workspace's documentation or decisions, the glyph of those
- * documents.
- */
+/** A crossing into another workspace's documents draws their glyph. */
 export const indicatorOf = (target: Target): TargetKind =>
     target.kind === "workspace" && target.shows ? target.shows : target.kind;
 
-/** The same destination reached two ways. */
 const identity = (target: Target) => {
     switch (target.kind) {
         case "view":
@@ -617,10 +514,7 @@ const identity = (target: Target) => {
     }
 };
 
-/**
- * Each destination once, where it first appears, leaving out the view on
- * screen: following it would go nowhere.
- */
+/** Leaves out the view on screen: following it would go nowhere. */
 function distinct(targets: (Target | undefined)[], current: string) {
     const seen = new Set<string>();
     const kept: Target[] = [];
@@ -636,21 +530,15 @@ function distinct(targets: (Target | undefined)[], current: string) {
 }
 
 /**
- * The workspaces of the set `element` leads into by its name alone, at
- * their default views. A software system never leads into the workspace
- * scoped to it: the set loader records no such crossing.
+ * Never the workspace scoped to `element` itself: the set loader records no
+ * such crossing.
  */
 const nameMatches = (model: WorkspaceModel, element: ModelElement) =>
     model.set.crossings
         .filter((c) => c.element === element.id && c.via === "name")
         .map((c) => workspaceTarget(model, c.slug, null));
 
-/**
- * The documentation scope `element` offers: its own, or for a software
- * system instance or container instance the one of the element it
- * instantiates. `undefined` when that element carries no documents. An
- * element never offers an ancestor's.
- */
+/** An instance offers its element's scope; none offers an ancestor's. */
 function ownScope(
     model: WorkspaceModel,
     element: ModelElement,
@@ -665,11 +553,6 @@ function ownScope(
     return model.scopes.find((scope) => scope.elementId === id);
 }
 
-/**
- * The targets of `scope`'s own documents: "Documentation" at its first
- * section and "Decisions" at the index filtered to it, each only when the
- * scope carries such documents.
- */
 function scopeTargets(
     model: WorkspaceModel,
     scope: DocumentationScope,
@@ -685,12 +568,6 @@ function scopeTargets(
     return targets.filter((target) => target !== undefined);
 }
 
-/**
- * The documentation scope a documentation or decisions target lands in:
- * the one its document's id names, the one its decisions filter names, or
- * for the docs page's landing the first scope with sections. `undefined`
- * for the decisions index of every scope.
- */
 function landingScope(
     model: WorkspaceModel,
     target: Target & { kind: PageKind },
@@ -706,13 +583,8 @@ function landingScope(
 }
 
 /**
- * The element link of an element whose own documentation scope is `own`,
- * and that scope's targets. A link to a page of another documentation
- * scope names that scope after a middle dot ("Documentation · Workspace"),
- * and a link to the decisions of every scope says so ("Decisions · All
- * documentation scopes"), so it never reads as `own`'s "Decisions"; a link
- * to `own`'s page of the same kind stands in for `own`'s target, in the
- * link's place.
+ * A link to another scope's page names that scope after a middle dot; one
+ * to `own`'s page of the same kind stands in for `own`'s target.
  */
 function ownDocuments(
     model: WorkspaceModel,
@@ -733,13 +605,8 @@ function ownDocuments(
 }
 
 /**
- * The workspace of the set the software system `element` crosses into, by
- * the slug the set loader recorded on its crossing, and what that
- * workspace's software system carries there. The recorded slug, not the
- * slug of `element`'s own name: a `{workspace:N}` link matches by id too.
- * `undefined` for any other element, for one whose workspace's software
- * system carries nothing, and in that workspace itself, which records no
- * crossing to itself.
+ * By the slug on the crossing, not the slug of `element`'s name: a
+ * `{workspace:N}` link matches by id too.
  */
 function scopedWorkspace(model: WorkspaceModel, element: ModelElement) {
     if (element.type !== "SoftwareSystem") return undefined;
@@ -752,7 +619,6 @@ function scopedWorkspace(model: WorkspaceModel, element: ModelElement) {
     return undefined;
 }
 
-/** The slug path of the documentation scope `landing` lands in. */
 function landingPath(landing: Landing): string | undefined {
     if (!landing || !("page" in landing)) return undefined;
     if (landing.filter) return landing.filter;
@@ -763,12 +629,8 @@ function landingPath(landing: Landing): string | undefined {
 }
 
 /**
- * The element link of the software system `element`, and the crossings
- * into the documentation and decisions its software system scoped
- * workspace carries on it (spec: _Across a set_): "Documentation" at
- * its first section and "Decisions" at the index filtered to it. A link
- * into that workspace that lands on the same documentation scope's page of
- * one kind stands in for that crossing, in the link's place.
+ * Crossings into the documents of the workspace scoped to `element` (spec:
+ * _Across a set_); a link that lands on one stands in for it.
  */
 function crossingDocuments(
     model: WorkspaceModel,
@@ -809,7 +671,6 @@ function crossingDocuments(
     ];
 }
 
-/** Everything activating `element` offers, from the view `current`. */
 export function elementTargets(
     model: WorkspaceModel,
     element: ModelElement,
@@ -837,10 +698,7 @@ export function elementTargets(
     );
 }
 
-/**
- * Everything activating `relationship` offers: its link, then its `http(s)`
- * properties. Relationships have no drill-down (spec 10.9).
- */
+/** Relationships have no drill-down (spec 10.9). */
 export function relationshipTargets(
     model: WorkspaceModel,
     relationship: ModelRelationship,
@@ -856,11 +714,8 @@ export function relationshipTargets(
 }
 
 /**
- * What activating a Mermaid flowchart node offers, from the view `current`:
- * its one `click` link, classified as an element link would be (spec:
- * Activation targets). A link to the view on screen, to a view the
- * workspace lacks or to a script offers nothing. The graph and the page
- * both ask here, since `findElementById` doesn't know the node.
+ * Classified as an element link (spec: Activation targets); the graph and
+ * the page both ask here, since `findElementById` doesn't know the node.
  */
 export function mermaidNodeTargets(
     model: WorkspaceModel,
