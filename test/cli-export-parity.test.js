@@ -621,11 +621,6 @@ async function compareCases(cases, now, { png }) {
                         if (!existsSync(file)) continue;
                         if (MACOS_DIFFERENCES.has(`${fixture} ${font} ${key}`))
                             continue;
-                        if (
-                            font === "Arimo" &&
-                            MACOS_ARIMO_DIFFERENCES.has(fixture)
-                        )
-                            continue;
                         const node = await readFile(file, "utf8");
                         const site = join(dir, "site");
                         const toolbar = () =>
@@ -664,7 +659,9 @@ test("the CLI's SVG and PNG match the toolbar's for every view kind, scheme, per
 }, async () => {
     requireChrome();
     const cases = FIXTURES.flatMap((fixture) =>
-        FONTS.map((font) => ({ fixture, font })),
+        FONTS.filter(
+            (font) => font !== "Arimo" || !MACOS_ARIMO_DIFFERENCES.has(fixture),
+        ).map((font) => ({ fixture, font })),
     );
     const results = await compareCases(cases, new Date(), { png: true });
     for (const { fixture, font, compared } of results)
