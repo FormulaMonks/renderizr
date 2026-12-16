@@ -10,7 +10,7 @@ This section takes you from a fresh clone to a merged pull request. Bug reports,
 | pnpm | 11             | The lockfile is `pnpm-lock.yaml`, and `pnpm-workspace.yaml` carries the build allow-list. npm and yarn drift the lockfile                                          |
 | git  | any            | To clone the repository                                                                                                                                            |
 
-Development runs on Node 26, which `.mise.toml` and `.nvmrc` pin and `mise.lock` resolves. With [mise](https://mise.jdx.dev) installed, `mise install` in the repository root gets you the exact Node and pnpm the maintainers use. Any Node and pnpm that meet the table work too; nothing in the build reads mise.
+Development runs on Node 26, which `.mise.toml` and `.nvmrc` pin and `mise.lock` resolves. With [mise](https://mise.jdx.dev) installed, `mise install` in the repository root gets you the exact Node and pnpm the maintainers use, plus Java 21 and the Structurizr version CI checks against, as `structurizr-cli` on the `PATH`. Any Node and pnpm that meet the table work too; nothing in the build reads mise.
 
 ## Get the code
 
