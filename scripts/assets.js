@@ -16,6 +16,7 @@ import {
     pinWeight,
     REGULAR,
 } from "./fonts.js";
+import { viewStyleWarnings } from "../src/model/view-style.js";
 import { readMermaidDiagrams } from "./mermaid/index.js";
 import { scratchDir } from "./scratch-dir.js";
 import { packagedTheme } from "./themes.js";
@@ -714,17 +715,24 @@ async function inlineWorkspaceAssets(workspace, base) {
     );
     // Themes lay their styles under the workspace's own, in the order the
     // workspace names them, so a later theme restyles a tag an earlier one
-    // styles, as Structurizr reads them.
+    // styles, as Structurizr reads them. Each keeps `fromTheme`, so a
+    // provider style's catalog can rank between the two (ADR 34).
     styles.elements = [
         ...loaded.flatMap((theme, index) =>
-            (theme?.elements ?? []).map((style) =>
-                withThemeIcon(style, themeUrls[index]),
-            ),
+            (theme?.elements ?? []).map((style) => ({
+                ...withThemeIcon(style, themeUrls[index]),
+                fromTheme: true,
+            })),
         ),
         ...(styles.elements ?? []),
     ];
     styles.relationships = [
-        ...loaded.flatMap((theme) => theme?.relationships ?? []),
+        ...loaded.flatMap((theme) =>
+            (theme?.relationships ?? []).map((style) => ({
+                ...style,
+                fromTheme: true,
+            })),
+        ),
         ...(styles.relationships ?? []),
     ];
 
@@ -923,6 +931,11 @@ export async function prepareWorkspace(
     // drawn warns and the build finishes (spec: When a diagram can't be
     // drawn).
     for (const notice of readMermaidDiagrams(workspace)) {
+        process.stderr.write(`warning: ${notice}\n`);
+    }
+    // A provider style named wrong, or asked of a view that is not a
+    // deployment view, draws as before and the build goes on (ADR 34).
+    for (const notice of viewStyleWarnings(workspace)) {
         process.stderr.write(`warning: ${notice}\n`);
     }
     await inlineWorkspaceAssets(workspace, workspaceUrl(source, cwd));

@@ -1,0 +1,1014 @@
+{
+    "configuration": {},
+    "description": "Prototype (#402): deployment views in the Kubernetes community's style.",
+    "documentation": {},
+    "id": 0,
+    "model": {
+        "deploymentNodes": [
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "containerInstances": [
+                                            {
+                                                "containerId": "2",
+                                                "deploymentGroups": ["Default"],
+                                                "environment": "Live",
+                                                "id": "17",
+                                                "instanceId": 1,
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "liveWeb"
+                                                },
+                                                "relationships": [
+                                                    {
+                                                        "description": "Places orders with",
+                                                        "destinationId": "20",
+                                                        "id": "21",
+                                                        "linkedRelationshipId": "7",
+                                                        "sourceId": "17",
+                                                        "technology": "HTTPS"
+                                                    }
+                                                ],
+                                                "tags": "Container Instance"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "16",
+                                        "instances": "3",
+                                        "name": "storefront",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "e97aa574-b5f5-40d4-ac2e-833d6e5b2191"
+                                        },
+                                        "tags": "Element,Deployment Node,Kubernetes - pod"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "15",
+                                "instances": "1",
+                                "name": "storefront",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "21734649-5fd7-48e2-a746-eeca617ebfad"
+                                },
+                                "tags": "Element,Deployment Node,Kubernetes - deploy"
+                            },
+                            {
+                                "children": [
+                                    {
+                                        "containerInstances": [
+                                            {
+                                                "containerId": "3",
+                                                "deploymentGroups": ["Default"],
+                                                "environment": "Live",
+                                                "id": "20",
+                                                "instanceId": 1,
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "abbf5d5d-ff81-4c0c-a95e-e6a63574efea"
+                                                },
+                                                "relationships": [
+                                                    {
+                                                        "description": "Reads from and writes to",
+                                                        "destinationId": "24",
+                                                        "id": "25",
+                                                        "linkedRelationshipId": "8",
+                                                        "sourceId": "20",
+                                                        "technology": "SQL"
+                                                    }
+                                                ],
+                                                "tags": "Container Instance"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "19",
+                                        "instances": "2",
+                                        "name": "orders-api",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "c772157d-4551-46c9-a129-29015ebe5e7f"
+                                        },
+                                        "tags": "Element,Deployment Node,Kubernetes - pod"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "18",
+                                "instances": "1",
+                                "name": "orders-api",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "2a010ebe-b540-4da0-b872-94329c18ce6c"
+                                },
+                                "tags": "Element,Deployment Node,Kubernetes - deploy"
+                            },
+                            {
+                                "children": [
+                                    {
+                                        "containerInstances": [
+                                            {
+                                                "containerId": "5",
+                                                "deploymentGroups": ["Default"],
+                                                "environment": "Live",
+                                                "id": "24",
+                                                "instanceId": 1,
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "1f2360d4-8858-4590-b11f-fb853e7349a2"
+                                                },
+                                                "tags": "Container Instance"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "23",
+                                        "instances": "1",
+                                        "name": "orders-db-0",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "de2cae2e-7e15-44c0-9e41-e70082d74e11"
+                                        },
+                                        "tags": "Element,Deployment Node,Kubernetes - pod"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "22",
+                                "instances": "1",
+                                "name": "orders-db",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "7c9bd2bd-2f11-4af3-8a9b-2f43d70a8a10"
+                                },
+                                "tags": "Element,Deployment Node,Kubernetes - sts"
+                            }
+                        ],
+                        "environment": "Live",
+                        "id": "11",
+                        "infrastructureNodes": [
+                            {
+                                "environment": "Live",
+                                "id": "12",
+                                "name": "store.example.com",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "ing"
+                                },
+                                "relationships": [
+                                    {
+                                        "description": "Routes to",
+                                        "destinationId": "13",
+                                        "id": "27",
+                                        "sourceId": "12",
+                                        "tags": "Relationship"
+                                    }
+                                ],
+                                "tags": "Element,Infrastructure Node,Kubernetes - ing"
+                            },
+                            {
+                                "environment": "Live",
+                                "id": "13",
+                                "name": "storefront-svc",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "svc"
+                                },
+                                "relationships": [
+                                    {
+                                        "description": "Forwards to",
+                                        "destinationId": "17",
+                                        "id": "28",
+                                        "sourceId": "13",
+                                        "tags": "Relationship",
+                                        "technology": "HTTP"
+                                    }
+                                ],
+                                "tags": "Element,Infrastructure Node,Kubernetes - svc"
+                            },
+                            {
+                                "environment": "Live",
+                                "id": "14",
+                                "name": "storefront-hpa",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "hpa"
+                                },
+                                "relationships": [
+                                    {
+                                        "description": "Scales",
+                                        "destinationId": "17",
+                                        "id": "29",
+                                        "sourceId": "14",
+                                        "tags": "Relationship"
+                                    }
+                                ],
+                                "tags": "Element,Infrastructure Node,Kubernetes - hpa"
+                            },
+                            {
+                                "environment": "Live",
+                                "id": "26",
+                                "name": "data-orders-db-0",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "pvc"
+                                },
+                                "tags": "Element,Infrastructure Node,Kubernetes - pvc"
+                            }
+                        ],
+                        "instances": "1",
+                        "name": "store",
+                        "properties": {
+                            "structurizr.dsl.identifier": "5a96a90e-1104-4df8-ba5b-c7a317b2ae29"
+                        },
+                        "tags": "Element,Deployment Node,Kubernetes - ns"
+                    }
+                ],
+                "environment": "Live",
+                "id": "10",
+                "instances": "1",
+                "name": "Cluster",
+                "properties": {
+                    "structurizr.dsl.identifier": "e34f7d64-d87e-47cd-8d49-b06e8d6cf456"
+                },
+                "tags": "Element,Deployment Node,Kubernetes - cluster"
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "children": [
+                                                    {
+                                                        "children": [
+                                                            {
+                                                                "containerInstances": [
+                                                                    {
+                                                                        "containerId": "6",
+                                                                        "deploymentGroups": [
+                                                                            "Default"
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "38",
+                                                                        "instanceId": 1,
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "dd0e9c2b-b329-4309-b332-1e3fdb6b0325"
+                                                                        },
+                                                                        "tags": "Container Instance"
+                                                                    }
+                                                                ],
+                                                                "environment": "Nested",
+                                                                "id": "37",
+                                                                "instances": "1",
+                                                                "name": "fluent-bit",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "43b286b8-c1fd-484d-bad9-4850ab3ebbd4"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Kubernetes - ds"
+                                                            }
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "36",
+                                                        "instances": "1",
+                                                        "name": "ip-10-0-1-12",
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "8659d01a-3c91-4636-8bdf-3f40a14ed25d"
+                                                        },
+                                                        "tags": "Element,Deployment Node,Kubernetes - node"
+                                                    },
+                                                    {
+                                                        "children": [
+                                                            {
+                                                                "children": [
+                                                                    {
+                                                                        "containerInstances": [
+                                                                            {
+                                                                                "containerId": "2",
+                                                                                "deploymentGroups": [
+                                                                                    "Default"
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "43",
+                                                                                "instanceId": 1,
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "nWebA"
+                                                                                },
+                                                                                "relationships": [
+                                                                                    {
+                                                                                        "description": "Places orders with",
+                                                                                        "destinationId": "48",
+                                                                                        "id": "49",
+                                                                                        "linkedRelationshipId": "7",
+                                                                                        "sourceId": "43",
+                                                                                        "technology": "HTTPS"
+                                                                                    }
+                                                                                ],
+                                                                                "tags": "Container Instance"
+                                                                            }
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "42",
+                                                                        "instances": "1",
+                                                                        "name": "storefront-a",
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "b01636d3-9f8d-45b6-be7a-3db229f41dc7"
+                                                                        },
+                                                                        "tags": "Element,Deployment Node,Kubernetes - pod"
+                                                                    },
+                                                                    {
+                                                                        "containerInstances": [
+                                                                            {
+                                                                                "containerId": "2",
+                                                                                "deploymentGroups": [
+                                                                                    "Default"
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "45",
+                                                                                "instanceId": 1,
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "nWebB"
+                                                                                },
+                                                                                "relationships": [
+                                                                                    {
+                                                                                        "description": "Places orders with",
+                                                                                        "destinationId": "48",
+                                                                                        "id": "50",
+                                                                                        "linkedRelationshipId": "7",
+                                                                                        "sourceId": "45",
+                                                                                        "technology": "HTTPS"
+                                                                                    }
+                                                                                ],
+                                                                                "tags": "Container Instance"
+                                                                            }
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "44",
+                                                                        "instances": "1",
+                                                                        "name": "storefront-b",
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "5bd7be25-418a-41da-84f4-f46e7131a023"
+                                                                        },
+                                                                        "tags": "Element,Deployment Node,Kubernetes - pod"
+                                                                    }
+                                                                ],
+                                                                "environment": "Nested",
+                                                                "id": "41",
+                                                                "instances": "1",
+                                                                "name": "storefront",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "e4aeb389-390b-4ba6-9800-5eef69e44644"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Kubernetes - deploy"
+                                                            },
+                                                            {
+                                                                "children": [
+                                                                    {
+                                                                        "containerInstances": [
+                                                                            {
+                                                                                "containerId": "3",
+                                                                                "deploymentGroups": [
+                                                                                    "Default"
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "48",
+                                                                                "instanceId": 1,
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "bbe908a9-9904-4901-acb4-2f70eea52e4d"
+                                                                                },
+                                                                                "relationships": [
+                                                                                    {
+                                                                                        "description": "Reads from and writes to",
+                                                                                        "destinationId": "56",
+                                                                                        "id": "57",
+                                                                                        "linkedRelationshipId": "8",
+                                                                                        "sourceId": "48",
+                                                                                        "technology": "SQL"
+                                                                                    }
+                                                                                ],
+                                                                                "tags": "Container Instance"
+                                                                            }
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "47",
+                                                                        "instances": "1",
+                                                                        "name": "orders-api",
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "2f86d239-06d0-4c3b-9104-601cb905575b"
+                                                                        },
+                                                                        "tags": "Element,Deployment Node,Kubernetes - pod"
+                                                                    }
+                                                                ],
+                                                                "environment": "Nested",
+                                                                "id": "46",
+                                                                "instances": "1",
+                                                                "name": "orders-api",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "2f7f1922-07a2-44cb-90ac-e13af37121b4"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Kubernetes - deploy"
+                                                            }
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "39",
+                                                        "infrastructureNodes": [
+                                                            {
+                                                                "environment": "Nested",
+                                                                "id": "40",
+                                                                "name": "store.example.com",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "nIng"
+                                                                },
+                                                                "relationships": [
+                                                                    {
+                                                                        "description": "Routes to",
+                                                                        "destinationId": "43",
+                                                                        "id": "60",
+                                                                        "sourceId": "40",
+                                                                        "tags": "Relationship",
+                                                                        "technology": "HTTP"
+                                                                    },
+                                                                    {
+                                                                        "description": "Routes to",
+                                                                        "destinationId": "45",
+                                                                        "id": "61",
+                                                                        "sourceId": "40",
+                                                                        "tags": "Relationship",
+                                                                        "technology": "HTTP"
+                                                                    }
+                                                                ],
+                                                                "tags": "Element,Infrastructure Node,Kubernetes - ing"
+                                                            }
+                                                        ],
+                                                        "instances": "1",
+                                                        "name": "store",
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "bcde51ac-2b2b-4216-b91d-e88a1ad5d17e"
+                                                        },
+                                                        "tags": "Element,Deployment Node,Kubernetes - ns"
+                                                    },
+                                                    {
+                                                        "children": [
+                                                            {
+                                                                "containerInstances": [
+                                                                    {
+                                                                        "containerId": "4",
+                                                                        "deploymentGroups": [
+                                                                            "Default"
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "53",
+                                                                        "instanceId": 1,
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "3725a231-f6fd-480b-940b-31408f07daff"
+                                                                        },
+                                                                        "relationships": [
+                                                                            {
+                                                                                "description": "Reads from",
+                                                                                "destinationId": "56",
+                                                                                "id": "58",
+                                                                                "linkedRelationshipId": "9",
+                                                                                "sourceId": "53",
+                                                                                "technology": "SQL"
+                                                                            }
+                                                                        ],
+                                                                        "tags": "Container Instance"
+                                                                    }
+                                                                ],
+                                                                "environment": "Nested",
+                                                                "id": "52",
+                                                                "instances": "1",
+                                                                "name": "fulfilment",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "aec57e9f-7889-404d-a860-37af25238e29"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Kubernetes - cronjob"
+                                                            }
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "51",
+                                                        "instances": "1",
+                                                        "name": "jobs",
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "c824986b-38b3-472b-963c-e1a1a209126c"
+                                                        },
+                                                        "tags": "Element,Deployment Node,Kubernetes - ns"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "35",
+                                                "instances": "1",
+                                                "name": "eks-store",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "c8c6f62c-8e9b-451c-8fd7-19a99d2eabe3"
+                                                },
+                                                "tags": "Element,Deployment Node,Kubernetes - cluster"
+                                            }
+                                        ],
+                                        "environment": "Nested",
+                                        "id": "34",
+                                        "instances": "1",
+                                        "name": "Private subnet",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "6fb0f11a-26c3-4f22-939b-960d93030c0c"
+                                        },
+                                        "tags": "Element,Deployment Node,Amazon Web Services - VPC subnet private"
+                                    },
+                                    {
+                                        "children": [
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "5",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "56",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "ea51f5d8-64db-43d3-b34b-b8ffd14a90ad"
+                                                        },
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "55",
+                                                "instances": "1",
+                                                "name": "Amazon RDS",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "b8c46b39-ae01-48f1-aef4-3bdbbfa23e4a"
+                                                },
+                                                "tags": "Element,Deployment Node,Amazon Web Services - RDS"
+                                            }
+                                        ],
+                                        "environment": "Nested",
+                                        "id": "54",
+                                        "instances": "1",
+                                        "name": "Data subnet",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "8323143b-8563-44c0-aab7-80486d29ae6a"
+                                        },
+                                        "tags": "Element,Deployment Node,Amazon Web Services - VPC subnet private"
+                                    }
+                                ],
+                                "environment": "Nested",
+                                "id": "32",
+                                "infrastructureNodes": [
+                                    {
+                                        "environment": "Nested",
+                                        "id": "33",
+                                        "name": "Load balancer",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "nlb"
+                                        },
+                                        "relationships": [
+                                            {
+                                                "description": "Forwards to",
+                                                "destinationId": "40",
+                                                "id": "59",
+                                                "sourceId": "33",
+                                                "tags": "Relationship"
+                                            }
+                                        ],
+                                        "tags": "Element,Infrastructure Node,Amazon Web Services - Elastic Load Balancing Network Load Balancer"
+                                    }
+                                ],
+                                "instances": "1",
+                                "name": "vpc-store",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "9c636f28-27c3-4256-bb9d-53fbaef644fe"
+                                },
+                                "tags": "Element,Deployment Node,Amazon Web Services - VPC Virtual private cloud VPC"
+                            }
+                        ],
+                        "environment": "Nested",
+                        "id": "31",
+                        "instances": "1",
+                        "name": "US East (N. Virginia)",
+                        "properties": {
+                            "structurizr.dsl.identifier": "9e46fb88-db5f-48d4-8128-4ab1c71cdbf2"
+                        },
+                        "tags": "Element,Deployment Node,Amazon Web Services - Region"
+                    }
+                ],
+                "environment": "Nested",
+                "id": "30",
+                "instances": "1",
+                "name": "AWS",
+                "properties": {
+                    "structurizr.dsl.identifier": "a6db0e54-5b09-41dd-92c7-41aabcf040b6"
+                },
+                "tags": "Element,Deployment Node,Amazon Web Services - Cloud"
+            }
+        ],
+        "softwareSystems": [
+            {
+                "containers": [
+                    {
+                        "description": "Serves the shop.",
+                        "documentation": {},
+                        "id": "2",
+                        "name": "Storefront",
+                        "properties": {
+                            "structurizr.dsl.identifier": "web"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Places orders with",
+                                "destinationId": "3",
+                                "id": "7",
+                                "sourceId": "2",
+                                "tags": "Relationship",
+                                "technology": "HTTPS"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Node.js"
+                    },
+                    {
+                        "description": "Takes orders.",
+                        "documentation": {},
+                        "id": "3",
+                        "name": "Orders API",
+                        "properties": {
+                            "structurizr.dsl.identifier": "api"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Reads from and writes to",
+                                "destinationId": "5",
+                                "id": "8",
+                                "sourceId": "3",
+                                "tags": "Relationship",
+                                "technology": "SQL"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Java"
+                    },
+                    {
+                        "description": "Ships orders.",
+                        "documentation": {},
+                        "id": "4",
+                        "name": "Fulfilment Worker",
+                        "properties": {
+                            "structurizr.dsl.identifier": "worker"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Reads from",
+                                "destinationId": "5",
+                                "id": "9",
+                                "sourceId": "4",
+                                "tags": "Relationship",
+                                "technology": "SQL"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Python"
+                    },
+                    {
+                        "description": "Stores orders.",
+                        "documentation": {},
+                        "id": "5",
+                        "name": "Orders Database",
+                        "properties": {
+                            "structurizr.dsl.identifier": "db"
+                        },
+                        "tags": "Element,Container,Database",
+                        "technology": "PostgreSQL"
+                    },
+                    {
+                        "description": "Ships logs.",
+                        "documentation": {},
+                        "id": "6",
+                        "name": "Log Agent",
+                        "properties": {
+                            "structurizr.dsl.identifier": "agent"
+                        },
+                        "tags": "Element,Container,Application",
+                        "technology": "Fluent Bit"
+                    }
+                ],
+                "documentation": {},
+                "id": "1",
+                "name": "Online Store",
+                "properties": {
+                    "structurizr.dsl.identifier": "x"
+                },
+                "tags": "Element,Software System"
+            }
+        ]
+    },
+    "name": "Kubernetes provider style",
+    "properties": {
+        "structurizr.inspection.error": "79",
+        "structurizr.dsl": "d29ya3NwYWNlICJLdWJlcm5ldGVzIHByb3ZpZGVyIHN0eWxlIiAiUHJvdG90eXBlICgjNDAyKTogZGVwbG95bWVudCB2aWV3cyBpbiB0aGUgS3ViZXJuZXRlcyBjb21tdW5pdHkncyBzdHlsZS4iIHsKCiAgICBtb2RlbCB7CiAgICAgICAgeCA9IHNvZnR3YXJlU3lzdGVtICJPbmxpbmUgU3RvcmUiIHsKICAgICAgICAgICAgd2ViID0gY29udGFpbmVyICJTdG9yZWZyb250IiAiU2VydmVzIHRoZSBzaG9wLiIgIk5vZGUuanMiICJBcHBsaWNhdGlvbiIKICAgICAgICAgICAgYXBpID0gY29udGFpbmVyICJPcmRlcnMgQVBJIiAiVGFrZXMgb3JkZXJzLiIgIkphdmEiICJBcHBsaWNhdGlvbiIKICAgICAgICAgICAgd29ya2VyID0gY29udGFpbmVyICJGdWxmaWxtZW50IFdvcmtlciIgIlNoaXBzIG9yZGVycy4iICJQeXRob24iICJBcHBsaWNhdGlvbiIKICAgICAgICAgICAgZGIgPSBjb250YWluZXIgIk9yZGVycyBEYXRhYmFzZSIgIlN0b3JlcyBvcmRlcnMuIiAiUG9zdGdyZVNRTCIgIkRhdGFiYXNlIgogICAgICAgICAgICBhZ2VudCA9IGNvbnRhaW5lciAiTG9nIEFnZW50IiAiU2hpcHMgbG9ncy4iICJGbHVlbnQgQml0IiAiQXBwbGljYXRpb24iCiAgICAgICAgfQogICAgICAgIHdlYiAtPiBhcGkgIlBsYWNlcyBvcmRlcnMgd2l0aCIgIkhUVFBTIgogICAgICAgIGFwaSAtPiBkYiAiUmVhZHMgZnJvbSBhbmQgd3JpdGVzIHRvIiAiU1FMIgogICAgICAgIHdvcmtlciAtPiBkYiAiUmVhZHMgZnJvbSIgIlNRTCIKCiAgICAgICAgbGl2ZSA9IGRlcGxveW1lbnRFbnZpcm9ubWVudCAiTGl2ZSIgewogICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiQ2x1c3RlciIgIiIgIiIgIkt1YmVybmV0ZXMgLSBjbHVzdGVyIiB7CiAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAic3RvcmUiICIiICIiICJLdWJlcm5ldGVzIC0gbnMiIHsKICAgICAgICAgICAgICAgICAgICBpbmcgPSBpbmZyYXN0cnVjdHVyZU5vZGUgInN0b3JlLmV4YW1wbGUuY29tIiAiIiAiIiAiS3ViZXJuZXRlcyAtIGluZyIKICAgICAgICAgICAgICAgICAgICBzdmMgPSBpbmZyYXN0cnVjdHVyZU5vZGUgInN0b3JlZnJvbnQtc3ZjIiAiIiAiIiAiS3ViZXJuZXRlcyAtIHN2YyIKICAgICAgICAgICAgICAgICAgICBocGEgPSBpbmZyYXN0cnVjdHVyZU5vZGUgInN0b3JlZnJvbnQtaHBhIiAiIiAiIiAiS3ViZXJuZXRlcyAtIGhwYSIKICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAic3RvcmVmcm9udCIgIiIgIiIgIkt1YmVybmV0ZXMgLSBkZXBsb3kiIHsKICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInN0b3JlZnJvbnQiICIiICIiICJLdWJlcm5ldGVzIC0gcG9kIiAiMyIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgbGl2ZVdlYiA9IGNvbnRhaW5lckluc3RhbmNlIHdlYgogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJvcmRlcnMtYXBpIiAiIiAiIiAiS3ViZXJuZXRlcyAtIGRlcGxveSIgewogICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAib3JkZXJzLWFwaSIgIiIgIiIgIkt1YmVybmV0ZXMgLSBwb2QiICIyIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBhcGkKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAib3JkZXJzLWRiIiAiIiAiIiAiS3ViZXJuZXRlcyAtIHN0cyIgewogICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAib3JkZXJzLWRiLTAiICIiICIiICJLdWJlcm5ldGVzIC0gcG9kIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBkYgogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIHB2YyA9IGluZnJhc3RydWN0dXJlTm9kZSAiZGF0YS1vcmRlcnMtZGItMCIgIiIgIiIgIkt1YmVybmV0ZXMgLSBwdmMiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgaW5nIC0+IHN2YyAiUm91dGVzIHRvIgogICAgICAgICAgICBzdmMgLT4gbGl2ZVdlYiAiRm9yd2FyZHMgdG8iICJIVFRQIgogICAgICAgICAgICBocGEgLT4gbGl2ZVdlYiAiU2NhbGVzIgogICAgICAgIH0KCiAgICAgICAgbmVzdGVkID0gZGVwbG95bWVudEVudmlyb25tZW50ICJOZXN0ZWQiIHsKICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkFXUyIgIiIgIiIgIkFtYXpvbiBXZWIgU2VydmljZXMgLSBDbG91ZCIgewogICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIlVTIEVhc3QgKE4uIFZpcmdpbmlhKSIgIiIgIiIgIkFtYXpvbiBXZWIgU2VydmljZXMgLSBSZWdpb24iIHsKICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAidnBjLXN0b3JlIiAiIiAiIiAiQW1hem9uIFdlYiBTZXJ2aWNlcyAtIFZQQyBWaXJ0dWFsIHByaXZhdGUgY2xvdWQgVlBDIiB7CiAgICAgICAgICAgICAgICAgICAgICAgIG5sYiA9IGluZnJhc3RydWN0dXJlTm9kZSAiTG9hZCBiYWxhbmNlciIgIiIgIiIgIkFtYXpvbiBXZWIgU2VydmljZXMgLSBFbGFzdGljIExvYWQgQmFsYW5jaW5nIE5ldHdvcmsgTG9hZCBCYWxhbmNlciIKICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIlByaXZhdGUgc3VibmV0IiAiIiAiIiAiQW1hem9uIFdlYiBTZXJ2aWNlcyAtIFZQQyBzdWJuZXQgcHJpdmF0ZSIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgImVrcy1zdG9yZSIgIiIgIiIgIkt1YmVybmV0ZXMgLSBjbHVzdGVyIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgImlwLTEwLTAtMS0xMiIgIiIgIiIgIkt1YmVybmV0ZXMgLSBub2RlIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJmbHVlbnQtYml0IiAiIiAiIiAiS3ViZXJuZXRlcyAtIGRzIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBhZ2VudAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJzdG9yZSIgIiIgIiIgIkt1YmVybmV0ZXMgLSBucyIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBuSW5nID0gaW5mcmFzdHJ1Y3R1cmVOb2RlICJzdG9yZS5leGFtcGxlLmNvbSIgIiIgIiIgIkt1YmVybmV0ZXMgLSBpbmciCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJzdG9yZWZyb250IiAiIiAiIiAiS3ViZXJuZXRlcyAtIGRlcGxveSIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInN0b3JlZnJvbnQtYSIgIiIgIiIgIkt1YmVybmV0ZXMgLSBwb2QiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBuV2ViQSA9IGNvbnRhaW5lckluc3RhbmNlIHdlYgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInN0b3JlZnJvbnQtYiIgIiIgIiIgIkt1YmVybmV0ZXMgLSBwb2QiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBuV2ViQiA9IGNvbnRhaW5lckluc3RhbmNlIHdlYgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJvcmRlcnMtYXBpIiAiIiAiIiAiS3ViZXJuZXRlcyAtIGRlcGxveSIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIm9yZGVycy1hcGkiICIiICIiICJLdWJlcm5ldGVzIC0gcG9kIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgYXBpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgImpvYnMiICIiICIiICJLdWJlcm5ldGVzIC0gbnMiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgImZ1bGZpbG1lbnQiICIiICIiICJLdWJlcm5ldGVzIC0gY3JvbmpvYiIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2Ugd29ya2VyCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkRhdGEgc3VibmV0IiAiIiAiIiAiQW1hem9uIFdlYiBTZXJ2aWNlcyAtIFZQQyBzdWJuZXQgcHJpdmF0ZSIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkFtYXpvbiBSRFMiICIiICIiICJBbWF6b24gV2ViIFNlcnZpY2VzIC0gUkRTIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgZGIKICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBubGIgLT4gbkluZyAiRm9yd2FyZHMgdG8iCiAgICAgICAgICAgIG5JbmcgLT4gbldlYkEgIlJvdXRlcyB0byIgIkhUVFAiCiAgICAgICAgICAgIG5JbmcgLT4gbldlYkIgIlJvdXRlcyB0byIgIkhUVFAiCiAgICAgICAgfQogICAgfQoKICAgIHZpZXdzIHsKICAgICAgICBkZXBsb3ltZW50IHggbGl2ZSAiS3ViZXJuZXRlc0RlcGxveW1lbnQiICJBIHNpbXBsZSBLdWJlcm5ldGVzIGRlcGxveW1lbnQuIiB7CiAgICAgICAgICAgIGluY2x1ZGUgKgogICAgICAgICAgICBhdXRvTGF5b3V0IGxyCiAgICAgICAgICAgIHByb3BlcnRpZXMgewogICAgICAgICAgICAgICAgcmVuZGVyaXpyLnN0eWxlIGt1YmVybmV0ZXMKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICBkZXBsb3ltZW50IHggbmVzdGVkICJLdWJlcm5ldGVzTmVzdGVkIiAiRXZlcnkgS3ViZXJuZXRlcyBncm91cCBraW5kLCBpbiBhbiBBV1MgcmVnaW9uLiIgewogICAgICAgICAgICBpbmNsdWRlICoKICAgICAgICAgICAgYXV0b0xheW91dCBscgogICAgICAgICAgICBwcm9wZXJ0aWVzIHsKICAgICAgICAgICAgICAgIHJlbmRlcml6ci5zdHlsZSAiYXdzLCBrdWJlcm5ldGVzIgogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIHN0eWxlcyB7CiAgICAgICAgICAgIGVsZW1lbnQgIkFwcGxpY2F0aW9uIiB7CiAgICAgICAgICAgICAgICBzaGFwZSBSb3VuZGVkQm94CiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiRGF0YWJhc2UiIHsKICAgICAgICAgICAgICAgIHNoYXBlIEN5bGluZGVyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiS3ViZXJuZXRlcyAtIGNsdXN0ZXIiIHsKICAgICAgICAgICAgICAgIGljb24gaHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2t1YmVybmV0ZXMva3ViZXJuZXRlcy9tYXN0ZXIvbG9nby9sb2dvLnBuZwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIHRoZW1lIGh0dHBzOi8vcmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbS9zdHJ1Y3R1cml6ci90aGVtZXMvcmVmcy9oZWFkcy9tYXN0ZXIva3ViZXJuZXRlcy12MC4zL3RoZW1lLmpzb24KICAgICAgICB0aGVtZSBodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vc3RydWN0dXJpenIvdGhlbWVzL3JlZnMvaGVhZHMvbWFzdGVyL2FtYXpvbi13ZWItc2VydmljZXMtMjAyMy4wMS4zMS90aGVtZS5qc29uCiAgICB9Cn0=",
+        "structurizr.inspection.info": "0",
+        "structurizr.inspection.ignore": "0",
+        "structurizr.inspection.warning": "0"
+    },
+    "views": {
+        "configuration": {
+            "branding": {},
+            "styles": {
+                "elements": [
+                    {
+                        "shape": "RoundedBox",
+                        "tag": "Application"
+                    },
+                    {
+                        "shape": "Cylinder",
+                        "tag": "Database"
+                    },
+                    {
+                        "icon": "https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo.svg",
+                        "tag": "Kubernetes - cluster"
+                    }
+                ]
+            },
+            "terminology": {},
+            "themes": [
+                "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/kubernetes-v0.3/theme.json",
+                "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/amazon-web-services-2023.01.31/theme.json"
+            ]
+        },
+        "deploymentViews": [
+            {
+                "automaticLayout": {
+                    "applied": false,
+                    "edgeSeparation": 0,
+                    "implementation": "Graphviz",
+                    "nodeSeparation": 300,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 300,
+                    "vertices": false
+                },
+                "description": "A simple Kubernetes deployment.",
+                "elements": [
+                    {
+                        "id": "10",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "11",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "12",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "13",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "14",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "15",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "16",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "17",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "18",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "19",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "20",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "22",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "23",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "24",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "26",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Live",
+                "key": "KubernetesDeployment",
+                "name": "Deployment View: Online Store - Live",
+                "order": 1,
+                "properties": {
+                    "renderizr.style": "kubernetes"
+                },
+                "relationships": [
+                    {
+                        "id": "21"
+                    },
+                    {
+                        "id": "25"
+                    },
+                    {
+                        "id": "27"
+                    },
+                    {
+                        "id": "28"
+                    },
+                    {
+                        "id": "29"
+                    }
+                ],
+                "softwareSystemId": "1"
+            },
+            {
+                "automaticLayout": {
+                    "applied": false,
+                    "edgeSeparation": 0,
+                    "implementation": "Graphviz",
+                    "nodeSeparation": 300,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 300,
+                    "vertices": false
+                },
+                "description": "Every Kubernetes group kind, in an AWS region.",
+                "elements": [
+                    {
+                        "id": "30",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "31",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "32",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "33",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "34",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "35",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "36",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "37",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "38",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "39",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "40",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "41",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "42",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "43",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "44",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "45",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "46",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "47",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "48",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "51",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "52",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "53",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "54",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "55",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "56",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Nested",
+                "key": "KubernetesNested",
+                "name": "Deployment View: Online Store - Nested",
+                "order": 2,
+                "properties": {
+                    "renderizr.style": "aws, kubernetes"
+                },
+                "relationships": [
+                    {
+                        "id": "49"
+                    },
+                    {
+                        "id": "50"
+                    },
+                    {
+                        "id": "57"
+                    },
+                    {
+                        "id": "58"
+                    },
+                    {
+                        "id": "59"
+                    },
+                    {
+                        "id": "60"
+                    },
+                    {
+                        "id": "61"
+                    }
+                ],
+                "softwareSystemId": "1"
+            }
+        ]
+    }
+}

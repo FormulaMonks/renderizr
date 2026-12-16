@@ -512,6 +512,59 @@ export const explicitRelationshipStyle = (
     ) as Partial<RelationshipStyle>;
 
 /**
+ * The attributes the workspace's own `tags` styles set explicitly, merged in
+ * tag order: no theme's, whether passed in or folded into the workspace by
+ * the build (which marks each `fromTheme`). A provider style's catalog ranks
+ * between the two (ADR 34).
+ */
+function ownOf(
+    model: WorkspaceModel,
+    kind: "elements" | "relationships",
+    attributes: readonly string[],
+    tags: string[],
+    scheme: ColorScheme,
+): Record<string, unknown> {
+    const own = (model.configuration.styles[kind] as StyleDefinition[]).filter(
+        (style) => style.fromTheme !== true,
+    );
+    const byTag = stylesByTag(own, scheme, attributes);
+    const merged: Record<string, unknown> = {};
+    for (const tag of tags) {
+        const definition = byTag.get(tag);
+        if (definition) copyIfSpecified(definition, merged, attributes);
+    }
+    return merged;
+}
+
+/** `explicitElementStyle` from the workspace's own styles alone. */
+export const ownElementStyle = (
+    model: WorkspaceModel,
+    tags: string[],
+    scheme: ColorScheme = "Light",
+): Partial<ElementStyle> =>
+    ownOf(
+        model,
+        "elements",
+        ELEMENT_ATTRIBUTES,
+        tags,
+        scheme,
+    ) as Partial<ElementStyle>;
+
+/** `explicitRelationshipStyle` from the workspace's own styles alone. */
+export const ownRelationshipStyle = (
+    model: WorkspaceModel,
+    tags: string[],
+    scheme: ColorScheme = "Light",
+): Partial<RelationshipStyle> =>
+    ownOf(
+        model,
+        "relationships",
+        RELATIONSHIP_ATTRIBUTES,
+        tags,
+        scheme,
+    ) as Partial<RelationshipStyle>;
+
+/**
  * How an element drawn as a boundary is styled (spec 8, ported from
  * upstream's `createBoundary`). A software system or container starts from
  * its own resolved style, overridden field by field by `Boundary` and

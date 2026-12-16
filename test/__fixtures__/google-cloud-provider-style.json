@@ -1,0 +1,1276 @@
+{
+    "configuration": {},
+    "description": "Prototype (#399): deployment views in Google Cloud's style.",
+    "documentation": {},
+    "id": 0,
+    "model": {
+        "deploymentNodes": [
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "containerInstances": [
+                                            {
+                                                "containerId": "3",
+                                                "deploymentGroups": ["Default"],
+                                                "environment": "Live",
+                                                "id": "26",
+                                                "instanceId": 1,
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "liveWeb"
+                                                },
+                                                "relationships": [
+                                                    {
+                                                        "description": "Places orders with",
+                                                        "destinationId": "31",
+                                                        "id": "32",
+                                                        "linkedRelationshipId": "13",
+                                                        "sourceId": "26",
+                                                        "technology": "gRPC"
+                                                    },
+                                                    {
+                                                        "description": "Loads images from",
+                                                        "destinationId": "35",
+                                                        "id": "36",
+                                                        "linkedRelationshipId": "14",
+                                                        "sourceId": "26",
+                                                        "technology": "HTTPS"
+                                                    }
+                                                ],
+                                                "tags": "Container Instance"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "25",
+                                        "instances": "1",
+                                        "name": "Cloud Run",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "33e3c48e-cddd-400a-a2b8-e8ffcc4feadf"
+                                        },
+                                        "tags": "Element,Deployment Node,Google Cloud - Cloud Run"
+                                    },
+                                    {
+                                        "children": [
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "6",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Live",
+                                                        "id": "29",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "liveDb"
+                                                        },
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Live",
+                                                "id": "28",
+                                                "instances": "1",
+                                                "name": "PostgreSQL 16",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "696dfddb-8757-408c-bea5-15dc1c0ab3ce"
+                                                },
+                                                "tags": "Element,Deployment Node"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "27",
+                                        "instances": "1",
+                                        "name": "Cloud SQL",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "b52d110f-252c-4576-8d29-d00a7a136419"
+                                        },
+                                        "tags": "Element,Deployment Node,Google Cloud - Cloud SQL"
+                                    },
+                                    {
+                                        "containerInstances": [
+                                            {
+                                                "containerId": "4",
+                                                "deploymentGroups": ["Default"],
+                                                "environment": "Live",
+                                                "id": "31",
+                                                "instanceId": 1,
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "liveApi"
+                                                },
+                                                "relationships": [
+                                                    {
+                                                        "description": "Reads from and writes to",
+                                                        "destinationId": "29",
+                                                        "id": "33",
+                                                        "linkedRelationshipId": "16",
+                                                        "sourceId": "31",
+                                                        "technology": "SQL"
+                                                    }
+                                                ],
+                                                "tags": "Container Instance"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "30",
+                                        "instances": "1",
+                                        "name": "Cloud Run ",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "bd0b4796-911d-498c-9a11-5f3574748b16"
+                                        },
+                                        "tags": "Element,Deployment Node,Google Cloud - Cloud Run"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "24",
+                                "instances": "1",
+                                "name": "us-central1",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "65ce3711-32af-465a-8da8-447c0a062a7f"
+                                },
+                                "tags": "Element,Deployment Node,Google Cloud - Region"
+                            },
+                            {
+                                "containerInstances": [
+                                    {
+                                        "containerId": "8",
+                                        "deploymentGroups": ["Default"],
+                                        "environment": "Live",
+                                        "id": "35",
+                                        "instanceId": 1,
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "20ea91d3-9757-4f51-868a-705237ae492d"
+                                        },
+                                        "tags": "Container Instance"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "34",
+                                "instances": "1",
+                                "name": "Cloud Storage",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "a1728725-5519-4a2a-b58a-2dc73d962950"
+                                },
+                                "tags": "Element,Deployment Node,Google Cloud - Cloud Storage"
+                            }
+                        ],
+                        "environment": "Live",
+                        "id": "21",
+                        "infrastructureNodes": [
+                            {
+                                "environment": "Live",
+                                "id": "22",
+                                "name": "Cloud DNS",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "dns"
+                                },
+                                "relationships": [
+                                    {
+                                        "description": "Resolves to",
+                                        "destinationId": "23",
+                                        "id": "37",
+                                        "sourceId": "22",
+                                        "tags": "Relationship"
+                                    }
+                                ],
+                                "tags": "Element,Infrastructure Node,Google Cloud - Cloud DNS"
+                            },
+                            {
+                                "environment": "Live",
+                                "id": "23",
+                                "name": "Load balancer",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "lb"
+                                },
+                                "relationships": [
+                                    {
+                                        "description": "Forwards to",
+                                        "destinationId": "26",
+                                        "id": "38",
+                                        "sourceId": "23",
+                                        "tags": "Relationship",
+                                        "technology": "HTTPS"
+                                    }
+                                ],
+                                "tags": "Element,Infrastructure Node,Google Cloud - Cloud Load Balancing"
+                            }
+                        ],
+                        "instances": "1",
+                        "name": "online-store-prod",
+                        "properties": {
+                            "structurizr.dsl.identifier": "f87c1e99-ccc9-4f3e-b631-b13754c41916"
+                        },
+                        "tags": "Element,Deployment Node,Google Cloud - Project"
+                    }
+                ],
+                "environment": "Live",
+                "id": "20",
+                "instances": "1",
+                "name": "Google Cloud",
+                "properties": {
+                    "structurizr.dsl.identifier": "99c8b448-a467-4559-9b78-be1989d5f93a"
+                },
+                "tags": "Element,Deployment Node,Google Cloud - Google Cloud"
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "children": [
+                                                    {
+                                                        "children": [
+                                                            {
+                                                                "children": [
+                                                                    {
+                                                                        "children": [
+                                                                            {
+                                                                                "children": [
+                                                                                    {
+                                                                                        "containerInstances": [
+                                                                                            {
+                                                                                                "containerId": "3",
+                                                                                                "deploymentGroups": [
+                                                                                                    "Default"
+                                                                                                ],
+                                                                                                "environment": "Nested",
+                                                                                                "id": "49",
+                                                                                                "instanceId": 1,
+                                                                                                "properties": {
+                                                                                                    "structurizr.dsl.identifier": "nWeb"
+                                                                                                },
+                                                                                                "relationships": [
+                                                                                                    {
+                                                                                                        "description": "Places orders with",
+                                                                                                        "destinationId": "51",
+                                                                                                        "id": "52",
+                                                                                                        "linkedRelationshipId": "13",
+                                                                                                        "sourceId": "49",
+                                                                                                        "technology": "gRPC"
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "description": "Reads sessions from",
+                                                                                                        "destinationId": "62",
+                                                                                                        "id": "63",
+                                                                                                        "linkedRelationshipId": "15",
+                                                                                                        "sourceId": "49",
+                                                                                                        "technology": "RESP"
+                                                                                                    }
+                                                                                                ],
+                                                                                                "tags": "Container Instance"
+                                                                                            }
+                                                                                        ],
+                                                                                        "environment": "Nested",
+                                                                                        "id": "48",
+                                                                                        "instances": "1",
+                                                                                        "name": "storefront-7d9f",
+                                                                                        "properties": {
+                                                                                            "structurizr.dsl.identifier": "c89e0429-0c71-4ca8-90d1-62ab0f4409ea"
+                                                                                        },
+                                                                                        "tags": "Element,Deployment Node,Google Cloud - Pod"
+                                                                                    },
+                                                                                    {
+                                                                                        "containerInstances": [
+                                                                                            {
+                                                                                                "containerId": "4",
+                                                                                                "deploymentGroups": [
+                                                                                                    "Default"
+                                                                                                ],
+                                                                                                "environment": "Nested",
+                                                                                                "id": "51",
+                                                                                                "instanceId": 1,
+                                                                                                "properties": {
+                                                                                                    "structurizr.dsl.identifier": "nApi"
+                                                                                                },
+                                                                                                "relationships": [
+                                                                                                    {
+                                                                                                        "description": "Reads from and writes to",
+                                                                                                        "destinationId": "59",
+                                                                                                        "id": "60",
+                                                                                                        "linkedRelationshipId": "16",
+                                                                                                        "sourceId": "51",
+                                                                                                        "technology": "SQL"
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "description": "Publishes to",
+                                                                                                        "destinationId": "66",
+                                                                                                        "id": "67",
+                                                                                                        "linkedRelationshipId": "17",
+                                                                                                        "sourceId": "51"
+                                                                                                    }
+                                                                                                ],
+                                                                                                "tags": "Container Instance"
+                                                                                            }
+                                                                                        ],
+                                                                                        "environment": "Nested",
+                                                                                        "id": "50",
+                                                                                        "instances": "1",
+                                                                                        "name": "orders-5c2a",
+                                                                                        "properties": {
+                                                                                            "structurizr.dsl.identifier": "d4637556-cb47-4661-a529-7d1a394e4a2e"
+                                                                                        },
+                                                                                        "tags": "Element,Deployment Node,Google Cloud - Pod"
+                                                                                    }
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "47",
+                                                                                "instances": "1",
+                                                                                "name": "shop-cluster",
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "96053eec-490c-4906-8272-880747fba24e"
+                                                                                },
+                                                                                "tags": "Element,Deployment Node,Google Cloud - Kubernetes Cluster"
+                                                                            },
+                                                                            {
+                                                                                "children": [
+                                                                                    {
+                                                                                        "containerInstances": [
+                                                                                            {
+                                                                                                "containerId": "5",
+                                                                                                "deploymentGroups": [
+                                                                                                    "Default"
+                                                                                                ],
+                                                                                                "environment": "Nested",
+                                                                                                "id": "55",
+                                                                                                "instanceId": 1,
+                                                                                                "properties": {
+                                                                                                    "structurizr.dsl.identifier": "6caf19d1-8299-4d8b-af23-661698405060"
+                                                                                                },
+                                                                                                "relationships": [
+                                                                                                    {
+                                                                                                        "description": "Subscribes to",
+                                                                                                        "destinationId": "66",
+                                                                                                        "id": "68",
+                                                                                                        "linkedRelationshipId": "18",
+                                                                                                        "sourceId": "55"
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "description": "Books invoices in",
+                                                                                                        "destinationId": "73",
+                                                                                                        "id": "74",
+                                                                                                        "linkedRelationshipId": "19",
+                                                                                                        "sourceId": "55",
+                                                                                                        "technology": "HTTPS"
+                                                                                                    }
+                                                                                                ],
+                                                                                                "tags": "Container Instance"
+                                                                                            }
+                                                                                        ],
+                                                                                        "environment": "Nested",
+                                                                                        "id": "54",
+                                                                                        "instances": "1",
+                                                                                        "name": "Compute Engine",
+                                                                                        "properties": {
+                                                                                            "structurizr.dsl.identifier": "e4245de2-fc53-457b-980d-7acc1aa3ac57"
+                                                                                        },
+                                                                                        "tags": "Element,Deployment Node,Google Cloud - Compute Engine"
+                                                                                    }
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "53",
+                                                                                "instances": "1",
+                                                                                "name": "workers",
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "f38287d2-b6ec-43f9-b75a-882f3402b2a7"
+                                                                                },
+                                                                                "tags": "Element,Deployment Node,Google Cloud - Instance Group"
+                                                                            }
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "46",
+                                                                        "instances": "1",
+                                                                        "name": "us-central1-a",
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "13bdb604-17ad-4840-be53-847677aa70a2"
+                                                                        },
+                                                                        "tags": "Element,Deployment Node,Google Cloud - Zone"
+                                                                    },
+                                                                    {
+                                                                        "children": [
+                                                                            {
+                                                                                "children": [
+                                                                                    {
+                                                                                        "containerInstances": [
+                                                                                            {
+                                                                                                "containerId": "6",
+                                                                                                "deploymentGroups": [
+                                                                                                    "Default"
+                                                                                                ],
+                                                                                                "environment": "Nested",
+                                                                                                "id": "59",
+                                                                                                "instanceId": 1,
+                                                                                                "properties": {
+                                                                                                    "structurizr.dsl.identifier": "635beb5c-5a38-4e69-a563-d8473a1f8b8b"
+                                                                                                },
+                                                                                                "tags": "Container Instance"
+                                                                                            }
+                                                                                        ],
+                                                                                        "environment": "Nested",
+                                                                                        "id": "58",
+                                                                                        "instances": "1",
+                                                                                        "name": "Cloud SQL",
+                                                                                        "properties": {
+                                                                                            "structurizr.dsl.identifier": "e6794462-6dbd-41f7-a816-8bd92ba3d145"
+                                                                                        },
+                                                                                        "tags": "Element,Deployment Node,Google Cloud - Cloud SQL"
+                                                                                    }
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "57",
+                                                                                "instances": "1",
+                                                                                "name": "db-replicas",
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "f07bcdc9-8be7-42e1-80a5-4d22c427e2a2"
+                                                                                },
+                                                                                "tags": "Element,Deployment Node,Google Cloud - Replica Pool"
+                                                                            },
+                                                                            {
+                                                                                "containerInstances": [
+                                                                                    {
+                                                                                        "containerId": "7",
+                                                                                        "deploymentGroups": [
+                                                                                            "Default"
+                                                                                        ],
+                                                                                        "environment": "Nested",
+                                                                                        "id": "62",
+                                                                                        "instanceId": 1,
+                                                                                        "properties": {
+                                                                                            "structurizr.dsl.identifier": "3a9cc618-c480-4972-abb2-30cf65a000a4"
+                                                                                        },
+                                                                                        "tags": "Container Instance"
+                                                                                    }
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "61",
+                                                                                "instances": "1",
+                                                                                "name": "Memorystore",
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "3df6e0a8-d722-4af0-9b75-99ed1a224506"
+                                                                                },
+                                                                                "tags": "Element,Deployment Node,Google Cloud - Cloud Memorystore"
+                                                                            }
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "56",
+                                                                        "instances": "1",
+                                                                        "name": "us-central1-b",
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "6b58065a-8ea2-4433-ad3f-02a3bdb2fbb1"
+                                                                        },
+                                                                        "tags": "Element,Deployment Node,Google Cloud - Zone"
+                                                                    }
+                                                                ],
+                                                                "environment": "Nested",
+                                                                "id": "45",
+                                                                "instances": "1",
+                                                                "name": "shop-subnet",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "10e311be-a6d1-4764-b391-df10a4f9dc2c"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Google Cloud - Subnetwork"
+                                                            }
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "44",
+                                                        "instances": "1",
+                                                        "name": "us-central1",
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "dd30386e-d6d2-4daa-892a-14e4b748e4d0"
+                                                        },
+                                                        "tags": "Element,Deployment Node,Google Cloud - Region"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "43",
+                                                "instances": "1",
+                                                "name": "allow-https",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "48eabe3e-0228-4e43-81ea-c2fb911e96ec"
+                                                },
+                                                "tags": "Element,Deployment Node,Google Cloud - Firewall"
+                                            }
+                                        ],
+                                        "environment": "Nested",
+                                        "id": "42",
+                                        "instances": "1",
+                                        "name": "shop-vpc",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "0a55df0e-f9d6-48c9-875b-da4696bef189"
+                                        },
+                                        "tags": "Element,Deployment Node,Google Cloud - VPC Network"
+                                    },
+                                    {
+                                        "children": [
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "9",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "66",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "686eb21a-eb20-4420-b405-d3d93e046781"
+                                                        },
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "65",
+                                                "instances": "1",
+                                                "name": "Pub/Sub",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "713ed29d-815e-42cc-87f4-20ba865f189f"
+                                                },
+                                                "tags": "Element,Deployment Node,Google Cloud - Cloud PubSub"
+                                            }
+                                        ],
+                                        "environment": "Nested",
+                                        "id": "64",
+                                        "instances": "1",
+                                        "name": "Messaging",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "753d4dec-463b-48eb-a346-cbe1a1083d16"
+                                        },
+                                        "tags": "Element,Deployment Node,Google Cloud - Logical Grouping"
+                                    },
+                                    {
+                                        "environment": "Nested",
+                                        "id": "69",
+                                        "infrastructureNodes": [
+                                            {
+                                                "environment": "Nested",
+                                                "id": "70",
+                                                "name": "BigQuery",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "82118837-9c2b-4cff-ba89-5d6926427805"
+                                                },
+                                                "tags": "Element,Infrastructure Node,Google Cloud - BigQuery"
+                                            }
+                                        ],
+                                        "instances": "1",
+                                        "name": "Analytics (optional)",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "714f4dab-6347-43c2-a5cc-b1daa8ea4b35"
+                                        },
+                                        "tags": "Element,Deployment Node,Google Cloud - Optional Component"
+                                    }
+                                ],
+                                "environment": "Nested",
+                                "id": "41",
+                                "instances": "1",
+                                "name": "online-store-prod",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "fba02355-f9e9-47e7-87ad-469991d81c95"
+                                },
+                                "tags": "Element,Deployment Node,Google Cloud - Project"
+                            }
+                        ],
+                        "environment": "Nested",
+                        "id": "40",
+                        "instances": "1",
+                        "name": "Billing account",
+                        "properties": {
+                            "structurizr.dsl.identifier": "b5698a24-ac15-4891-8735-563811438cf2"
+                        },
+                        "tags": "Element,Deployment Node,Google Cloud - Account"
+                    }
+                ],
+                "environment": "Nested",
+                "id": "39",
+                "instances": "1",
+                "name": "Google Cloud",
+                "properties": {
+                    "structurizr.dsl.identifier": "6a7b57b4-4871-4aad-979f-688138f6db17"
+                },
+                "tags": "Element,Deployment Node,Google Cloud - Google Cloud"
+            },
+            {
+                "children": [
+                    {
+                        "containerInstances": [
+                            {
+                                "containerId": "10",
+                                "deploymentGroups": ["Default"],
+                                "environment": "Nested",
+                                "id": "73",
+                                "instanceId": 1,
+                                "properties": {
+                                    "structurizr.dsl.identifier": "d44a302a-f760-4eba-86c2-0c8c2b40a789"
+                                },
+                                "tags": "Container Instance"
+                            }
+                        ],
+                        "environment": "Nested",
+                        "id": "72",
+                        "instances": "1",
+                        "name": "Finance systems",
+                        "properties": {
+                            "structurizr.dsl.identifier": "a46508b2-4de2-4026-b0ad-11b76d05cc36"
+                        },
+                        "tags": "Element,Deployment Node,Google Cloud - Infrastructure System"
+                    }
+                ],
+                "environment": "Nested",
+                "id": "71",
+                "instances": "1",
+                "name": "Head office",
+                "properties": {
+                    "structurizr.dsl.identifier": "560445fd-de12-473f-8e20-4f04e06b5709"
+                },
+                "tags": "Element,Deployment Node,Google Cloud - On-Premises"
+            },
+            {
+                "environment": "Nested",
+                "id": "75",
+                "infrastructureNodes": [
+                    {
+                        "environment": "Nested",
+                        "id": "76",
+                        "name": "Payment provider",
+                        "properties": {
+                            "structurizr.dsl.identifier": "752cf2e9-ecae-4fb7-9957-0b9093710b3d"
+                        },
+                        "tags": "Element,Infrastructure Node"
+                    }
+                ],
+                "instances": "1",
+                "name": "Partners",
+                "properties": {
+                    "structurizr.dsl.identifier": "40ad8d48-6200-4b32-bcac-b14a8f961a58"
+                },
+                "tags": "Element,Deployment Node,Google Cloud - External SaaS Providers"
+            },
+            {
+                "environment": "Nested",
+                "id": "77",
+                "infrastructureNodes": [
+                    {
+                        "environment": "Nested",
+                        "id": "78",
+                        "name": "Supplier catalog",
+                        "properties": {
+                            "structurizr.dsl.identifier": "d262dad0-2673-4447-9c11-6fa185556e1e"
+                        },
+                        "tags": "Element,Infrastructure Node"
+                    }
+                ],
+                "instances": "1",
+                "name": "Data feeds",
+                "properties": {
+                    "structurizr.dsl.identifier": "0ab2f4c2-eeea-4932-9880-f4ecf3904478"
+                },
+                "tags": "Element,Deployment Node,Google Cloud - External Data Sources"
+            },
+            {
+                "environment": "Nested",
+                "id": "79",
+                "infrastructureNodes": [
+                    {
+                        "environment": "Nested",
+                        "id": "80",
+                        "name": "Cloud CDN",
+                        "properties": {
+                            "structurizr.dsl.identifier": "4d86d780-8141-4c40-af93-246ba7aa09b0"
+                        },
+                        "tags": "Element,Infrastructure Node,Google Cloud - Cloud CDN"
+                    }
+                ],
+                "instances": "1",
+                "name": "Edge network",
+                "properties": {
+                    "structurizr.dsl.identifier": "a9d5ba61-771c-4c8e-beb3-a077ace12f85"
+                },
+                "tags": "Element,Deployment Node,Google Cloud - External Infrastructure 1st Party"
+            },
+            {
+                "environment": "Nested",
+                "id": "81",
+                "infrastructureNodes": [
+                    {
+                        "environment": "Nested",
+                        "id": "82",
+                        "name": "Carrier API",
+                        "properties": {
+                            "structurizr.dsl.identifier": "aec6285e-a5c6-45b3-a3df-bb509362a2bd"
+                        },
+                        "tags": "Element,Infrastructure Node"
+                    }
+                ],
+                "instances": "1",
+                "name": "Shipping carrier",
+                "properties": {
+                    "structurizr.dsl.identifier": "f4a3e6e5-ac5a-4000-86bb-11eb56f528f8"
+                },
+                "tags": "Element,Deployment Node,Google Cloud - External Infrastructure 3rd Party"
+            }
+        ],
+        "people": [
+            {
+                "id": "1",
+                "name": "Customer",
+                "properties": {
+                    "structurizr.dsl.identifier": "user"
+                },
+                "relationships": [
+                    {
+                        "description": "Browses",
+                        "destinationId": "3",
+                        "id": "11",
+                        "sourceId": "1",
+                        "tags": "Relationship",
+                        "technology": "HTTPS"
+                    },
+                    {
+                        "description": "Browses",
+                        "destinationId": "2",
+                        "id": "12",
+                        "linkedRelationshipId": "11",
+                        "sourceId": "1",
+                        "technology": "HTTPS"
+                    }
+                ],
+                "tags": "Element,Person"
+            }
+        ],
+        "softwareSystems": [
+            {
+                "containers": [
+                    {
+                        "description": "Serves the shop.",
+                        "documentation": {},
+                        "id": "3",
+                        "name": "Storefront",
+                        "properties": {
+                            "structurizr.dsl.identifier": "web"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Places orders with",
+                                "destinationId": "4",
+                                "id": "13",
+                                "sourceId": "3",
+                                "tags": "Relationship",
+                                "technology": "gRPC"
+                            },
+                            {
+                                "description": "Loads images from",
+                                "destinationId": "8",
+                                "id": "14",
+                                "sourceId": "3",
+                                "tags": "Relationship",
+                                "technology": "HTTPS"
+                            },
+                            {
+                                "description": "Reads sessions from",
+                                "destinationId": "7",
+                                "id": "15",
+                                "sourceId": "3",
+                                "tags": "Relationship",
+                                "technology": "RESP"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Node.js"
+                    },
+                    {
+                        "description": "Takes orders.",
+                        "documentation": {},
+                        "id": "4",
+                        "name": "Orders API",
+                        "properties": {
+                            "structurizr.dsl.identifier": "api"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Reads from and writes to",
+                                "destinationId": "6",
+                                "id": "16",
+                                "sourceId": "4",
+                                "tags": "Relationship",
+                                "technology": "SQL"
+                            },
+                            {
+                                "description": "Publishes to",
+                                "destinationId": "9",
+                                "id": "17",
+                                "sourceId": "4",
+                                "tags": "Relationship"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Go"
+                    },
+                    {
+                        "description": "Ships orders.",
+                        "documentation": {},
+                        "id": "5",
+                        "name": "Fulfilment Worker",
+                        "properties": {
+                            "structurizr.dsl.identifier": "worker"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Subscribes to",
+                                "destinationId": "9",
+                                "id": "18",
+                                "sourceId": "5",
+                                "tags": "Relationship"
+                            },
+                            {
+                                "description": "Books invoices in",
+                                "destinationId": "10",
+                                "id": "19",
+                                "sourceId": "5",
+                                "tags": "Relationship",
+                                "technology": "HTTPS"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Python"
+                    },
+                    {
+                        "description": "Stores orders.",
+                        "documentation": {},
+                        "id": "6",
+                        "name": "Orders Database",
+                        "properties": {
+                            "structurizr.dsl.identifier": "db"
+                        },
+                        "tags": "Element,Container,Database",
+                        "technology": "PostgreSQL"
+                    },
+                    {
+                        "description": "Keeps sessions.",
+                        "documentation": {},
+                        "id": "7",
+                        "name": "Session Cache",
+                        "properties": {
+                            "structurizr.dsl.identifier": "cache"
+                        },
+                        "tags": "Element,Container,Database",
+                        "technology": "Redis"
+                    },
+                    {
+                        "description": "Holds images.",
+                        "documentation": {},
+                        "id": "8",
+                        "name": "Product Images",
+                        "properties": {
+                            "structurizr.dsl.identifier": "files"
+                        },
+                        "tags": "Element,Container,Database"
+                    },
+                    {
+                        "description": "Carries order events.",
+                        "documentation": {},
+                        "id": "9",
+                        "name": "Order Events",
+                        "properties": {
+                            "structurizr.dsl.identifier": "topic"
+                        },
+                        "tags": "Element,Container,Queue"
+                    },
+                    {
+                        "description": "Books invoices.",
+                        "documentation": {},
+                        "id": "10",
+                        "name": "ERP",
+                        "properties": {
+                            "structurizr.dsl.identifier": "erp"
+                        },
+                        "tags": "Element,Container,Application",
+                        "technology": "SAP"
+                    }
+                ],
+                "documentation": {},
+                "id": "2",
+                "name": "Online Store",
+                "properties": {
+                    "structurizr.dsl.identifier": "x"
+                },
+                "tags": "Element,Software System"
+            }
+        ]
+    },
+    "name": "Google Cloud provider style",
+    "properties": {
+        "structurizr.dsl": "d29ya3NwYWNlICJHb29nbGUgQ2xvdWQgcHJvdmlkZXIgc3R5bGUiICJQcm90b3R5cGUgKCMzOTkpOiBkZXBsb3ltZW50IHZpZXdzIGluIEdvb2dsZSBDbG91ZCdzIHN0eWxlLiIgewoKICAgIG1vZGVsIHsKICAgICAgICB1c2VyID0gcGVyc29uICJDdXN0b21lciIKICAgICAgICB4ID0gc29mdHdhcmVTeXN0ZW0gIk9ubGluZSBTdG9yZSIgewogICAgICAgICAgICB3ZWIgPSBjb250YWluZXIgIlN0b3JlZnJvbnQiICJTZXJ2ZXMgdGhlIHNob3AuIiAiTm9kZS5qcyIgIkFwcGxpY2F0aW9uIgogICAgICAgICAgICBhcGkgPSBjb250YWluZXIgIk9yZGVycyBBUEkiICJUYWtlcyBvcmRlcnMuIiAiR28iICJBcHBsaWNhdGlvbiIKICAgICAgICAgICAgd29ya2VyID0gY29udGFpbmVyICJGdWxmaWxtZW50IFdvcmtlciIgIlNoaXBzIG9yZGVycy4iICJQeXRob24iICJBcHBsaWNhdGlvbiIKICAgICAgICAgICAgZGIgPSBjb250YWluZXIgIk9yZGVycyBEYXRhYmFzZSIgIlN0b3JlcyBvcmRlcnMuIiAiUG9zdGdyZVNRTCIgIkRhdGFiYXNlIgogICAgICAgICAgICBjYWNoZSA9IGNvbnRhaW5lciAiU2Vzc2lvbiBDYWNoZSIgIktlZXBzIHNlc3Npb25zLiIgIlJlZGlzIiAiRGF0YWJhc2UiCiAgICAgICAgICAgIGZpbGVzID0gY29udGFpbmVyICJQcm9kdWN0IEltYWdlcyIgIkhvbGRzIGltYWdlcy4iICIiICJEYXRhYmFzZSIKICAgICAgICAgICAgdG9waWMgPSBjb250YWluZXIgIk9yZGVyIEV2ZW50cyIgIkNhcnJpZXMgb3JkZXIgZXZlbnRzLiIgIiIgIlF1ZXVlIgogICAgICAgICAgICBlcnAgPSBjb250YWluZXIgIkVSUCIgIkJvb2tzIGludm9pY2VzLiIgIlNBUCIgIkFwcGxpY2F0aW9uIgogICAgICAgIH0KICAgICAgICB1c2VyIC0+IHdlYiAiQnJvd3NlcyIgIkhUVFBTIgogICAgICAgIHdlYiAtPiBhcGkgIlBsYWNlcyBvcmRlcnMgd2l0aCIgImdSUEMiCiAgICAgICAgd2ViIC0+IGZpbGVzICJMb2FkcyBpbWFnZXMgZnJvbSIgIkhUVFBTIgogICAgICAgIHdlYiAtPiBjYWNoZSAiUmVhZHMgc2Vzc2lvbnMgZnJvbSIgIlJFU1AiCiAgICAgICAgYXBpIC0+IGRiICJSZWFkcyBmcm9tIGFuZCB3cml0ZXMgdG8iICJTUUwiCiAgICAgICAgYXBpIC0+IHRvcGljICJQdWJsaXNoZXMgdG8iCiAgICAgICAgd29ya2VyIC0+IHRvcGljICJTdWJzY3JpYmVzIHRvIgogICAgICAgIHdvcmtlciAtPiBlcnAgIkJvb2tzIGludm9pY2VzIGluIiAiSFRUUFMiCgogICAgICAgIGxpdmUgPSBkZXBsb3ltZW50RW52aXJvbm1lbnQgIkxpdmUiIHsKICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkdvb2dsZSBDbG91ZCIgIiIgIiIgIkdvb2dsZSBDbG91ZCAtIEdvb2dsZSBDbG91ZCIgewogICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIm9ubGluZS1zdG9yZS1wcm9kIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gUHJvamVjdCIgewogICAgICAgICAgICAgICAgICAgIGRucyA9IGluZnJhc3RydWN0dXJlTm9kZSAiQ2xvdWQgRE5TIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gQ2xvdWQgRE5TIgogICAgICAgICAgICAgICAgICAgIGxiID0gaW5mcmFzdHJ1Y3R1cmVOb2RlICJMb2FkIGJhbGFuY2VyIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gQ2xvdWQgTG9hZCBCYWxhbmNpbmciCiAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInVzLWNlbnRyYWwxIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gUmVnaW9uIiB7CiAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJDbG91ZCBSdW4iICIiICIiICJHb29nbGUgQ2xvdWQgLSBDbG91ZCBSdW4iIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGxpdmVXZWIgPSBjb250YWluZXJJbnN0YW5jZSB3ZWIKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiQ2xvdWQgU1FMIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gQ2xvdWQgU1FMIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiUG9zdGdyZVNRTCAxNiIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGxpdmVEYiA9IGNvbnRhaW5lckluc3RhbmNlIGRiCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkNsb3VkIFJ1biAiICIiICIiICJHb29nbGUgQ2xvdWQgLSBDbG91ZCBSdW4iIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGxpdmVBcGkgPSBjb250YWluZXJJbnN0YW5jZSBhcGkKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiQ2xvdWQgU3RvcmFnZSIgIiIgIiIgIkdvb2dsZSBDbG91ZCAtIENsb3VkIFN0b3JhZ2UiIHsKICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgZmlsZXMKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgZG5zIC0+IGxiICJSZXNvbHZlcyB0byIKICAgICAgICAgICAgbGIgLT4gbGl2ZVdlYiAiRm9yd2FyZHMgdG8iICJIVFRQUyIKICAgICAgICB9CgogICAgICAgIG5lc3RlZCA9IGRlcGxveW1lbnRFbnZpcm9ubWVudCAiTmVzdGVkIiB7CiAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJHb29nbGUgQ2xvdWQiICIiICIiICJHb29nbGUgQ2xvdWQgLSBHb29nbGUgQ2xvdWQiIHsKICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJCaWxsaW5nIGFjY291bnQiICIiICIiICJHb29nbGUgQ2xvdWQgLSBBY2NvdW50IiB7CiAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIm9ubGluZS1zdG9yZS1wcm9kIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gUHJvamVjdCIgewogICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAic2hvcC12cGMiICIiICIiICJHb29nbGUgQ2xvdWQgLSBWUEMgTmV0d29yayIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgImFsbG93LWh0dHBzIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gRmlyZXdhbGwiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAidXMtY2VudHJhbDEiICIiICIiICJHb29nbGUgQ2xvdWQgLSBSZWdpb24iIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInNob3Atc3VibmV0IiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gU3VibmV0d29yayIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInVzLWNlbnRyYWwxLWEiICIiICIiICJHb29nbGUgQ2xvdWQgLSBab25lIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInNob3AtY2x1c3RlciIgIiIgIiIgIkdvb2dsZSBDbG91ZCAtIEt1YmVybmV0ZXMgQ2x1c3RlciIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAic3RvcmVmcm9udC03ZDlmIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gUG9kIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBuV2ViID0gY29udGFpbmVySW5zdGFuY2Ugd2ViCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIm9yZGVycy01YzJhIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gUG9kIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBuQXBpID0gY29udGFpbmVySW5zdGFuY2UgYXBpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIndvcmtlcnMiICIiICIiICJHb29nbGUgQ2xvdWQgLSBJbnN0YW5jZSBHcm91cCIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiQ29tcHV0ZSBFbmdpbmUiICIiICIiICJHb29nbGUgQ2xvdWQgLSBDb21wdXRlIEVuZ2luZSIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2Ugd29ya2VyCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAidXMtY2VudHJhbDEtYiIgIiIgIiIgIkdvb2dsZSBDbG91ZCAtIFpvbmUiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiZGItcmVwbGljYXMiICIiICIiICJHb29nbGUgQ2xvdWQgLSBSZXBsaWNhIFBvb2wiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkNsb3VkIFNRTCIgIiIgIiIgIkdvb2dsZSBDbG91ZCAtIENsb3VkIFNRTCIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgZGIKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiTWVtb3J5c3RvcmUiICIiICIiICJHb29nbGUgQ2xvdWQgLSBDbG91ZCBNZW1vcnlzdG9yZSIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBjYWNoZQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiTWVzc2FnaW5nIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gTG9naWNhbCBHcm91cGluZyIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIlB1Yi9TdWIiICIiICIiICJHb29nbGUgQ2xvdWQgLSBDbG91ZCBQdWJTdWIiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSB0b3BpYwogICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJBbmFseXRpY3MgKG9wdGlvbmFsKSIgIiIgIiIgIkdvb2dsZSBDbG91ZCAtIE9wdGlvbmFsIENvbXBvbmVudCIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgaW5mcmFzdHJ1Y3R1cmVOb2RlICJCaWdRdWVyeSIgIiIgIiIgIkdvb2dsZSBDbG91ZCAtIEJpZ1F1ZXJ5IgogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJIZWFkIG9mZmljZSIgIiIgIiIgIkdvb2dsZSBDbG91ZCAtIE9uLVByZW1pc2VzIiB7CiAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiRmluYW5jZSBzeXN0ZW1zIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gSW5mcmFzdHJ1Y3R1cmUgU3lzdGVtIiB7CiAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgZXJwCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIlBhcnRuZXJzIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gRXh0ZXJuYWwgU2FhUyBQcm92aWRlcnMiIHsKICAgICAgICAgICAgICAgIGluZnJhc3RydWN0dXJlTm9kZSAiUGF5bWVudCBwcm92aWRlciIKICAgICAgICAgICAgfQogICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiRGF0YSBmZWVkcyIgIiIgIiIgIkdvb2dsZSBDbG91ZCAtIEV4dGVybmFsIERhdGEgU291cmNlcyIgewogICAgICAgICAgICAgICAgaW5mcmFzdHJ1Y3R1cmVOb2RlICJTdXBwbGllciBjYXRhbG9nIgogICAgICAgICAgICB9CiAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJFZGdlIG5ldHdvcmsiICIiICIiICJHb29nbGUgQ2xvdWQgLSBFeHRlcm5hbCBJbmZyYXN0cnVjdHVyZSAxc3QgUGFydHkiIHsKICAgICAgICAgICAgICAgIGluZnJhc3RydWN0dXJlTm9kZSAiQ2xvdWQgQ0ROIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gQ2xvdWQgQ0ROIgogICAgICAgICAgICB9CiAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJTaGlwcGluZyBjYXJyaWVyIiAiIiAiIiAiR29vZ2xlIENsb3VkIC0gRXh0ZXJuYWwgSW5mcmFzdHJ1Y3R1cmUgM3JkIFBhcnR5IiB7CiAgICAgICAgICAgICAgICBpbmZyYXN0cnVjdHVyZU5vZGUgIkNhcnJpZXIgQVBJIgogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQoKICAgIHZpZXdzIHsKICAgICAgICBkZXBsb3ltZW50IHggbGl2ZSAiR29vZ2xlQ2xvdWREZXBsb3ltZW50IiAiQSBzaW1wbGUgR29vZ2xlIENsb3VkIGRlcGxveW1lbnQuIiB7CiAgICAgICAgICAgIGluY2x1ZGUgKgogICAgICAgICAgICBhdXRvTGF5b3V0IGxyCiAgICAgICAgICAgIHByb3BlcnRpZXMgewogICAgICAgICAgICAgICAgcmVuZGVyaXpyLnN0eWxlIGdvb2dsZS1jbG91ZAogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIGRlcGxveW1lbnQgeCBuZXN0ZWQgIkdvb2dsZUNsb3VkTmVzdGVkIiAiRXZlcnkgR29vZ2xlIENsb3VkIGdyb3VwIGtpbmQsIG5lc3RlZC4iIHsKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgICAgIGF1dG9MYXlvdXQgbHIKICAgICAgICAgICAgcHJvcGVydGllcyB7CiAgICAgICAgICAgICAgICByZW5kZXJpenIuc3R5bGUgZ29vZ2xlLWNsb3VkCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgc3R5bGVzIHsKICAgICAgICAgICAgZWxlbWVudCAiQXBwbGljYXRpb24iIHsKICAgICAgICAgICAgICAgIHNoYXBlIFJvdW5kZWRCb3gKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJEYXRhYmFzZSIgewogICAgICAgICAgICAgICAgc2hhcGUgQ3lsaW5kZXIKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICB0aGVtZSBodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vc3RydWN0dXJpenIvdGhlbWVzL3JlZnMvaGVhZHMvbWFzdGVyL2dvb2dsZS1jbG91ZC12MS41L3RoZW1lLmpzb24KICAgIH0KfQ==",
+        "structurizr.inspection.error": "109",
+        "structurizr.inspection.ignore": "0",
+        "structurizr.inspection.info": "0",
+        "structurizr.inspection.warning": "0"
+    },
+    "views": {
+        "configuration": {
+            "branding": {},
+            "styles": {
+                "elements": [
+                    {
+                        "shape": "RoundedBox",
+                        "tag": "Application"
+                    },
+                    {
+                        "shape": "Cylinder",
+                        "tag": "Database"
+                    }
+                ]
+            },
+            "terminology": {},
+            "themes": [
+                "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/google-cloud-v1.5/theme.json"
+            ]
+        },
+        "deploymentViews": [
+            {
+                "automaticLayout": {
+                    "applied": false,
+                    "edgeSeparation": 0,
+                    "implementation": "Graphviz",
+                    "nodeSeparation": 300,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 300,
+                    "vertices": false
+                },
+                "description": "A simple Google Cloud deployment.",
+                "elements": [
+                    {
+                        "id": "20",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "21",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "22",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "23",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "24",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "25",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "26",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "27",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "28",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "29",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "30",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "31",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "34",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "35",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Live",
+                "key": "GoogleCloudDeployment",
+                "name": "Deployment View: Online Store - Live",
+                "order": 1,
+                "properties": {
+                    "renderizr.style": "google-cloud"
+                },
+                "relationships": [
+                    {
+                        "id": "32"
+                    },
+                    {
+                        "id": "33"
+                    },
+                    {
+                        "id": "36"
+                    },
+                    {
+                        "id": "37"
+                    },
+                    {
+                        "id": "38"
+                    }
+                ],
+                "softwareSystemId": "2"
+            },
+            {
+                "automaticLayout": {
+                    "applied": false,
+                    "edgeSeparation": 0,
+                    "implementation": "Graphviz",
+                    "nodeSeparation": 300,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 300,
+                    "vertices": false
+                },
+                "description": "Every Google Cloud group kind, nested.",
+                "elements": [
+                    {
+                        "id": "39",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "40",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "41",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "42",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "43",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "44",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "45",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "46",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "47",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "48",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "49",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "50",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "51",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "53",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "54",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "55",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "56",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "57",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "58",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "59",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "61",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "62",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "64",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "65",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "66",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "69",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "70",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "71",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "72",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "73",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "75",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "76",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "77",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "78",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "79",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "80",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "81",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "82",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Nested",
+                "key": "GoogleCloudNested",
+                "name": "Deployment View: Online Store - Nested",
+                "order": 2,
+                "properties": {
+                    "renderizr.style": "google-cloud"
+                },
+                "relationships": [
+                    {
+                        "id": "52"
+                    },
+                    {
+                        "id": "60"
+                    },
+                    {
+                        "id": "63"
+                    },
+                    {
+                        "id": "67"
+                    },
+                    {
+                        "id": "68"
+                    },
+                    {
+                        "id": "74"
+                    }
+                ],
+                "softwareSystemId": "2"
+            }
+        ]
+    }
+}
