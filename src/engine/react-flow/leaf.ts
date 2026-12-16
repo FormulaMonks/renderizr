@@ -127,7 +127,7 @@ export function leafSize(
     const width = Math.ceil(
         Math.min(widest, column) + 2 * SIDE_PADDING + LEAF_SLACK,
     );
-    const height = label + row + 2 * ICON_TOP_GAP;
+    const height = Math.ceil(label + row + 2 * ICON_TOP_GAP);
     const top = ICON_TOP_GAP - LEAF_SLACK;
     return {
         width: LEAF_WIDTH,

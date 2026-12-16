@@ -285,6 +285,25 @@ test("a kebab-case name's box holds every line it wraps to, and its icon", () =>
     assert.ok(metadata.height > short.height);
 });
 
+test("an icon-only element's box and fitted box take whole heights", () => {
+    const cases = [
+        { name: "Web", metadata: "" },
+        { name: "orders-api-gateway-service", metadata: "Amazon RDS / MySQL" },
+        { name: "A", metadata: "B", indicators: true },
+    ];
+    for (const leaf of cases) {
+        const { height, fitted } = leafSize(
+            { ...leaf, icon: true },
+            estimateText,
+        );
+        assert.ok(Number.isInteger(height), `${leaf.name}: ${height}`);
+        assert.ok(
+            Number.isInteger(fitted.height),
+            `${leaf.name}: ${fitted.height}`,
+        );
+    }
+});
+
 test("an element with indicators keeps room for their row", () => {
     const plain = leafSize(
         { name: "orders", metadata: "", icon: true },
