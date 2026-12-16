@@ -85,8 +85,15 @@ function contrast(one, other) {
     return (light + 0.05) / (dark + 0.05);
 }
 
-test("renderizr ships the default, shapes, status and color themes", () => {
-    assert.deepEqual(THEMES, ["default", "shapes", "status", ...COLOR_THEMES]);
+test("renderizr ships the default, shapes, status, color and provider themes", () => {
+    assert.deepEqual(THEMES, [
+        "default",
+        "shapes",
+        "status",
+        ...COLOR_THEMES,
+        "openshift",
+        "self-hosted",
+    ]);
     for (const name of THEMES) {
         const theme = packaged(name);
         assert.equal(typeof theme.name, "string", `${name} has no name`);
