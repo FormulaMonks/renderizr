@@ -621,6 +621,21 @@ export function boundaryStyleOf(
     )?.otherBoundary;
 }
 
+/** Whether `element` carries a tag under a prefix of a style `provider` lists. */
+export const hasListedTag = (
+    provider: ProviderStyle,
+    element: Partial<ModelElement>,
+) => hasProviderTag(provider.catalogs, element);
+
+/**
+ * Whether `element` is a service node under `provider`: it carries a tag
+ * under a listed style's prefix, and matches no boundary style.
+ */
+export const isServiceNode = (
+    provider: ProviderStyle,
+    element: Partial<ModelElement>,
+) => hasListedTag(provider, element) && !matchedStyle(provider, element);
+
 /** The boundary style a boundary of the view draws in, if any. */
 const styleFor = (provider: ProviderStyle, boundary: ResolvedBoundary) =>
     boundary.kind === "Element"
