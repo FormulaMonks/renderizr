@@ -109,6 +109,7 @@ Everything in this section is present, minified, inside every `index.html` Rende
 | [@dagrejs/dagre](https://github.com/dagrejs/dagre)                                                 | 3.1.1                                                                                                           | MIT          | Copyright (c) 2012-2014 Chris Pettitt                                          |
 | [@dagrejs/graphlib](https://github.com/dagrejs/graphlib)                                           | 4.0.5                                                                                                           | MIT          | Copyright (c) 2012-2014 Chris Pettitt                                          |
 | [Bootstrap Icons](https://github.com/twbs/icons) (`bootstrap-icons`)                               | 1.13.2, 57 icons                                                                                                | MIT          | Copyright (c) 2019-2024 The Bootstrap Authors                                  |
+| [Tabler Icons](https://github.com/tabler/tabler-icons) (`@tabler/icons`)                           | 3.x outline, 5 icons                                                                                            | MIT          | Copyright (c) 2020-2024 Paweł Kuna                                             |
 | [history](https://github.com/remix-run/history)                                                    | 5.3.0                                                                                                           | MIT          | Copyright (c) React Training 2016-2020; Copyright (c) Remix Software 2020-2021 |
 | [Temml](https://github.com/ronkok/Temml) (`Temml-Local.css` and `Temml.woff2`)                     | 0.14.0                                                                                                          | MIT          | Copyright (c) 2020 Ron Kok                                                     |
 
@@ -121,6 +122,8 @@ Everything in this section is present, minified, inside every `index.html` Rende
 **dagre / graphlib**: imported by `src/engine/layout/automatic.ts` for automatic layout, at the exact version of dagre `package.json` pins. Dagre's build bundles graphlib, at the version Dagre depends on. `src/engine/layout/dagre-order.ts` also ports the pieces of Dagre's ordering step that `automatic.ts` runs itself, and carries Dagre's MIT notice in its header.
 
 **Bootstrap Icons**: the SVGs the page imports from the `bootstrap-icons` package by Vite's `?raw` imports, so the SVG markup is embedded directly in the JavaScript, and the five alert icons the build writes into the documentation it renders (`scripts/documentation/alerts.js`), so they ride in the workspace payload of a workspace whose documentation holds an alert. Every file carries the `class="bi bi-<name>"` marker.
+
+**Tabler Icons**: five outline icons (`user`, `box`, `container`, `puzzle` and `server`) that `src/engine/react-flow/fallback-icons.ts` carries as SVG markup, which an element of a view with a provider style draws when no style gives it an icon. Each keeps the `class="icon icon-tabler icons-tabler-outline icon-tabler-<name>"` marker and draws in `currentColor`.
 
 **history**: `history/hash` only. Its optional `@babel/runtime` dependency is not pulled into the bundle.
 
@@ -236,7 +239,7 @@ Vite bundles PostCSS and its plugins inside its own distribution; their licenses
 
 ### MIT License
 
-Applies to Preact, use-sync-external-store, @xyflow/react, @xyflow/system, zustand, classcat, dagre, graphlib, Bootstrap Icons, history, markdown-it, markdown-it-shift-headings, markdown-it-footnote, markdown-it-emoji, asciidoctor.js, Temml, linkify-it, mdurl, punycode.js, uc.micro, js-xss, cssfilter, and the build-time components marked MIT above. The text is identical in each case; substitute the copyright line from the tables.
+Applies to Preact, use-sync-external-store, @xyflow/react, @xyflow/system, zustand, classcat, dagre, graphlib, Bootstrap Icons, Tabler Icons, history, markdown-it, markdown-it-shift-headings, markdown-it-footnote, markdown-it-emoji, asciidoctor.js, Temml, linkify-it, mdurl, punycode.js, uc.micro, js-xss, cssfilter, and the build-time components marked MIT above. The text is identical in each case; substitute the copyright line from the tables.
 
 ```
 Copyright (c) <year> <copyright holders>

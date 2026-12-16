@@ -389,3 +389,22 @@ test("the element keeps its own activation targets; a collapsed node offers none
     ];
     assert.ok(!ids.includes("rds") && !ids.includes("mysql"));
 });
+
+/* ------------------------------------------------------------ icon-only */
+
+test("a collapsed element's fitted box measures its ×N name and its metadata line", async () => {
+    const { leafSize } = await importSrc("engine/react-flow/leaf");
+    const { estimateText } = await importSrc("engine/geometry/boundary");
+    const orders = element(
+        graphOf(awsWorkspace({ rds: { instances: "2" } })),
+        "11",
+    );
+    assert.equal(orders.iconOnly, true);
+    const size = (name, metadata) =>
+        leafSize({ name, metadata, icon: true }, estimateText);
+    assert.deepEqual(
+        { width: orders.width, height: orders.height },
+        size("Orders DB ×2", "Amazon RDS / MySQL"),
+    );
+    assert.ok(orders.height > size("Orders DB ×2", "").height);
+});

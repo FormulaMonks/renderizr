@@ -1136,6 +1136,70 @@ test("a provider style named wrong, or on a view that is not a deployment view, 
     });
 });
 
+test("a provider view names the elements that draw a fallback icon, once, after the icons are in", async () => {
+    await withTempDir(async (dir) => {
+        const path = join(dir, "icons.json");
+        await writeFile(join(dir, "server.svg"), "<svg/>");
+        await writeFile(
+            path,
+            JSON.stringify({
+                name: "Icons",
+                model: {
+                    deploymentNodes: [
+                        {
+                            id: "1",
+                            name: "Region",
+                            environment: "Live",
+                            tags: "Element,Deployment Node",
+                            infrastructureNodes: [
+                                {
+                                    id: "2",
+                                    name: "Load balancer",
+                                    environment: "Live",
+                                    tags: "Element,Infrastructure Node",
+                                },
+                                {
+                                    id: "3",
+                                    name: "Firewall",
+                                    environment: "Live",
+                                    tags: "Element,Infrastructure Node,Iconic",
+                                },
+                            ],
+                        },
+                    ],
+                },
+                views: {
+                    deploymentViews: [
+                        {
+                            key: "Live",
+                            environment: "Live",
+                            properties: { "renderizr.style": "aws" },
+                            elements: [{ id: "1" }, { id: "2" }, { id: "3" }],
+                        },
+                        {
+                            key: "Plain",
+                            environment: "Live",
+                            elements: [{ id: "1" }, { id: "2" }, { id: "3" }],
+                        },
+                    ],
+                    configuration: {
+                        styles: {
+                            elements: [{ tag: "Iconic", icon: "server.svg" }],
+                        },
+                    },
+                },
+            }),
+        );
+        const { text } = await captured(process.stderr, () =>
+            loadWorkspace(path),
+        );
+        assert.equal(
+            text,
+            'warning: View "Live": "Load balancer" has no icon, so it draws a fallback icon.\n',
+        );
+    });
+});
+
 test("themes are merged into the styles and then cleared", async () => {
     await withFetch(
         {
