@@ -233,6 +233,32 @@ function clamp(
 const image = (href: string, box: Bounds) =>
     `<image ${attrs({ href, x: box.x, y: box.y, width: box.width, height: box.height, preserveAspectRatio: "xMidYMid meet" })}/>`;
 
+/**
+ * An icon, on the light tile the island draws behind an
+ * icon whose colors are all dark (`scheme-icon.ts`): a square as tall as
+ * the icon, centered in `box`, with the icon inset.
+ */
+function iconImage(href: string, box: Bounds, tile?: boolean): string {
+    if (!tile) return image(href, box);
+    const side = Math.min(box.width, box.height);
+    const square = {
+        x: box.x + (box.width - side) / 2,
+        y: box.y + (box.height - side) / 2,
+        width: side,
+        height: side,
+    };
+    const inset = 4;
+    return `<rect ${attrs({ ...square, rx: 6, fill: "#E6E6E6" })}/>${image(
+        href,
+        {
+            x: square.x + inset,
+            y: square.y + inset,
+            width: side - 2 * inset,
+            height: side - 2 * inset,
+        },
+    )}`;
+}
+
 /** One glyph per kind of target, in a row from `x`, `y`, as `<image>`s. */
 function indicatorRow(
     targets: TargetKind[],
@@ -379,12 +405,16 @@ function elementLabel(element: ElementBox, text: TextSetting): string {
         const row = ICON_SIZE + layout.margin.right + width;
         const left = main.x + (main.width - row) / 2;
         parts.push(
-            image(element.icon as string, {
-                x: left,
-                y: main.y + (main.height - ICON_SIZE) / 2,
-                width: ICON_SIZE,
-                height: ICON_SIZE,
-            }),
+            iconImage(
+                element.icon as string,
+                {
+                    x: left,
+                    y: main.y + (main.height - ICON_SIZE) / 2,
+                    width: ICON_SIZE,
+                    height: ICON_SIZE,
+                },
+                element.iconTile,
+            ),
         );
         columnX = left + ICON_SIZE + layout.margin.right;
         top = main.y + (main.height - textHeight) / 2;
@@ -395,21 +425,29 @@ function elementLabel(element: ElementBox, text: TextSetting): string {
         const stackTop = main.y + (main.height - stack) / 2;
         if (before)
             parts.push(
-                image(element.icon as string, {
-                    x: main.x,
-                    y: stackTop,
-                    width: main.width,
-                    height: ICON_SIZE,
-                }),
+                iconImage(
+                    element.icon as string,
+                    {
+                        x: main.x,
+                        y: stackTop,
+                        width: main.width,
+                        height: ICON_SIZE,
+                    },
+                    element.iconTile,
+                ),
             );
         if (after)
             parts.push(
-                image(element.icon as string, {
-                    x: main.x,
-                    y: stackTop + before + textHeight + layout.margin.top,
-                    width: main.width,
-                    height: ICON_SIZE,
-                }),
+                iconImage(
+                    element.icon as string,
+                    {
+                        x: main.x,
+                        y: stackTop + before + textHeight + layout.margin.top,
+                        width: main.width,
+                        height: ICON_SIZE,
+                    },
+                    element.iconTile,
+                ),
             );
         top = stackTop + before;
     }
@@ -478,12 +516,16 @@ function elementLabel(element: ElementBox, text: TextSetting): string {
         );
         if (iconLast)
             parts.push(
-                image(element.icon as string, {
-                    x: main.x,
-                    y: rowTop + INDICATOR_SIZE + layout.margin.top,
-                    width: main.width,
-                    height: ICON_SIZE,
-                }),
+                iconImage(
+                    element.icon as string,
+                    {
+                        x: main.x,
+                        y: rowTop + INDICATOR_SIZE + layout.margin.top,
+                        width: main.width,
+                        height: ICON_SIZE,
+                    },
+                    element.iconTile,
+                ),
             );
     }
     return parts.join("");
@@ -612,11 +654,15 @@ function boundary(box: BoundaryBox, text: TextSetting): string {
             opacity: box.opacity,
         })}/>`,
         box.icon && box.iconBox
-            ? image(box.icon, {
-                  ...box.iconBox,
-                  x: box.x + box.iconBox.x,
-                  y: box.y + box.iconBox.y,
-              })
+            ? iconImage(
+                  box.icon,
+                  {
+                      ...box.iconBox,
+                      x: box.x + box.iconBox.x,
+                      y: box.y + box.iconBox.y,
+                  },
+                  box.iconTile,
+              )
             : "",
         block(box.name, origin, box.color, text, true),
         box.metadata ? block(box.metadata, origin, box.color, text) : "",

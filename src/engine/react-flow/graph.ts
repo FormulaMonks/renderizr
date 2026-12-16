@@ -14,6 +14,7 @@
  * markers at both ends (spec: End markers).
  */
 
+import { schemeIcon } from "./scheme-icon";
 import {
     animationOf,
     type BoundaryKind,
@@ -209,6 +210,8 @@ export type ElementBox = {
     faded?: true;
     /** A URL or, at runtime, a data URI. */
     icon?: string;
+    /** Draw the icon on a light tile (`scheme-icon.ts`). */
+    iconTile?: true;
     iconPosition: IconPosition;
     /**
      * The rect inside the box the label template fills, relative to the
@@ -249,7 +252,24 @@ export type BoundaryBox = DerivedBoundary & {
     /** Real alpha on fill and stroke, 0 to 1; text and icon stay opaque. */
     opacity: number;
     icon?: string;
+    /** Draw the icon on a light tile (`scheme-icon.ts`). */
+    iconTile?: true;
 };
+
+/** An icon that reads in `scheme` beside text in `color`, and whether it needs a tile. */
+function iconFor(
+    icon: string | undefined,
+    color: string,
+    scheme: ModelColorScheme,
+): { icon?: string; iconTile?: true } {
+    if (!icon) return {};
+    const { src, tile } = schemeIcon(
+        icon,
+        color,
+        scheme === "Dark" ? "dark" : "light",
+    );
+    return { icon: src, ...(tile && { iconTile: true }) };
+}
 
 export type EdgeLine = {
     /** Unique within the graph: a dynamic view draws one relationship more than once. */
@@ -990,7 +1010,7 @@ function drawView(
             border: style.border ?? "Solid",
             opacity: style.opacity / 100,
             ...faded(placed.element),
-            icon: style.icon,
+            ...iconFor(style.icon, style.color ?? defaults.color, colorScheme),
             iconPosition: iconPositionOf(style.iconPosition),
             content: geometry.content,
             labelHeight: instances
@@ -1681,7 +1701,7 @@ function boundaryBoxes(
             color: style.color ?? defaults.color,
             border: style.border ?? "Solid",
             opacity: style.opacity / 100,
-            icon: style.icon,
+            ...iconFor(style.icon, style.color ?? defaults.color, scheme),
         });
     }
     return boxes;
