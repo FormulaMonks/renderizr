@@ -1,7 +1,6 @@
 /**
- * Animation in the model layer (spec 11): which steps a view plays, and the
- * check that a dynamic view's orders are integers (spec 13). The engine works
- * out what each step shows from these; nothing here knows about drawing.
+ * Which steps a view plays (spec 11), and the check that a dynamic view's
+ * orders are integers (spec 13).
  */
 
 import { mermaidEdgeId, mermaidNodeId } from "./mermaid";
@@ -9,37 +8,24 @@ import type { ResolvedView } from "./resolve-view";
 import type { ModelView } from "./types";
 import type { WorkspaceModel } from "./workspace";
 
-/**
- * One step of an animation (spec 11). In a dynamic view, every relationship
- * sharing one order and the elements at their ends; in a static view, one
- * entry of the view's `animations` list, which adds to what earlier steps
- * revealed.
- */
+/** A static view's step adds to what earlier steps revealed (spec 11). */
 export type Step = {
-    /** The order, as an integer: what the steps are sorted by. */
     order: number;
-    /** The elements the step shows, in view order. */
     elements: string[];
-    /** The relationships the step shows, by id, in view order. */
     relationships: string[];
 };
 
 export type ViewAnimation = {
     /** A dynamic view highlights one step; a static view reveals up to it. */
     kind: "dynamic" | "static";
-    /** At least one; sorted by order. */
     steps: Step[];
     /** `structurizr.zoomOnAnimation`: fit each step, and the view on stop. */
     zoom: boolean;
 };
 
 /**
- * The integer a placement's order stands for, or `undefined` when it has no
- * order or one Structurizr would not write: digits only, after trimming
- * (spec 11). Structurizr only generates integers and parallel sequences reuse
- * one; a non-integer explicit DSL order breaks upstream. Read as integers,
- * "1" and "01" are the same step. `validateWorkspace` in `scripts/assets.js`
- * mirrors the test, since the build cannot import TypeScript.
+ * Digits only, as Structurizr writes them (spec 11). `validateWorkspace` in
+ * `scripts/assets.js` mirrors it, since the build cannot import TypeScript.
  */
 export function orderOf(placement: { order?: unknown }): number | undefined {
     const text = String(placement.order ?? "").trim();
@@ -47,10 +33,8 @@ export function orderOf(placement: { order?: unknown }): number | undefined {
 }
 
 /**
- * Why a dynamic view's orders cannot be drawn, or `undefined` when they can:
- * the first relationship whose order isn't an integer. `validateWorkspace` in
- * `scripts/assets.js` says the same, and `test/animation.test.js` holds the
- * two to it (spec 13).
+ * Matches `validateWorkspace` in `scripts/assets.js`; `test/animation.test.js`
+ * holds the two together (spec 13).
  */
 export function findOrderError(
     model: WorkspaceModel,
@@ -73,10 +57,8 @@ export function findOrderError(
 }
 
 /**
- * Whether `structurizr.zoomOnAnimation` is true for a view: its own value,
- * then its base's when it is filtered, then the view set's. The first one
- * set wins, so an explicit false holds against a true further down, as
- * Structurizr's `getViewOrViewSetProperty` reads it.
+ * The first view that sets it wins, then the view set, as Structurizr's
+ * `getViewOrViewSetProperty` reads it.
  */
 function zoomOnAnimation(
     model: WorkspaceModel,
@@ -95,16 +77,8 @@ function zoomOnAnimation(
 }
 
 /**
- * The animation `view` plays, or `undefined` when it plays none (spec 11):
- * every dynamic view with at least one ordered relationship, a Mermaid
- * sequence diagram with at least one message, and a static view with more
- * than one `animations` entry.
- *
- * A dynamic view's steps are its distinct orders sorted as integers; every
- * relationship sharing an order belongs to that step, and a relationship
- * without an order belongs to none. A static view's steps are its entries
- * sorted by order, keeping only what the view draws; an entry without an
- * integer order takes its place in the list (1-based) as its order.
+ * A static view needs two `animations` entries; an entry without an integer
+ * order takes its 1-based place in the list (spec 11).
  */
 export function animationOf(
     model: WorkspaceModel,
@@ -115,8 +89,6 @@ export function animationOf(
         : view.view;
     const zoom = zoomOnAnimation(model, view.view, base);
 
-    // A sequence diagram steps once per message, in source order, showing
-    // the two participants it joins.
     if (view.sequence) {
         const steps = view.sequence.items.flatMap((item) =>
             item.kind === "message"
@@ -181,7 +153,6 @@ export function animationOf(
     return { kind: "static", steps, zoom };
 }
 
-/** Compare element ids by where the view lists them. */
 function byViewOrder(view: ResolvedView) {
     const index = new Map(view.elements.map((e, i) => [e.id, i]));
     return (a: string, b: string) =>

@@ -21,6 +21,8 @@
  * of the workspace it is given.
  */
 
+/** The bracketed metadata line under an element's or relationship's name. */
+
 import type { ModelElement, ModelRelationship } from "./types";
 import type { WorkspaceModel } from "./workspace";
 
@@ -36,11 +38,6 @@ const SYMBOLS: Record<string, [string, string]> = {
 const symbolsFor = (model: WorkspaceModel) =>
     SYMBOLS[model.configuration.metadataSymbols] ?? SYMBOLS.SquareBrackets;
 
-/**
- * The bracketed line under an element's name: its type term (with
- * `terminology` overrides) and, when asked and known, `: technology`. A
- * custom element shows its own `metadata`, or nothing.
- */
 export function getMetadataForElement(
     model: WorkspaceModel,
     element: Partial<ModelElement>,
@@ -56,7 +53,6 @@ export function getMetadataForElement(
         : `${open}${term}${close}`;
 }
 
-/** A relationship's technology in the workspace's metadata symbols, or nothing. */
 export function getMetadataForRelationship(
     model: WorkspaceModel,
     relationship: Partial<ModelRelationship>,

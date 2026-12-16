@@ -1,60 +1,42 @@
 /**
- * Which elements a view draws as boundaries, and how those boundaries nest
- * (spec 8, ADR 9). One rule for every view type: an element is a boundary
- * when the view lists at least one of its children, a group is a boundary
- * while it has a member in the view that the view draws groups for, and the
- * enterprise boundary goes around every Internal element of a landscape or
- * context view when it is switched on. Only the nesting is decided here; the boxes are derived from the
- * children in `src/engine/geometry/boundary.ts`.
+ * Which elements a view draws as boundaries, and how they nest (spec 8, ADR 9).
+ * `src/engine/geometry/boundary.ts` derives the boxes.
  */
 
 import type { ElementType, ModelElement, ModelView, ViewType } from "./types";
 import type { WorkspaceModel } from "./workspace";
 
 export type ResolvedBoundary = {
-    /**
-     * The element's id, `groupBoundaryId(scope, path)` for a group, or
-     * `enterprise`. What `data-boundary-id` carries (spec 15.1).
-     */
+    /** What `data-boundary-id` carries (spec 15.1). */
     id: string;
-    /** The label's name: the element's, a group's last segment, the enterprise's. */
     name: string;
-    /** The boundary drawn directly around this one. */
     parent?: string;
-    /** Ids of the elements and boundaries drawn directly inside it. */
     children: string[];
-    /** 0 for an outermost boundary, one more for each boundary around it. */
+    /** 0 for an outermost boundary. */
     depth: number;
 } & (
     | {
           kind: "Element";
-          /** The element drawn as this boundary, which the view need not list. */
+          /** The view need not list it. */
           element: ModelElement;
       }
     | {
           kind: "Group";
-          /** The group's full path, which its style is looked up by. */
+          /** The full path, which its style is looked up by. */
           group: string;
       }
     | { kind: "Enterprise" }
 );
 
-/** What tells the kinds of boundary apart. */
 export type BoundaryKind = ResolvedBoundary["kind"];
 
-/** The id of the enterprise boundary. */
 export const ENTERPRISE_BOUNDARY_ID = "enterprise";
 
-/** The view types that can draw the enterprise boundary. */
 const ENTERPRISE_VIEWS: ViewType[] = ["SystemLandscape", "SystemContext"];
 
 /**
- * The element types each view type draws groups for, as upstream's
- * `includeGroup` does: a container view groups its containers but not the
- * people and software systems beside them. Big Bank's Containers view drew
- * a "Big Bank plc" group around the Internet Banking System without it,
- * which nested the layout one level deeper than upstream's and stretched
- * every rank (spec 7.1).
+ * As upstream's `includeGroup`: grouping a container view's software systems
+ * nested Big Bank one level deeper and stretched every rank (spec 7.1).
  */
 const GROUPED: Partial<Record<ViewType, ElementType[]>> = {
     SystemLandscape: ["Person", "SoftwareSystem", "Custom"],
@@ -70,10 +52,8 @@ const GROUPED: Partial<Record<ViewType, ElementType[]>> = {
 };
 
 /**
- * The element types `view` draws groups for: none when the view, or the
- * filtered view showing it, sets `structurizr.groups` to `false`. A dynamic
- * view groups what sits one level inside its scope, or what a landscape
- * view groups when it has none.
+ * A dynamic view groups what sits one level inside its scope, or what a
+ * landscape view groups when it has none.
  */
 function groupedTypes(
     model: WorkspaceModel,
@@ -91,21 +71,14 @@ function groupedTypes(
     return [];
 }
 
-/**
- * A group's identity: the scope it was declared in plus its full path, so
- * that two software systems can each have a group of the same name.
- */
+/** Scoped so two software systems can each have a group of the same name. */
 export function groupBoundaryId(scope: string, path: string): string {
     return `group:${scope}:${path}`;
 }
 
 /**
- * Where an element's group was declared: its parent element, the deployment
- * environment for a top-level deployment node, or nothing for a top-level
- * model element. Under the enterprise boundary a top-level element's group
- * is scoped by its location too, as upstream scopes it, so that a group
- * mixing Internal and External members becomes one group inside the
- * enterprise boundary and one outside it.
+ * Under the enterprise boundary, location scopes a top-level group as upstream
+ * does, splitting one that mixes Internal and External members.
  */
 function scopeOf(element: ModelElement, enterprise: boolean): string {
     if (element.parentId !== undefined) return element.parentId;
@@ -118,10 +91,7 @@ function scopeOf(element: ModelElement, enterprise: boolean): string {
     return "";
 }
 
-/**
- * The group paths an element sits in, innermost first: with a separator,
- * `A/B/C` is inside `A/B` inside `A`; without one, the name is one group.
- */
+/** Innermost first: `A/B/C`, `A/B`, `A`. */
 function groupPaths(group: string, separator: string | undefined): string[] {
     if (!separator) return [group];
     const segments = group.split(separator);
@@ -135,11 +105,7 @@ const lastSegment = (path: string, separator: string | undefined) =>
         ? path.slice(path.lastIndexOf(separator) + separator.length)
         : path;
 
-/**
- * Whether the view draws the enterprise boundary, if it has an Internal
- * element: `enterpriseBoundaryVisible` or `structurizr.enterpriseBoundary`
- * (spec 8).
- */
+/** The enterprise boundary still needs an Internal element (spec 8). */
 function enterpriseSwitchedOn(view: ModelView): boolean {
     return (
         ENTERPRISE_VIEWS.includes(view.type) &&
@@ -149,14 +115,8 @@ function enterpriseSwitchedOn(view: ModelView): boolean {
 }
 
 /**
- * The boundaries a view draws around `elements` (the elements it lists, in
- * view order), outer before inner. The parent of a listed element is a
- * boundary whether the view lists it or not: a container view does not list
- * its software system, and a component view does not list its container.
- * Further up, the spec 8 table holds literally: a component view draws the
- * software system around its container only when it lists one of that
- * system's containers. `filter` is the filtered view showing `view`, if
- * any, whose own properties can switch groups off.
+ * Outer before inner. A listed element's parent is a boundary even when the
+ * view does not list it; further up, the spec 8 table holds literally.
  */
 export function resolveBoundaries(
     model: WorkspaceModel,
@@ -171,7 +131,6 @@ export function resolveBoundaries(
     const enterprise = internal.length > 0 && enterpriseSwitchedOn(view);
     const grouped = new Set(groupedTypes(model, view, filter));
 
-    // The parent of a listed element has a child in the view.
     for (const element of elements) {
         const parent = model.findElementById(element.parentId);
         if (parent && !boundaries.has(parent.id)) {
@@ -186,7 +145,6 @@ export function resolveBoundaries(
         }
     }
 
-    /** What every element and boundary is drawn directly inside. */
     const parentOf = new Map<string, string>();
     const place = (id: string, container: string | undefined) => {
         const boundary = boundaries.get(container ?? "");
@@ -195,7 +153,6 @@ export function resolveBoundaries(
         parentOf.set(id, boundary.id);
     };
 
-    /** The group boundary for `paths[at]`, made and placed on first use. */
     const groupBoundary = (
         scope: string,
         paths: string[],
@@ -222,11 +179,7 @@ export function resolveBoundaries(
         return id;
     };
 
-    /**
-     * Put `element` inside the boundary drawn directly around it: its
-     * innermost group the view draws, else its parent. The parent is placed first, so
-     * every boundary lists its children in the order they are reached.
-     */
+    /** Places the parent first, so children keep the order they are reached. */
     const attach = (element: ModelElement) => {
         const parent = boundaries.get(element.parentId ?? "");
         if (parent?.kind === "Element" && !parentOf.has(parent.id)) {
@@ -259,8 +212,8 @@ export function resolveBoundaries(
             children: [],
             depth: 0,
         });
-        // Around the outermost boundary of each Internal element, which
-        // holds only Internal elements: top-level groups split by location.
+        // Top-level groups split by location, so each outermost boundary
+        // holds only Internal elements.
         for (const element of internal) {
             let outermost = element.id;
             while (parentOf.has(outermost)) {
@@ -278,6 +231,5 @@ export function resolveBoundaries(
         boundary.parent = parentOf.get(boundary.id);
         boundary.depth = depth(boundary.id);
     }
-    // Outer before inner, so they can be drawn back to front in this order.
     return [...boundaries.values()].sort((a, b) => a.depth - b.depth);
 }

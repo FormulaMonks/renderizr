@@ -22,6 +22,8 @@
  * ordering, terminology and view titles the model layer needs.
  */
 
+/** A read-only, typed wrapper around a Structurizr workspace's JSON. */
+
 import {
     type DocumentationScope,
     type DocumentedWorkspace,
@@ -48,7 +50,6 @@ type Json = Record<string, any>;
 
 export const DEFAULT_DEPLOYMENT_ENVIRONMENT_NAME = "Default";
 
-/** Styles sorted with unscoped first, then by color scheme and tag. */
 export function sortStyles(a: StyleDefinition, b: StyleDefinition): number {
     if (a.colorScheme === undefined && b.colorScheme === undefined) {
         return a.tag.localeCompare(b.tag);
@@ -87,33 +88,17 @@ const TERMS: Partial<Record<string, [string, string]>> = {
 const splitTags = (tags: string) =>
     tags.split(",").filter((tag) => tag !== undefined && tag.length > 0);
 
-/**
- * A read-only, typed wrapper around a Structurizr workspace: elements and
- * relationships by id, views by key and in drawer order, tags and titles.
- */
 export class WorkspaceModel {
     readonly name: string;
     readonly description: string;
     readonly model: Json;
     readonly views: Json;
     readonly configuration: Json;
-    /**
-     * The ids the documentation and decisions pages address, empty where the
-     * workspace has none: what an element link may lead to (spec 6.1).
-     */
+    /** What an element link may lead to (spec 6.1). */
     readonly documentation: { sections: string[]; decisions: string[] };
-    /**
-     * The workspace's documentation scopes in model order: the workspace and
-     * every software system, container and component that carries sections
-     * or decisions. What an element link that names an element's documents
-     * may lead to.
-     */
+    /** In model order: what a link to an element's documents may lead to. */
     readonly scopes: readonly DocumentationScope[];
-    /**
-     * What the workspace knows of the set it belongs to (ADR 26): the other
-     * workspaces and its crossings into them, which its element links and
-     * software systems lead to. A lone workspace knows none.
-     */
+    /** Empty for a lone workspace (ADR 26). */
     readonly set: SetLinks;
 
     #elementsById = new Map<string, ModelElement>();
@@ -263,8 +248,8 @@ export class WorkspaceModel {
                 if (type === "Deployment" && !view.environment?.trim()) {
                     view.environment = DEFAULT_DEPLOYMENT_ENVIRONMENT_NAME;
                 }
-                // An image view the build read Mermaid source from draws as
-                // a Mermaid diagram, and stays where it is (ADR 24).
+                // An image view with Mermaid source draws as a Mermaid
+                // diagram (ADR 24).
                 view.type = type === "Image" && view.mermaid ? "Mermaid" : type;
                 view.description ??= "";
                 if (type !== "Image") {
@@ -361,8 +346,6 @@ export class WorkspaceModel {
             const entry: Entry = {
                 view,
                 key: view.key,
-                // A Mermaid diagram is an image view to Structurizr, and
-                // sorts with them.
                 viewTypeOrder: viewTypeOrders.indexOf(
                     base.type === "Mermaid" ? "Image" : base.type,
                 ),
@@ -443,7 +426,6 @@ export class WorkspaceModel {
         return id === undefined ? undefined : this.#relationshipsById.get(id);
     }
 
-    /** Every tag on an element or relationship, trimmed, sorted, once each. */
     getTags(): string[] {
         const tags = new Set<string>();
         for (const item of [
@@ -458,7 +440,6 @@ export class WorkspaceModel {
         return [...tags].sort();
     }
 
-    /** An element's tags, instances prefixed with those of what they instantiate. */
     getAllTagsForElement(element: Partial<ModelElement>): string[] {
         let tags = element.tags ?? "";
         const base =
@@ -471,7 +452,6 @@ export class WorkspaceModel {
         return splitTags(tags);
     }
 
-    /** A relationship's tags, prefixed with those of the relationships it links to. */
     getAllTagsForRelationship(
         relationship: Partial<ModelRelationship>,
     ): string[] {
@@ -485,7 +465,6 @@ export class WorkspaceModel {
         return splitTags(tags);
     }
 
-    /** Every view except filtered views' bases, in drawer order. */
     getViews(): ModelView[] {
         return this.#views;
     }
@@ -540,7 +519,6 @@ export class WorkspaceModel {
         );
     }
 
-    /** The type term for an element or relationship, `terminology` applied. */
     getTerminologyFor(item: {
         type?: string;
         sourceId?: string;
@@ -557,20 +535,12 @@ export class WorkspaceModel {
         return Object.hasOwn(terminology, key) ? terminology[key] : fallback;
     }
 
-    /**
-     * A view's own title, else a Mermaid diagram's frontmatter title, else
-     * its name, else one made from its type (`view-titles.js`, which the
-     * build's diagram cards share).
-     */
+    /** Shares its fallbacks with the build's diagram cards. */
     getTitleForView(view: ModelView): string {
         return viewTitle(view, this.#titleLookups);
     }
 
-    /**
-     * A view's name as the view drawer lists it: its title without the
-     * bracketed kind a title may start with when the view has no title of
-     * its own, since the drawer's icon already says which kind it is.
-     */
+    /** Drops a leading bracketed kind: the drawer's icon already says it. */
     getDrawerNameForView(view: ModelView): string {
         const title = this.getTitleForView(view);
         return (
@@ -583,7 +553,6 @@ export class WorkspaceModel {
         return defaultViewName(given, this.#titleLookups);
     }
 
-    /** What `view-titles.js` looks elements and views up with. */
     get #titleLookups(): TitleLookups {
         return {
             element: (id) => this.findElementById(id),

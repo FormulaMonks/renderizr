@@ -1,12 +1,6 @@
 /**
- * What a view is called, Structurizr's way: its own title, else a name made
- * from its type and its subject ("Container View: Internet Banking"). Plain
- * JavaScript, so the page's `WorkspaceModel` and the build's diagram cards
- * (`scripts/documentation/embeds.js`) run this one copy; `view-titles.d.ts`
- * types it for the page.
- *
- * Each caller looks elements and views up its own way, so both rules take
- * the lookups beside the view.
+ * What a view is called, Structurizr's way. Plain JavaScript, so the page and
+ * the build's diagram cards share one copy; each caller passes its lookups.
  */
 
 /**
@@ -29,9 +23,6 @@
  */
 
 /**
- * A view's own title, else a Mermaid diagram's frontmatter title, else its
- * name, else one made from its type.
- *
  * @param {TitledView} view
  * @param {TitleLookups} lookups
  * @returns {string}
@@ -50,8 +41,6 @@ export function viewTitle(view, lookups) {
 }
 
 /**
- * The name Structurizr makes for a view from its type and its subject.
- *
  * @param {TitledView} given
  * @param {TitleLookups} lookups
  * @returns {string}

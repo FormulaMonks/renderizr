@@ -1,3 +1,5 @@
+/** The model layer's public surface. */
+
 export * from "./animation";
 export * from "./boundaries";
 export * from "./canvas";
