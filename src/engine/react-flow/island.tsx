@@ -452,6 +452,7 @@ type ElementLabelProps = Pick<
     | "metadata"
     | "description"
     | "icon"
+    | "iconTile"
     | "iconPosition"
     | "fontSize"
     | "fontFamily"
@@ -520,6 +521,17 @@ const heightsOf = (
 });
 
 /**
+ * The light tile an icon whose colors are all dark sits on,
+ * on the dark canvas (`scheme-icon.ts`). The icon keeps its own colors.
+ */
+const ICON_TILE = {
+    background: "#E6E6E6",
+    borderRadius: 6,
+    padding: 4,
+    boxSizing: "border-box",
+} as const;
+
+/**
  * The label template (spec 9.2): icon, name, metadata and description in a
  * vertically centered column, or a row beside a Left icon, laid over the
  * content area. Content never resizes the element (spec 9.1): the fixed
@@ -539,6 +551,7 @@ function ElementLabel({
     metadata,
     description,
     icon,
+    iconTile,
     iconPosition,
     fontSize,
     fontFamily,
@@ -620,9 +633,11 @@ function ElementLabel({
             alt=""
             style={{
                 flexShrink: 0,
-                width: beside ? ICON_SIZE : "100%",
+                // A tile is as wide as the icon.
+                width: beside || iconTile ? ICON_SIZE : "100%",
                 height: ICON_SIZE,
                 objectFit: "contain",
+                ...(iconTile && ICON_TILE),
                 marginTop: layout.margin.top,
                 marginBottom: layout.margin.bottom,
                 marginRight: layout.margin.right,
@@ -1084,6 +1099,7 @@ function BoundaryElement({ data }: NodeProps<BoundaryNode>) {
                             width: data.iconBox.width,
                             height: data.iconBox.height,
                             objectFit: "contain",
+                            ...(data.iconTile && ICON_TILE),
                         }}
                     />
                 )}
