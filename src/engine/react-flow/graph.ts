@@ -134,6 +134,8 @@ import {
     type SequenceDrawing,
     type SequenceShape,
 } from "./sequence-graph";
+import { fallbackIconNotice } from "./fallback-icons";
+import { iconRect, leafOf, leafSize } from "./leaf";
 import {
     centersName,
     PROVIDER_BOUNDARY_PADDING,
@@ -214,6 +216,11 @@ export type ElementBox = {
     iconTile?: true;
     iconPosition: IconPosition;
     /**
+     * Drawn icon-only in a provider style (ADR 34): the box fitted to the
+     * icon and name, and edges ending on the icon (`leaf.ts`, `iconRect`).
+     */
+    iconOnly?: true;
+    /**
      * The rect inside the box the label template fills, relative to the
      * box's top-left: the shape's content area (spec 9.4).
      */
@@ -255,6 +262,31 @@ export type BoundaryBox = DerivedBoundary & {
     /** Draw the icon on a light tile (`scheme-icon.ts`). */
     iconTile?: true;
 };
+
+/**
+ * What the router ends `box`'s edges on: its outline, or, for an icon-only
+ * element, its icon (ADR 34).
+ */
+function routingElement(
+    box: ElementBox,
+    geometry: ShapeGeometry,
+    measure: MeasureText,
+): RoutingElement {
+    if (!box.iconOnly || !box.icon)
+        return { id: box.id, x: box.x, y: box.y, geometry };
+    const icon = iconRect(box, measure);
+    return {
+        id: box.id,
+        x: box.x + icon.x,
+        y: box.y + icon.y,
+        geometry: shapeGeometry(
+            "Box",
+            icon.width,
+            icon.height,
+            box.strokeWidth,
+        ),
+    };
+}
 
 /** An icon that reads in `scheme` beside text in `color`, and whether it needs a tile. */
 function iconFor(
@@ -907,6 +939,8 @@ function drawView(
     const entitySize = mermaid && collapsedEntitySize(model, view, measure);
 
     const elements: ElementBox[] = [];
+    /** The names of the elements that draw a fallback icon. */
+    const fallbacks: string[] = [];
     /** Each element by id, with the geometry its edge ends touch. */
     const drawn = new Map<
         string,
@@ -920,7 +954,7 @@ function drawView(
         const targets = node
             ? mermaidNodeTargets(model, node.link, key).map(indicatorOf)
             : kindsFor(placed.element);
-        const style: MermaidNodeStyle =
+        const found: MermaidNodeStyle =
             mermaid && node
                 ? mermaidNodeStyle(model, mermaid, node, colorScheme)
                 : findElementStyle(
@@ -930,6 +964,12 @@ function drawView(
                       [],
                       perspective,
                   );
+        // A provider style draws every element icon-only (ADR 34).
+        const leaf =
+            provider &&
+            leafOf(model, placed.element, found, colorScheme, provider);
+        const style: MermaidNodeStyle = leaf ? leaf.style : found;
+        if (leaf?.fallback) fallbacks.push(placed.element.name);
         // An unknown shape draws as a Box, at the style's size.
         const shape = style.shape ?? "Box";
         const entity = mermaid?.entities.get(placed.id);
@@ -969,7 +1009,17 @@ function drawView(
                         family: style.fontFamily,
                     },
                 )
-              : shapeSize(shape, style.width, style.height);
+              : leaf
+                ? leafSize(
+                      {
+                          name: placed.element.name,
+                          metadata: leaf.metadata,
+                          icon: Boolean(style.icon),
+                          indicators: targets.length > 0,
+                      },
+                      measure,
+                  )
+                : shapeSize(shape, style.width, style.height);
         const strokeWidth = style.strokeWidth ?? defaults.strokeWidth;
         const geometry = shapeGeometry(shape, width, height, strokeWidth);
         const count = formatInstanceCount(placed.element.instances);
@@ -992,10 +1042,11 @@ function drawView(
             parts: geometry.parts,
             name: placed.element.name,
             // The technologies toggle hides the whole line, the type with it.
-            metadata:
-                style.metadata && labels.technologies
-                    ? getMetadataForElement(model, placed.element, true)
-                    : "",
+            metadata: leaf
+                ? leaf.metadata
+                : style.metadata && labels.technologies
+                  ? getMetadataForElement(model, placed.element, true)
+                  : "",
             description:
                 labels.descriptions && style.description
                     ? (placed.element.description ?? "")
@@ -1012,6 +1063,7 @@ function drawView(
             ...faded(placed.element),
             ...iconFor(style.icon, style.color ?? defaults.color, colorScheme),
             iconPosition: iconPositionOf(style.iconPosition),
+            ...(leaf && { iconOnly: true as const }),
             content: geometry.content,
             labelHeight: instances
                 ? labelHeightClearOf(geometry.content, instances)
@@ -1071,7 +1123,9 @@ function drawView(
     );
     const keys = edgeKeys(view.relationships, drawn);
     const edges: EdgeDraft[] = [];
-    const warnings: string[] = [];
+    // The elements that draw a fallback icon, named once per view.
+    const fallbackNotice = fallbackIconNotice(key, fallbacks);
+    const warnings: string[] = fallbackNotice ? [fallbackNotice] : [];
     const dynamic = view.type === "Dynamic";
     for (const [index, placed] of view.relationships.entries()) {
         const { relationship } = placed;
@@ -1242,13 +1296,8 @@ function drawView(
 
     // Each edge already carries every field a `RoutingEdge` names.
     const routes = routeView(
-        [...drawn.values()].map(
-            ({ box, geometry }): RoutingElement => ({
-                id: box.id,
-                x: box.x,
-                y: box.y,
-                geometry,
-            }),
+        [...drawn.values()].map(({ box, geometry }) =>
+            routingElement(box, geometry, measure),
         ),
         edges,
     );

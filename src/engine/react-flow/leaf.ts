@@ -1,0 +1,225 @@
+/**
+ * Icon-only elements (ADR 34): in a deployment view with a provider style,
+ * an element draws its box at zero opacity, its icon on top and its name
+ * below in the provider style's foreground, with no description. Its box is
+ * fitted to what it draws, so layout, the router and edit mode's selection
+ * see the icon and its name, not a box nobody sees. An element with no icon
+ * draws a fallback icon by its type (`fallback-icons.ts`).
+ */
+import type {
+    ColorScheme,
+    ElementStyle,
+    ModelElement,
+    WorkspaceModel,
+} from "../../model/index";
+import { ownElementStyle } from "../../model/index";
+import type { MeasureText } from "../geometry/boundary";
+import {
+    breakLines,
+    ICON_SIZE,
+    ICON_TOP_GAP,
+    INDICATOR_ROW_HEIGHT,
+    LINE_HEIGHT,
+    METADATA_SCALE,
+    NAME_GAP,
+    NAME_SCALE,
+    SIDE_PADDING,
+    textSize,
+} from "../geometry/label";
+import { fallbackIcon } from "./fallback-icons";
+import type { ProviderStyle } from "./provider-style";
+
+/**
+ * The width an icon-only element's text wraps in, padding included: 240,
+ * so a bold name in Inter keeps a word like "Application" on one line in
+ * the 180-wide column left inside `SIDE_PADDING`.
+ */
+export const LEAF_WIDTH = 240;
+
+/** The font size an icon-only element's name and metadata scale from. */
+const LEAF_FONT_SIZE = 18;
+
+/**
+ * Room left around an icon-only element's icon and text, past the text
+ * column's padding: a browser's text runs slightly wider than an estimate.
+ */
+const LEAF_SLACK = 6;
+
+/**
+ * Where a browser may break `word` after a hyphen: after a `-` that follows
+ * a character of the word and comes before one that is neither a digit nor
+ * another hyphen (Unicode line breaking keeps `db-0` and `-x` whole).
+ */
+const HYPHEN_BREAK = /(?<=[^-]-)(?=[^\d-])/;
+
+/**
+ * `text` broken into lines no wider than `width`, the way a browser breaks
+ * an icon-only element's name or metadata: at every newline (real or the
+ * literal `\n`), between words, and after a hyphen inside a word, so
+ * `orders-api-gateway` wraps where a split at spaces sees one word. A piece
+ * wider than `width` gets a line of its own.
+ */
+export function wrapLeafLines(
+    text: string,
+    width: number,
+    fontSize: number,
+    bold: boolean,
+    measure: MeasureText,
+): string[] {
+    const lines: string[] = [];
+    for (const paragraph of breakLines(text).split("\n")) {
+        let line = "";
+        for (const word of paragraph.split(" ").filter(Boolean)) {
+            word.split(HYPHEN_BREAK).forEach((piece, index) => {
+                const joint = line && index === 0 ? " " : "";
+                const longer = `${line}${joint}${piece}`;
+                if (line && measure(longer, fontSize, bold) > width) {
+                    lines.push(line);
+                    line = piece;
+                } else {
+                    line = longer;
+                }
+            });
+        }
+        lines.push(line);
+    }
+    return lines;
+}
+
+/** An icon-only element's text column, and the height of its lines. */
+function leafText(
+    text: { name: string; metadata: string },
+    width: number,
+    fontSize: number,
+    measure: MeasureText,
+) {
+    const nameSize = textSize(fontSize * NAME_SCALE);
+    const metadataSize = textSize(fontSize * METADATA_SCALE);
+    const name = wrapLeafLines(text.name, width, nameSize, true, measure);
+    const metadata = text.metadata
+        ? wrapLeafLines(text.metadata, width, metadataSize, false, measure)
+        : [];
+    const height =
+        name.length * nameSize * LINE_HEIGHT +
+        (metadata.length
+            ? NAME_GAP + metadata.length * metadataSize * LINE_HEIGHT
+            : 0);
+    const widest = Math.max(
+        ...name.map((line) => measure(line, nameSize, true)),
+        ...metadata.map((line) => measure(line, metadataSize, false)),
+    );
+    return { height, widest };
+}
+
+/**
+ * An icon-only element's box, fitted to what it draws: as wide as its icon
+ * or its widest line in a 180-wide column, and as tall as its icon, name,
+ * metadata and indicator row.
+ */
+export function leafSize(
+    leaf: {
+        name: string;
+        metadata: string;
+        icon: boolean;
+        /** Whether it draws an indicator row below its label. */
+        indicators?: boolean;
+    },
+    measure: MeasureText,
+): { width: number; height: number } {
+    const column = LEAF_WIDTH - 2 * SIDE_PADDING;
+    const text = leafText(leaf, column, LEAF_FONT_SIZE, measure);
+    const widest = Math.max(leaf.icon ? ICON_SIZE : 0, text.widest);
+    const block =
+        (leaf.icon ? ICON_SIZE + ICON_TOP_GAP : 0) +
+        text.height +
+        (leaf.indicators ? INDICATOR_ROW_HEIGHT : 0);
+    return {
+        width: Math.ceil(
+            Math.min(widest, column) + 2 * SIDE_PADDING + LEAF_SLACK,
+        ),
+        height: Math.ceil(block + 2 * LEAF_SLACK),
+    };
+}
+
+/** An element drawn icon-only: its style, metadata line and fallback. */
+export type Leaf = {
+    style: ElementStyle;
+    /** The line under its name: empty unless one is set for it. */
+    metadata: string;
+    /** Whether it draws a fallback icon, having none of its own. */
+    fallback: boolean;
+};
+
+/**
+ * `element` drawn icon-only under `provider`, from `style`, its theme and
+ * workspace styles resolved (and its icon chosen): the box at zero
+ * opacity in any shape as a `Box`, the icon on top, its own or a fallback,
+ * the name in the first listed provider style's foreground unless the
+ * workspace's own styles color it, no description, and `metadata` as its
+ * metadata line.
+ */
+export function leafOf(
+    model: WorkspaceModel,
+    element: ModelElement,
+    style: ElementStyle,
+    scheme: ColorScheme,
+    provider: ProviderStyle,
+    metadata = "",
+): Leaf {
+    const [first] = provider.catalogs;
+    const own = ownElementStyle(
+        model,
+        model.getAllTagsForElement(element),
+        scheme,
+    );
+    const icon = style.icon || fallbackIcon(element.type);
+    return {
+        style: {
+            ...style,
+            width: LEAF_WIDTH,
+            fontSize: LEAF_FONT_SIZE,
+            ...(icon && { icon }),
+            shape: "Box",
+            iconPosition: "Top",
+            opacity: 0,
+            color: own.color ?? first.foreground[scheme],
+            metadata: Boolean(metadata),
+            description: false,
+        },
+        metadata,
+        fallback: !style.icon && Boolean(icon),
+    };
+}
+
+/**
+ * Where an icon-only element's icon sits, relative to its box: the label
+ * block (icon, gap, name, metadata) centered in the content area above its
+ * indicator row, with the text wrapped the way `measure` estimates. Edges
+ * end on this rect, so they touch the icon and not the box nobody sees.
+ */
+export function iconRect(
+    box: {
+        content: { x: number; y: number; width: number; height: number };
+        name: string;
+        metadata: string;
+        fontSize: number;
+        targets?: readonly unknown[];
+    },
+    measure: MeasureText,
+): { x: number; y: number; width: number; height: number } {
+    const text = leafText(
+        box,
+        box.content.width - 2 * SIDE_PADDING,
+        box.fontSize,
+        measure,
+    );
+    const room =
+        box.content.height - (box.targets?.length ? INDICATOR_ROW_HEIGHT : 0);
+    const block = ICON_SIZE + ICON_TOP_GAP + text.height;
+    return {
+        x: box.content.x + (box.content.width - ICON_SIZE) / 2,
+        y: box.content.y + (room - block) / 2,
+        width: ICON_SIZE,
+        height: ICON_SIZE,
+    };
+}
