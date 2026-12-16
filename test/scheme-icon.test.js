@@ -36,6 +36,22 @@ test("a currentColor icon replaces the color its root already sets", () => {
     assert.doesNotMatch(svg, /color="#000000"/);
 });
 
+test("a currentColor icon replaces a color set after its other attributes", () => {
+    const icon = uri(
+        TABLER.replace('fill="none"', 'fill="none" color="#000000" data-x="1"'),
+    );
+    const svg = svgOf(schemeIcon(icon, "#FFFFFF", "light").src);
+    const root = svg.slice(0, svg.indexOf(">") + 1);
+    assert.equal(
+        root.match(/\scolor=/g)?.length,
+        1,
+        `expected one color attribute on the root, got ${root}`,
+    );
+    assert.match(root, /color="#FFFFFF"/, "the root takes the text color");
+    for (const kept of ['viewBox="0 0 24 24"', 'fill="none"', 'data-x="1"'])
+        assert.ok(root.includes(kept), `the root keeps ${kept}: ${root}`);
+});
+
 test("a currentColor icon in base64 is recolored too", () => {
     const base64 = `data:image/svg+xml;base64,${Buffer.from(TABLER).toString("base64")}`;
     const { src } = schemeIcon(base64, "#FFFFFF", "dark");

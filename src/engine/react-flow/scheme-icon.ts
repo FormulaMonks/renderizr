@@ -80,10 +80,12 @@ export function schemeIcon(
     const svg = svgOf(icon);
     if (!svg) return { src: icon };
     if (/currentColor/i.test(svg)) {
+        // Drop every `color` the root already sets, wherever it sits, so the
+        // root never carries the attribute twice.
         const colored = svg.replace(
-            /<svg\b([^>]*?)(\s+color\s*=\s*["'][^"']*["'])?([^>]*)>/i,
-            (_, before, _old, after) =>
-                `<svg${before} color="${color}"${after}>`,
+            /<svg\b([^>]*)>/i,
+            (_, attributes: string) =>
+                `<svg${attributes.replace(/\s+color\s*=\s*(?:"[^"]*"|'[^']*')/gi, "")} color="${color}">`,
         );
         return { src: uriOf(colored) };
     }
