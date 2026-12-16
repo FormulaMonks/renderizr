@@ -22,6 +22,7 @@ import type { Point } from "../geometry/shapes/types";
 import { storedRoutes } from "./commands";
 import { type DragPositions, dropChange } from "./drag";
 import type { Graph } from "./graph";
+import { middleOf } from "./leaf";
 
 /** An arranging command and what it takes. */
 export type Arrangement =
@@ -46,17 +47,19 @@ export function arrangeChange(
     );
     const boxes = selection.flatMap((id) => {
         const element = drawn.get(id);
-        return element
-            ? [
-                  {
-                      id,
-                      x: element.x,
-                      y: element.y,
-                      width: element.width,
-                      height: element.height,
-                  },
-              ]
-            : [];
+        if (!element) return [];
+        // An icon-only element's middle line is its icon's center (ADR 34).
+        const middle = middleOf(element);
+        return [
+            {
+                id,
+                x: element.x,
+                y: element.y,
+                width: element.width,
+                height: element.height,
+                ...(middle !== undefined && { middle }),
+            },
+        ];
     });
     const positions =
         "align" in arrangement

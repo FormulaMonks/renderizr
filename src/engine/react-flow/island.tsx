@@ -88,7 +88,12 @@ import {
 } from "../geometry/routing/path";
 import { resizedCanvas } from "../geometry/canvas";
 import type { Point } from "../geometry/shapes/types";
-import { type Guide, guideReach, snapBox } from "../geometry/snapping";
+import {
+    type Guide,
+    guideReach,
+    type SnapBounds,
+    snapBox,
+} from "../geometry/snapping";
 import { bringBackChange, calculatedChange, canvasChange } from "./commands";
 import { type Arrangement, arrangeChange, moveChange } from "./arrange";
 import { dragLayout } from "./drag";
@@ -168,6 +173,7 @@ import {
     zoomLimits,
 } from "./graph";
 import styles from "./island.module.css";
+import { fittedBox, middleOf } from "./leaf";
 import { type SequenceShape, sequenceGroups } from "./sequence-graph";
 
 export type IslandState = {
@@ -1942,6 +1948,46 @@ function toSequenceNodes(graph: Graph): SequenceNode[] {
     }));
 }
 
+/**
+ * `element` as snapping sees it: its box, with its icon's center as its
+ * middle line when it draws icon-only (ADR 34).
+ */
+const snapBounds = (element: ElementBox): SnapBounds => {
+    const { x, y, width, height } = element;
+    const middle = middleOf(element);
+    return { x, y, width, height, ...(middle !== undefined && { middle }) };
+};
+
+/**
+ * The box a drag snaps by: the one around the moving `elements`, its middle
+ * line theirs when they all share one, as a row of icons lined up does.
+ */
+function movingBox(elements: readonly ElementBox[]): SnapBounds | undefined {
+    const box = boundsOf(elements);
+    if (!box) return undefined;
+    const middles = new Set(
+        elements.map((e) => {
+            const { y, middle = e.height / 2 } = snapBounds(e);
+            return y + middle;
+        }),
+    );
+    return middles.size === 1
+        ? { ...box, middle: [...middles][0] - box.y }
+        : box;
+}
+
+/**
+ * Where a selected icon-only element draws its frame, as the custom
+ * properties `island.module.css` reads, relative to its box.
+ */
+const fittedFrame = (fitted: Bounds): CSSProperties =>
+    ({
+        "--fitted-x": `${fitted.x}px`,
+        "--fitted-y": `${fitted.y}px`,
+        "--fitted-width": `${fitted.width}px`,
+        "--fitted-height": `${fitted.height}px`,
+    }) as CSSProperties;
+
 function toElementNodes(graph: Graph): BoxNode[] {
     return graph.elements.map((element) => ({
         id: element.id,
@@ -2220,9 +2266,12 @@ function useEditSelection(
             };
             // A step's hidden elements aren't drawn, so a marquee can't
             // take them.
-            const boxes = drawn.elements.filter(
-                (element) => stepState?.elements[element.id] !== "hidden",
-            );
+            // An icon-only element is inside when its fitted box is.
+            const boxes = drawn.elements
+                .filter(
+                    (element) => stepState?.elements[element.id] !== "hidden",
+                )
+                .map((element) => ({ ...fittedBox(element), id: element.id }));
             return marqueeSelection(kept.current, boxes, rect, {
                 x: marked.startX,
                 y: marked.startY,
@@ -2431,10 +2480,19 @@ function Canvas({
                       ...node,
                       draggable: true,
                       selected: chosen.has(node.id),
+                      // An icon-only element's selection frames its fitted
+                      // box, the icon and name it draws (ADR 34).
+                      ...(node.data.fitted && {
+                          style: {
+                              ...node.style,
+                              ...fittedFrame(node.data.fitted),
+                          },
+                      }),
                       domAttributes: {
                           ...node.domAttributes,
                           "data-reference":
                               node.id === reference ? "" : undefined,
+                          "data-fitted": node.data.fitted ? "" : undefined,
                       },
                   }
                 : node.type === "boundary"
@@ -2611,7 +2669,7 @@ function Canvas({
         if (!moving) return;
         // A drag never refits the canvas (spec 10.1).
         moved.current = true;
-        const box = boundsOf(
+        const box = movingBox(
             drawn.elements.flatMap((element) => {
                 const at = raw.get(element.id);
                 return at ? [{ ...element, ...at }] : [];
@@ -2620,7 +2678,9 @@ function Canvas({
         if (!box) return;
         const { offset, guides } = snapBox(
             box,
-            drawn.elements.filter((element) => !raw.has(element.id)),
+            drawn.elements
+                .filter((element) => !raw.has(element.id))
+                .map(snapBounds),
             guideReach(flow.getZoom()),
         );
         const positions = new Map(
