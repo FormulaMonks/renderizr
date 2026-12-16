@@ -48,6 +48,19 @@ test("a box snaps top, middle or bottom on the y axis and draws a horizontal gui
     ]);
 });
 
+test("in a provider view the middle line is the icon's center", () => {
+    // Icon centers 40 below the moving box's top and 140 below the other's.
+    const moving = { ...box(0, 205, 240, 150), middle: 40 };
+    const other = { ...box(500, 100, 240, 300), middle: 140 };
+    const { offset, guides } = snapBox(moving, [other], 8);
+    // Its icon center (245) is 5 past the other's (240); their boxes'
+    // middles (280 and 250) are out of reach.
+    assert.deepEqual(offset, { x: 0, y: -5 });
+    assert.deepEqual(guides, [
+        { from: { x: 0, y: 240 }, to: { x: 740, y: 240 } },
+    ]);
+});
+
 test("out of reach a box snaps to the 5-unit grid and draws no guide", () => {
     const { offset, guides } = snapBox(box(212, 318), [box(0, 0)], 8);
     assert.deepEqual(offset, { x: -2, y: 2 });

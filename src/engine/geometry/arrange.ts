@@ -8,8 +8,12 @@
 import type { Bounds } from "./bounds";
 import type { Point } from "./shapes/types";
 
-/** An element's box in model units, with its id. */
-export type ArrangedBox = Bounds & { id: string };
+/**
+ * An element's box in model units, with its id, and how far below its top
+ * its middle line sits: its icon's center in a provider view (ADR 34),
+ * half its height when left out.
+ */
+export type ArrangedBox = Bounds & { id: string; middle?: number };
 
 /** Where align lines the selection up (spec 13.1). */
 export type AlignEdge =
@@ -44,6 +48,14 @@ const EDGES: Record<AlignEdge, ["x" | "y", number]> = {
 
 const size = (axis: "x" | "y") => (axis === "x" ? "width" : "height");
 
+/** How far along `axis` from `box`'s start `edge`'s line sits. */
+const offsetOf = (box: ArrangedBox, edge: AlignEdge) => {
+    const [axis, along] = EDGES[edge];
+    return edge === "middle" && box.middle !== undefined
+        ? box.middle
+        : box[size(axis)] * along;
+};
+
 /** `positions` with `box` moved to `at` on `axis`, when that moves it. */
 function place(
     positions: Positions,
@@ -59,7 +71,8 @@ function place(
  * Align `boxes` on `edge` (spec 13.1). Left, right, top and bottom line the
  * selection up with its outermost element on that side, whichever it is;
  * the horizontal and vertical centers line it up with the first, the
- * reference element. Nothing moves below `ALIGN_MINIMUM`.
+ * reference element. The vertical center is each box's middle line, so a
+ * provider view lines up icon centers. Nothing moves below `ALIGN_MINIMUM`.
  */
 export function align(
     boxes: readonly ArrangedBox[],
@@ -68,7 +81,7 @@ export function align(
     const positions: Positions = new Map();
     if (boxes.length < ALIGN_MINIMUM) return positions;
     const [axis, along] = EDGES[edge];
-    const at = (box: ArrangedBox) => box[axis] + box[size(axis)] * along;
+    const at = (box: ArrangedBox) => box[axis] + offsetOf(box, edge);
     const sides = boxes.map(at);
     const line =
         along === 0
@@ -77,7 +90,7 @@ export function align(
               ? Math.max(...sides)
               : sides[0];
     for (const box of boxes)
-        place(positions, box, axis, line - box[size(axis)] * along);
+        place(positions, box, axis, line - offsetOf(box, edge));
     return positions;
 }
 
@@ -85,7 +98,9 @@ export function align(
  * Distribute `boxes` along `axis` (spec 13.2): the outermost two by
  * position stay, and the others move so the gaps between neighbors are
  * equal, edge to edge. Neighbors go by position, a tie by selection order,
- * and the selection order itself is left alone. Nothing moves below
+ * and the selection order itself is left alone. In a provider view, where
+ * the boxes carry their middle lines, vertical distribute spaces those
+ * (their icon centers) evenly instead. Nothing moves below
  * `DISTRIBUTE_MINIMUM`.
  */
 export function distribute(
@@ -94,6 +109,8 @@ export function distribute(
 ): Positions {
     const positions: Positions = new Map();
     if (boxes.length < DISTRIBUTE_MINIMUM) return positions;
+    if (axis === "vertical" && boxes.some((box) => box.middle !== undefined))
+        return distributeMiddles(boxes);
     const on = axis === "horizontal" ? "x" : "y";
     const length = size(on);
     // `sort` is stable, so a tie keeps the selection order.
@@ -108,6 +125,25 @@ export function distribute(
         place(positions, box, on, at);
         at += box[length] + gap;
     }
+    return positions;
+}
+
+/**
+ * `boxes` moved so their middle lines are evenly spaced, the outermost two
+ * staying, neighbors by middle line and a tie by selection order.
+ */
+function distributeMiddles(boxes: readonly ArrangedBox[]): Positions {
+    const positions: Positions = new Map();
+    const middle = (box: ArrangedBox) => box.y + offsetOf(box, "middle");
+    // `sort` is stable, so a tie keeps the selection order.
+    const sorted = [...boxes].sort((a, b) => middle(a) - middle(b));
+    const first = middle(sorted[0]);
+    const step =
+        (middle(sorted[sorted.length - 1]) - first) / (sorted.length - 1);
+    sorted.slice(1, -1).forEach((box, index) => {
+        const at = first + step * (index + 1);
+        place(positions, box, "y", at - offsetOf(box, "middle"));
+    });
     return positions;
 }
 
