@@ -1,3 +1,4 @@
+/* The decision log: the index, the menu with its decision graph, a decision. */
 .adrs {
     display: flex;
     flex-direction: column;
@@ -15,15 +16,13 @@
         margin-bottom: 0.35rem;
     }
 
-    /* The body's first heading is `:first-child`, so it carries no top margin
-    of its own and would otherwise sit right under the status pill. */
+    /* The body's first heading drops its top margin as `:first-child` and
+    would otherwise touch the status pill. */
     & > div + div {
         margin-top: 1.75rem;
     }
 }
 
-/* A decision's four-digit number, muted and monospaced as in the menu, so the
-title reads first and numbers line up down the index. */
 .number {
     font-family: var(--font-mono);
     font-size: 0.85em;
@@ -50,8 +49,6 @@ title reads first and numbers line up down the index. */
     padding: 0.2rem 0.65rem;
 }
 
-/* Accepted stands, amended mostly stands, draft is not yet in force, and
-superseded no longer is. */
 .status.accepted {
     color: var(--color-accepted);
 }
@@ -70,8 +67,6 @@ superseded no longer is. */
 
 /* ---- documentation scopes ---- */
 
-/* The filter above the index and above the menu, in the narrow menu's
-drop-down styling at every width. */
 .filter {
     margin-bottom: 0.75rem;
 
@@ -93,9 +88,7 @@ drop-down styling at every width. */
     margin-top: 0.75rem;
 }
 
-/* The documentation scope a decision belongs to, while the list mixes
-scopes. `--scope-hue` is the scope's own, so a scope's pills match down the
-list. */
+/* `--scope-hue` belongs to the scope, so a scope's pills match down the list. */
 .scopePill {
     display: inline-block;
     padding: 0 0.45rem;
@@ -124,8 +117,7 @@ list. */
 
 /* ---- controls bar ---- */
 
-/* One bar above the menu, outside the menu's scroll area, so its buttons stay
-in reach however far the reader scrolls the menu. */
+/* Outside the menu's scroll area, so its buttons stay in reach. */
 .controls {
     display: flex;
     align-items: center;
@@ -146,8 +138,7 @@ in reach however far the reader scrolls the menu. */
     cursor: pointer;
 }
 
-/* A small square button, quiet until hovered, so it never competes with
-"All decisions". The narrow-screen select has no decision graph to expand. */
+/* Hidden on narrow screens: their select has no decision graph to expand. */
 .expand {
     display: none;
     place-items: center;
@@ -170,8 +161,7 @@ in reach however far the reader scrolls the menu. */
     }
 }
 
-/* The ‹ › buttons, a pair as quiet as the expand toggle. They show only while
-the lanes scroll, and the narrow-screen select has no lanes to scroll. */
+/* Shown only while the lanes scroll; the narrow-screen select has no lanes. */
 .laneButtons {
     display: none;
     gap: 0.125rem;
@@ -196,8 +186,6 @@ the lanes scroll, and the narrow-screen select has no lanes to scroll. */
     }
 }
 
-/* On the index, the bar holds only the ‹ › buttons, at the lanes' end of the
-row, and stays in reach while the page scrolls. */
 .indexControls {
     position: sticky;
     top: var(--header-height, 5rem);
@@ -210,7 +198,6 @@ row, and stays in reach while the page scrolls. */
     }
 }
 
-/* A pill at the right end of the bar, filled while it filters the menu. */
 .related {
     margin-left: auto;
     font: inherit;
@@ -240,16 +227,13 @@ row, and stays in reach while the page scrolls. */
 
 /* ---- index ---- */
 
-/* The index and an open decision take turns, and the sections' own display
-rules would otherwise show a hidden one anyway. */
+/* The sections' own display rules would otherwise show a hidden one. */
 .index[hidden],
 .menu[hidden],
 .decision[hidden] {
     display: none;
 }
 
-/* The menu's rows, enlarged, in a centered list with room to read the whole
-decision graph at once. */
 .index {
     width: 100%;
     max-width: 70rem;
@@ -273,7 +257,6 @@ decision graph at once. */
     min-width: 0;
 }
 
-/* A heading per year; the lanes run straight through the gap it leaves. */
 .year {
     font-size: 0.75rem;
     font-weight: 700;
@@ -295,8 +278,6 @@ decision graph at once. */
     gap: 0.25rem;
 }
 
-/* Number, status and title in fixed columns, so the numbers and the titles
-line up down the page. The title is never cut off. */
 .indexRow {
     display: grid;
     grid-template-columns: 3.2rem 7.5rem 1fr;
@@ -314,13 +295,11 @@ line up down the page. The title is never cut off. */
     }
 }
 
-/* The full title, wrapping rather than cut off, even a long unbroken word. */
 .indexTitle {
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-/* The status in its own color, quiet beside the title. */
 .indexStatus {
     font-size: 0.68rem;
     font-weight: 700;
@@ -345,8 +324,7 @@ line up down the page. The title is never cut off. */
     color: var(--color-superseded-strong);
 }
 
-/* A phone keeps the index's layout, with narrower columns, so the titles
-keep room beside the decision graph. */
+/* Narrower columns leave the titles room beside the decision graph. */
 @media (max-width: 599px) {
     .indexRow {
         grid-template-columns: 2.6rem 5.25rem 1fr;
@@ -366,10 +344,8 @@ keep room beside the decision graph. */
         align-items: flex-start;
     }
 
-    /* The menu is as wide as the decision graph and the entries together, so
-    expanding the graph widens the sidebar and pushes the menu text right
-    rather than drawing over the decision body. Collapsed, it is 17rem as
-    before. */
+    /* As wide as the decision graph and the entries together, so an expanded
+    graph widens the sidebar instead of drawing over the decision. */
     .menu {
         position: sticky;
         top: calc(var(--header-height, 5rem) + 0.75rem);
@@ -391,7 +367,6 @@ keep room beside the decision graph. */
         display: flex;
     }
 
-    /* The menu's own scroll area, below the controls bar. */
     .scroll {
         min-height: 0;
         overflow-y: auto;
@@ -404,8 +379,6 @@ keep room beside the decision graph. */
 
 /* ---- decision graph ---- */
 
-/* The decision graph sits left of the menu's entries, so its dots line up with
-the titles and grow away from them. */
 .rows {
     display: flex;
 }
@@ -415,9 +388,8 @@ the titles and grow away from them. */
     min-width: 0;
 }
 
-/* The decisions the open one links to: `decision-graph.ts` marks their
-entries, and their titles stand out beside the lit dots. The title is the
-entry's last span, after the number. */
+/* `decision-graph.ts` marks the entries the open decision links to; the title
+is the entry's last span. */
 .entries a[data-linked] {
     color: var(--color-foreground);
 }
@@ -427,9 +399,8 @@ entry's last span, after the number. */
     font-weight: 600;
 }
 
-/* Beside the decision graph, the entries keep the width the menu always had,
-less the collapsed gutter, so the sidebar grows by the graph's width.
-`decision-graph.ts` sets `--collapsed-gutter`, the gutter's own width. */
+/* `decision-graph.ts` sets `--collapsed-gutter`, so the sidebar grows by the
+graph's width. */
 @media (min-width: 900px) {
     .entries {
         flex: none;

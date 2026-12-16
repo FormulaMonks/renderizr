@@ -1,10 +1,6 @@
 /*
- * The diagrams page: a full-viewport shell that never scrolls (ADR 6).
- * Header, view drawer, toolbar and footer stay on screen; the canvas takes
- * what remains, sized by CSS alone. Diagrams pan and zoom inside the canvas.
- *
- * `<html data-diagram-shell>` is set by the page while it is on screen, so
- * every other page keeps the ordinary scrolling document.
+ * The diagrams page: a full-viewport shell that never scrolls (ADR 6). Only
+ * the page sets `<html data-diagram-shell>`, so every other page scrolls.
  */
 
 :global(html[data-diagram-shell]),
@@ -65,7 +61,6 @@
     background: #111111;
 }
 
-/* What the canvas says when the workspace has no views to draw. */
 .empty {
     display: grid;
     place-items: center;

@@ -1,3 +1,4 @@
+/** The page's entry: draws the header and routes between its pages. */
 import history from "history/hash";
 import { disclaimerHtml } from "./components/disclaimer.ts";
 import { initTheme } from "./components/theme.ts";
@@ -26,13 +27,8 @@ import DiagramsPage from "./pages/diagrams";
 import { startLiveReload } from "./pages/diagrams-edit";
 
 /**
- * Publish the sticky header's height as a custom property.
- *
- * Anything that scrolls something into view has to clear that header, and its
- * height is not a constant: it changes with the viewport, with the page (the
- * diagrams page drops the workspace blurb), and with a logo if one was
- * embedded. A hard-coded offset in the stylesheet is wrong for most of those,
- * which is how heading anchors ended up landing underneath it.
+ * Scrolling into view must clear the sticky header, whose height varies; a
+ * fixed offset in CSS left heading anchors underneath it.
  */
 function trackHeaderHeight() {
     const header = document.querySelector(".workspace-header");
@@ -48,10 +44,6 @@ function trackHeaderHeight() {
     new ResizeObserver(publish).observe(header);
 }
 
-/**
- * The pages of a workspace: its diagrams, through the one `diagrams` page,
- * and its documentation and decisions when it has any.
- */
 async function pagesOf(
     workspace: WorkspaceSummary,
     nav: Navigation,
@@ -59,8 +51,7 @@ async function pagesOf(
 ): Promise<Page[]> {
     const routes: Page[] = [diagrams];
 
-    // The build rendered every section and decision, their links and images
-    // resolved in their own documentation scope (ADR 31).
+    // Links and images resolve in their own documentation scope (ADR 31).
     const scopes = documentationScopes(workspace as DocumentedWorkspace);
 
     if (nav.hasDocs) {
@@ -84,13 +75,10 @@ async function init() {
         // Changes to workspace.json reach the page from here on (spec 6.1).
         startLiveReload();
     }
-    // `pnpm dev`'s set errors reach the page from here on (spec 264). Builds
-    // compile this out.
+    // `pnpm dev`'s set errors (spec 264); builds compile this out.
     followDevSet();
 
-    // The inline script in index.html has already stamped `data-theme` so the
-    // first paint is in the right scheme; this takes ownership of it and keeps
-    // it in step with the OS while the reader is on "system".
+    // The inline script in index.html stamps `data-theme` for the first paint.
     initTheme();
 
     document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
@@ -109,13 +97,11 @@ async function init() {
     const diagrams = new DiagramsPage(null, "diagrams");
     let nav: Navigation | null = null;
     let router: Router | null = null;
-    /** Counts the workspaces shown, so a slow one never overrides a later one. */
+    /** So a slow workspace never overrides a later one. */
     let shown = 0;
-    /** The address path the header leads back from. */
     let headerPath: string | null = null;
     const warnOfSlugCollisions = createSlugCollisionWarner();
 
-    /** The header of `entered`, leading back up the address's trail. */
     const headerOf = (entered: SetWorkspace) => {
         headerPath = history.location.pathname;
         return new Navigation(
@@ -126,7 +112,6 @@ async function init() {
         );
     };
 
-    /** Draw the header and the page the address names from `entered`. */
     const show = async (entered: SetWorkspace) => {
         shown += 1;
         const showing = shown;
@@ -143,17 +128,13 @@ async function init() {
         nav.render();
         if (router) router.replacePages(routes);
         else router = new Router(content, routes);
-        // Siblings whose documents share an address warn the author, in
-        // `pnpm dev` and edit mode only (ADR 30).
+        // Authors only (ADR 30).
         if (import.meta.hot || __RENDERIZR_EDIT_MODE__)
             warnOfSlugCollisions(entered.workspace);
     };
 
-    // The page lands titled by the build, and painted in its primary color
-    // and font before it starts. Apply the landing workspace's branding all
-    // the same: under `--artifact` it arrives with `workspace.json`, and
-    // Mermaid's fill reads it from here. Each other workspace of a set
-    // brings its own when the reader enters it (ADR 26).
+    // Under `--artifact` the branding arrives with `workspace.json`, and
+    // Mermaid's fill reads it from here (ADR 26).
     applyBranding(currentWorkspace().branding);
     onWorkspaceEntered((entered) => {
         applyBranding(entered.branding);
@@ -161,8 +142,7 @@ async function init() {
         if (router) void show(entered);
     });
 
-    // An authored trail that ends at the workspace on screen changes only
-    // where the header leads back to.
+    // A trail that ends at the workspace on screen changes only the header.
     history.listen(({ location }) => {
         const entered = currentWorkspace();
         if (!router || location.pathname === headerPath) return;
@@ -172,8 +152,6 @@ async function init() {
         nav.render();
     });
 
-    // An address on a workspace trail opens that workspace of the set
-    // before anything is drawn from the landscape.
     await followWorkspaceTrail();
     await show(currentWorkspace());
     trackHeaderHeight();

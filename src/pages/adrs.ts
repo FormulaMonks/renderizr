@@ -32,35 +32,28 @@ import expandIcon from "bootstrap-icons/icons/arrows-expand-vertical.svg?raw";
 import { showDisclaimer } from "../components/disclaimer";
 
 /**
- * The most columns the expanded decision graph takes beside the menu, from
- * the decision body. Past it, the graph falls back (spec #143).
+ * The decision log: an index of every decision, and a menu with the decision
+ * graph beside the open one.
  */
+
+/** Past this many columns beside the menu, the graph falls back (spec #143). */
 export const MENU_GRAPH_CAP = 30;
 
-/** Where the page remembers whether the decision graph was left expanded. */
 export const DECISION_GRAPH_STORAGE_KEY = "renderizr:decision-graph";
 
-/**
- * The decision graph's state as the reader left it. Anything else, storage
- * that is unavailable included, falls back to collapsed, the narrow menu.
- */
+/** Anything else, unavailable storage included, falls back to collapsed. */
 const storedGraphState = (): DecisionGraphState =>
     readSetting(DECISION_GRAPH_STORAGE_KEY) === "expanded"
         ? "expanded"
         : "collapsed";
 
-/** How far apart the index's columns sit: wider than the menu's. */
 const INDEX_COLUMN_WIDTH = 16;
 
-/**
- * How many columns the index's decision graph may take: half the index's
- * width, so the titles keep the other half. Never less than the column the
- * lone dots sit in.
- */
+/** Half the index's width, so the titles keep the other half. */
 export const indexColumnCap = (width: number) =>
     Math.max(1, Math.floor(width / 2 / INDEX_COLUMN_WIDTH));
 
-/** Decisions that still govern anything — amended ones still mostly do. */
+/** Amended decisions still mostly govern. */
 const IN_FORCE = new Set(["accepted", "amended"]);
 
 const numberSpan = (decision: ScopedDecision) =>
@@ -73,10 +66,7 @@ const longDate = (value?: string) =>
 
 const statusClass = (status = "") => styles[decisionStatus(status)];
 
-/**
- * The ‹ › buttons that scroll a decision graph's lanes. A reader may not know
- * a swipe scrolls them too, so the tooltips say so.
- */
+/** A reader may not know a swipe scrolls the lanes, so the tooltips say so. */
 const laneButtons = (graph: string) =>
     (["left", "right"] as const)
         .map(
@@ -85,22 +75,18 @@ const laneButtons = (graph: string) =>
         )
         .join("");
 
-/** A listener the page attached, kept so `clear()` can take it off again. */
 type BoundListener = {
     target: EventTarget;
     type: string;
     handler: EventListener;
 };
 
-/** Give `pill` the hue its `data-scope-hue` names. */
 const paintPill = (pill: HTMLElement) =>
     pill.style.setProperty("--scope-hue", pill.dataset.scopeHue ?? "");
 
 /**
- * Give each scope pill under `root` the hue its `data-scope-hue` names,
- * through the CSSOM. A strict Content Security Policy drops a `style`
- * attribute that arrives in markup, which is how the pills in the index and
- * the title lost their hue.
+ * Through the CSSOM: the strict Content Security Policy drops a `style`
+ * attribute in markup.
  */
 function paintPills(root: ParentNode) {
     for (const pill of root.querySelectorAll<HTMLElement>("[data-scope-hue]"))
@@ -111,39 +97,26 @@ const statusPill = (status: string) =>
     `<span class="${styles.status} ${statusClass(status)}">${status || "Unknown"}</span>`;
 
 export default class Decisions extends Page {
-    /** Every documentation scope's decisions, in decision order. */
     #all: ScopedDecision[] = [];
-    /** The documentation scopes that carry decisions, in model order. */
     #scopes: DocumentationScope[] = [];
-    /** The decisions the filter keeps: the index's, the menu's, the graph's. */
     #decisions: ScopedDecision[] = [];
-    /** The filter the page is drawn under; `null` for every scope. */
+    /** `null` for every scope. */
     #filter: string | null = null;
-    /** Whether the decisions on screen mix scopes, which shows the pills. */
     #mixed = false;
     #currentDecision: ScopedDecision | null = null;
-    // Held directly rather than looked up by class name: the minifier renames
-    // classes, so `components.get("Menu")` is undefined in a built file — which
-    // is why every link out of the decisions summary once did nothing.
+    // Held directly: the minifier renames classes, so `components.get("Menu")`
+    // finds nothing in a built file.
     #menu: Menu<ScopedDecision> | null = null;
     #graph: DecisionGraph | null = null;
     #indexGraph: DecisionGraph | null = null;
-    /** Whether the menu keeps only the decisions related to the open one. */
     #relatedOnly = false;
-    /** The cap the index's decision graph last laid out under. */
     #indexCap: number | null = null;
     #listeners: BoundListener[] = [];
     #unlisten: (() => void) | null = null;
-    /** The deferred first paint, which `clear()` calls off. */
     #firstPaint: number | null = null;
-    /** Whether the reader just picked a filter, and so keeps the focus. */
     #refocus = false;
 
-    /**
-     * `scopes` are the workspace's documentation scopes; the page lists the
-     * decisions of every one. The build rendered each decision, its links and
-     * images resolved in its own scope (ADR 31).
-     */
+    /** The build resolved each decision's links in its own scope (ADR 31). */
     constructor(
         container: HTMLElement | null = null,
         name = "Decisions",
@@ -157,10 +130,6 @@ export default class Decisions extends Page {
 
     #opened = false;
 
-    /**
-     * The filter `search` names, when a scope with decisions answers to it;
-     * `null`, every scope, otherwise. A page of one scope has no filter.
-     */
     #filterIn(search: URLSearchParams): string | null {
         const filter = search.get(FILTER_PARAM);
         if (this.#scopes.length < 2) return null;
@@ -169,7 +138,6 @@ export default class Decisions extends Page {
             : null;
     }
 
-    /** Keep the decisions the address's filter keeps. */
     #applyFilter() {
         this.#filter = this.#filterIn(
             new URLSearchParams(history.location.search),
@@ -196,21 +164,12 @@ export default class Decisions extends Page {
         return this.#decisions.find((d) => d.id === adrId);
     }
 
-    /**
-     * The markup of the pill naming `decision`'s documentation scope while
-     * the decisions on screen mix scopes; `""` otherwise. It carries its own
-     * trailing space, and its hue only as `data-scope-hue`: `paintPills`
-     * gives it the hue once it is in the page.
-     */
+    /** The hue rides as `data-scope-hue` until `paintPills` applies it. */
     #pill(decision: ScopedDecision): string {
         const pill = this.#pillElement(decision);
         return pill ? `${pill.outerHTML} ` : "";
     }
 
-    /**
-     * The scope pill of `decision` as an element, unpainted, or `null`
-     * without one.
-     */
     #pillElement(decision: ScopedDecision): HTMLElement | null {
         if (!this.#mixed) return null;
         const { scope } = decision;
@@ -223,10 +182,6 @@ export default class Decisions extends Page {
         return pill;
     }
 
-    /**
-     * The filter drop-down, above the index or the menu: every scope with
-     * decisions, indented by the scope tree. A page of one scope has none.
-     */
     #renderFilter(id: string): string {
         if (this.#scopes.length < 2) return "";
         const options = scopeFilterOptions(this.#scopes)
@@ -239,10 +194,6 @@ export default class Decisions extends Page {
         return `<div class="${styles.filter}"><select id="${id}" data-scope-filter aria-label="Show the decisions of a documentation scope">${options}</select></div>`;
     }
 
-    /**
-     * Picking a scope sets `filter`, or drops it for every scope. An open
-     * decision the filter hides gives way to the index.
-     */
     #handleFilterChange = (event: Event) => {
         const select = (event.target as HTMLElement | null)?.closest?.(
             "select[data-scope-filter]",
@@ -260,10 +211,7 @@ export default class Decisions extends Page {
         history.push({ search: searchOf(search) });
     };
 
-    /**
-     * Draw the page again under the address's filter. A filter the reader
-     * just picked from keeps the focus, on whichever drop-down now shows.
-     */
+    /** A filter the reader just picked keeps the focus, on either drop-down. */
     #redraw() {
         const refocus = this.#refocus;
         this.clear();
@@ -291,20 +239,15 @@ export default class Decisions extends Page {
         paintPills(decisionTitle);
     }
 
-    /**
-     * "3. Another Realization of Feature 1" inside decision 2's body is the one
-     * place the supersedes relationship is visible; it has to actually go
-     * there. Delegated, because the anchor's text may be the click target.
-     */
+    /** Delegated, because the anchor's text may be the click target. */
     #handleDecisionLink = (event: Event) => {
         // Already handled: the markdown renderer scrolled to a heading.
         if (event.defaultPrevented) return;
 
         const anchor = (event.target as HTMLElement).closest("a");
         const href = anchor?.getAttribute("href");
-        // Exactly `#3`, which is how Structurizr rewrites a link between
-        // decisions. A heading anchor that merely starts with a number —
-        // `## 1. Option A` is `#1-option-a` — used to open decision 1.
+        // Exactly `#3`, Structurizr's link between decisions: `#1-option-a`, a
+        // heading anchor, once opened decision 1.
         const id = href?.match(/^#(\d+)$/)?.[1];
         if (!id || !this.#currentDecision) return;
 
@@ -321,12 +264,6 @@ export default class Decisions extends Page {
     #decisionTitle = (item: ScopedDecision) =>
         `${numberSpan(item)} ${this.#pill(item)}${item.title}`;
 
-    /**
-     * The question a reader arrives with is "which of these still stand?", and
-     * no single decision answers it. So the landing page is the whole set, as
-     * the menu's rows enlarged: number, status and full title under a heading
-     * per year, beside the decision graph with every lane.
-     */
     #renderIndex() {
         const byYear = new Map<string, ScopedDecision[]>();
         for (const decision of this.#decisions) {
@@ -376,10 +313,6 @@ export default class Decisions extends Page {
         }
     }
 
-    /**
-     * The index and an open decision take turns: the index hides the menu,
-     * and an open decision hides the index.
-     */
     #show(section: "index" | "decision") {
         const index = section === "index";
         for (const [id, hidden] of [
@@ -398,13 +331,7 @@ export default class Decisions extends Page {
         (index ? this.#indexGraph : this.#graph)?.draw();
     }
 
-    /**
-     * Lay out the index's decision graph under its cap, half the index's
-     * width. The index measures 0 while it waits for a first paint or hides
-     * behind a decision opened from the URL, so the window stands in for it
-     * until it shows; then it lays out again at its own width. Only the
-     * index showing measures it, so scrolling never changes the cap.
-     */
+    /** A hidden index measures 0, so the window stands in until it shows. */
     #layOutIndex() {
         const width =
             document.getElementById("adrs-index")?.clientWidth ||
@@ -445,7 +372,6 @@ export default class Decisions extends Page {
 
         this.#applyFilter();
         this.#currentDecision = this.#getAdrFromUrl() ?? null;
-        // A decision the filter hides gives way to the index.
         const search = new URLSearchParams(history.location.search);
         if (!this.#currentDecision && search.has("adr")) {
             const hidden = this.#all.some((d) => d.id === search.get("adr"));
@@ -485,8 +411,7 @@ export default class Decisions extends Page {
         `;
         paintPills(this.container!);
 
-        // The menu's entries sit beside the decision graph, inside the
-        // menu's own scroll area, so the dots scroll with their titles.
+        // Inside the menu's scroll area, so the dots scroll with their titles.
         const menuContainer = document.createElement("div");
         menuContainer.className = styles.entries;
         document
@@ -525,7 +450,6 @@ export default class Decisions extends Page {
         // none to sit beside.
         menu.onRedraw(() => graph.draw());
 
-        // The index is always expanded, with wider columns and no toggle.
         const indexRows = document.querySelector<HTMLElement>(
             "#adrs-index [data-index-rows]",
         )!;
@@ -550,10 +474,8 @@ export default class Decisions extends Page {
         );
         menu.onSelectionChange((item) => {
             this.#currentDecision = item;
-            // The build rendered it, the `## Status` block formatted.
             decisionViewer.setContent(item.content);
             this.#renderTitle();
-            // Related only follows the open decision.
             if (this.#relatedOnly) this.#showDecisions();
             graph.setOpen(item.id);
             this.#renderRelatedOnly();
@@ -586,7 +508,6 @@ export default class Decisions extends Page {
             if (inOtherWorkspace(location.pathname, shown)) return;
             const search = new URLSearchParams(location.search);
             if (search.get("page") !== "adrs") return;
-            // A filter the address sets draws the page again under it.
             if (this.#filterIn(search) !== this.#filter) {
                 this.#redraw();
                 return;
@@ -597,7 +518,6 @@ export default class Decisions extends Page {
             this.#select(decision);
         });
 
-        // Wait until menu is rendered
         this.#firstPaint = window.setTimeout(() => {
             this.#firstPaint = null;
             if (this.#currentDecision) {
@@ -616,22 +536,19 @@ export default class Decisions extends Page {
         this.#listeners.push({ target, type, handler });
     }
 
-    /** The row under the pointer or the focus, if any. */
     #indexRowOf = (event: Event) =>
         (event.target as HTMLElement | null)?.closest<HTMLElement>(
             "a[data-item-id]",
         ) ?? null;
 
-    /** Pointing at a row lights its edges; a year heading lights nothing. */
     #handleIndexPoint = (event: Event) =>
         this.#indexGraph?.setHover(
             this.#indexRowOf(event)?.dataset.itemId ?? null,
         );
 
-    /** Nothing dims while no row is pointed at. */
     #handleIndexLeave = () => this.#indexGraph?.setHover(null);
 
-    /** A row opens its decision, whatever its id looks like. */
+    /** Opens a decision whatever its id, unlike `#handleDecisionLink`. */
     #handleIndexClick = (event: Event) => {
         const id = this.#indexRowOf(event)?.dataset.itemId;
         const decision = this.#decisions.find((d) => d.id === id);
@@ -650,7 +567,6 @@ export default class Decisions extends Page {
         this.#renderLaneButtons();
     };
 
-    /** ‹ and › scroll the lanes of the decision graph they sit above. */
     #handleLaneClick = (event: Event) => {
         const button = (
             event.target as HTMLElement | null
@@ -662,7 +578,6 @@ export default class Decisions extends Page {
         graph?.scrollLanes(button.dataset.scrollLanes === "left" ? -1 : 1);
     };
 
-    /** Each graph's ‹ › buttons show only while its lanes scroll. */
     #renderLaneButtons() {
         for (const [id, graph] of [
             ["adrs-lanes", this.#graph],
@@ -688,11 +603,6 @@ export default class Decisions extends Page {
         this.#showDecisions();
     }
 
-    /**
-     * Fill the menu and the decision graph with every decision or, under
-     * Related only, with the open decision's relatives. Both keep decision
-     * order, so no entry moves.
-     */
     #showDecisions() {
         const open = this.#currentDecision;
         const decisions =
@@ -706,7 +616,6 @@ export default class Decisions extends Page {
         this.#renderLaneButtons();
     }
 
-    /** Related only filters by the open decision, so it shows only with one. */
     #renderRelatedOnly() {
         const button = document.getElementById("adrs-related");
         if (!button) return;
@@ -715,7 +624,6 @@ export default class Decisions extends Page {
         button.setAttribute("aria-pressed", String(this.#relatedOnly));
     }
 
-    /** The expand toggle says what pressing it does next. */
     #renderExpandToggle() {
         const toggle = document.getElementById("adrs-expand");
         if (!toggle || !this.#graph) return;

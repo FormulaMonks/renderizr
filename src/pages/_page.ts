@@ -1,3 +1,4 @@
+/** The base of every page: a container and the components it renders. */
 import type Component from "../components/_component";
 
 export default abstract class Page {
@@ -21,40 +22,25 @@ export default abstract class Page {
         return this;
     }
 
-    /**
-     * Add a component to the page
-     */
     addComponent<C extends Component>(component: C): C {
         this.components.set(component.constructor.name, component);
 
         return component;
     }
 
-    /**
-     * Render all registered components
-     */
     renderAllComponents(): void {
         for (const component of this.components.values()) {
             component.render();
         }
     }
 
-    /**
-     * Removes all registered components
-     */
     removeAllComponents(): void {
         for (const component of this.components.values()) {
             component.clear();
         }
     }
 
-    /**
-     * Render the page and add event listeners
-     */
     abstract render(): void;
 
-    /**
-     * Clear the page and remove all event listeners
-     */
     abstract clear(): void;
 }
