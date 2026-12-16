@@ -140,7 +140,7 @@ src/components/unsaved-dialog.ts 2
 src/current-workspace.ts 3
 src/dev-set.ts 1
 src/engine/contract.ts 20
-src/engine/geometry/arrange.ts 3
+src/engine/geometry/arrange.ts 1
 src/engine/geometry/boundary.ts 8
 src/engine/geometry/bounds.ts 1
 src/engine/geometry/canvas.ts 3
@@ -188,7 +188,7 @@ src/engine/react-flow/export-file.ts 4
 src/engine/react-flow/export-svg.ts 7
 src/engine/react-flow/export-view.ts 3
 src/engine/react-flow/fonts.ts 4
-src/engine/react-flow/graph.ts 30
+src/engine/react-flow/graph.ts 29
 src/engine/react-flow/hover.ts 3
 src/engine/react-flow/index.ts 5
 src/engine/react-flow/island.module.css 5

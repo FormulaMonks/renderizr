@@ -1,8 +1,6 @@
 /**
- * The icons an icon-only element draws when no style gives it one (ADR 34),
- * and the notice that names those elements. Five outline icons from Tabler
- * Icons (MIT, see `THIRD-PARTY-NOTICES.md`), one per element type, drawn in
- * `currentColor` so they take the element's text color (`scheme-icon.ts`).
+ * The Tabler outline icon an icon-only element with no icon draws by its
+ * type (ADR 34), and the notice that names those elements.
  */
 import type { ElementType } from "../../model/index";
 

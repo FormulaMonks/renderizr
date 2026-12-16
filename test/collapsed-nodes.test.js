@@ -1,7 +1,6 @@
 /**
  * `src/engine/react-flow/collapse.ts`: under a provider style (ADR 34) a
- * service node with one drawn child folds into that child, a collapsed
- * node, and the element draws in its place.
+ * collapsed node draws as the one element it wraps.
  */
 
 import assert from "node:assert/strict";
@@ -37,11 +36,8 @@ const instance = (id, containerId, relationships = []) => ({
 });
 
 /**
- * An AWS region holding:
- * - `Amazon RDS` (`rds`) > `MySQL` (untagged, `mysql`) > `Orders DB` (11),
- * - `Web` (10) in an untagged `Web host`,
- * with relationships from `Web` to the RDS node (20), to `Orders DB` (21)
- * and from `Orders DB` to the MySQL node (22).
+ * An AWS region: `Amazon RDS` > `MySQL` > `Orders DB` (11), and `Web` (10)
+ * in `Web host`, with relationships 20 (to RDS), 21 and 22 (to MySQL).
  */
 function awsWorkspace({
     style = "aws",

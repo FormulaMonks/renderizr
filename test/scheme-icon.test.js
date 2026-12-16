@@ -1,7 +1,6 @@
 /**
- * `src/engine/react-flow/scheme-icon.ts`: an icon drawn in `currentColor`
- * takes the text color around it, and an icon whose every paint is dark sits
- * on a light tile on the dark canvas, its colors untouched.
+ * `src/engine/react-flow/scheme-icon.ts`: `currentColor` icons take the text
+ * color, and all-dark icons sit on a light tile on the dark canvas.
  */
 
 import assert from "node:assert/strict";

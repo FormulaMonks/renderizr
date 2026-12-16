@@ -351,9 +351,7 @@ function layoutBand(
 
 /**
  * A band's icon, name and metadata moved as one block to the middle of a
- * band `width` wide, each text block narrowed to its widest line. Lines
- * stay start-aligned inside the block, so the page and the export draw them
- * where the geometry says. Unchanged without a width.
+ * band `width` wide, lines start-aligned inside it; unchanged without one.
  */
 function centered(
     band: ReturnType<typeof layoutBand>,

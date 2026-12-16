@@ -1,9 +1,6 @@
 /**
- * Icon-only elements (ADR 34): in a deployment view with a provider style,
- * every element draws its icon on top and its name below, with no box and
- * no description, fitted to what it draws. An element with no icon draws a
- * bundled Tabler Icons fallback by its type, and the view warns which
- * elements got one.
+ * Icon-only elements (ADR 34): icon on top, name below, no box, fitted to
+ * what they draw, with a Tabler fallback icon and its notice.
  */
 
 import assert from "node:assert/strict";
@@ -28,9 +25,8 @@ const svgOf = (uri) => decodeURIComponent(uri.slice(uri.indexOf(",") + 1));
 const ICON = "data:image/svg+xml,%3Csvg%20fill%3D%22%23FF9900%22%2F%3E";
 
 /**
- * A live environment: a VPC holding a web container instance, a database
- * container instance drawn as a cylinder, a software system instance, an
- * infrastructure node and an empty host drawn as an element.
+ * A VPC holding web and database (cylinder) container instances, a software
+ * system instance, an infrastructure node and an empty host.
  */
 function workspace(style, styles = []) {
     return {

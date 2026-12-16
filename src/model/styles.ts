@@ -512,10 +512,8 @@ export const explicitRelationshipStyle = (
     ) as Partial<RelationshipStyle>;
 
 /**
- * The attributes the workspace's own `tags` styles set explicitly, merged in
- * tag order: no theme's, whether passed in or folded into the workspace by
- * the build (which marks each `fromTheme`). A provider style's catalog ranks
- * between the two (ADR 34).
+ * The attributes the workspace's own `tags` styles set, merged in tag order
+ * with no theme's; a provider style's catalog ranks below them (ADR 34).
  */
 function ownOf(
     model: WorkspaceModel,

@@ -1,21 +1,6 @@
 /**
- * An icon that reads in both color schemes, on every view.
- *
- * Icons reach the page as data URIs and draw in an `<img>`, which knows
- * nothing of the page: `currentColor` resolves to black and an icon with no
- * color draws black. On the dark canvas both vanish. Two rules, neither of
- * which alters what an icon set fixes:
- *
- * - An SVG that draws in `currentColor` asks to take the color of the text
- *   around it (Tabler, Lucide, Font Awesome). It gets the element's text
- *   color, on its root's `color` attribute, in both schemes.
- * - An SVG whose every color is dark, such as Red Hat's black outlines, is
- *   left as it is and, on dark, sits on a light tile, the way a printed
- *   logo keeps its colors on a dark page. Sets whose terms forbid recoloring
- *   (Red Hat, AWS, Azure, Cisco) are never recolored.
- *
- * An author's own `colorScheme: "Dark"` icon still wins: it is the icon the
- * style already resolved to, and it comes through here like any other.
+ * Icons that read in both color schemes on every view (ADR 34): a
+ * `currentColor` SVG takes the text color, an all-dark SVG sits on a tile.
  */
 
 const SVG_URI = "data:image/svg+xml";

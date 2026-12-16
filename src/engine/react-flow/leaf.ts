@@ -1,12 +1,6 @@
 /**
- * Icon-only elements (ADR 34): in a deployment view with a provider style,
- * an element draws its box at zero opacity, its icon on top and its name
- * below in the provider style's foreground, with no description. Its box
- * keeps a fixed width and its icon a fixed place, so stored coordinates
- * line icons up (ADR 17); a fitted box inside it lets layout, boundaries
- * and edit mode's selection see the icon and its name, not a box nobody
- * sees. An element with no icon draws a fallback icon by its type
- * (`fallback-icons.ts`).
+ * Icon-only elements (ADR 34): a fixed-width box with its icon in a fixed
+ * place (ADR 17), and a fitted box for layout and selection.
  */
 import type {
     ColorScheme,
@@ -32,9 +26,8 @@ import { fallbackIcon } from "./fallback-icons";
 import type { ProviderStyle } from "./provider-style";
 
 /**
- * The width an icon-only element's text wraps in, padding included: 240,
- * so a bold name in Inter keeps a word like "Application" on one line in
- * the 180-wide column left inside `SIDE_PADDING`.
+ * The width an icon-only element's text wraps in, padding included: wide
+ * enough that a bold "Application" in Inter keeps to one line.
  */
 export const LEAF_WIDTH = 240;
 
@@ -48,18 +41,14 @@ const LEAF_FONT_SIZE = 18;
 const LEAF_SLACK = 6;
 
 /**
- * Where a browser may break `word` after a hyphen: after a `-` that follows
- * a character of the word and comes before one that is neither a digit nor
- * another hyphen (Unicode line breaking keeps `db-0` and `-x` whole).
+ * Where a browser breaks a word after a hyphen; Unicode line breaking keeps
+ * `db-0` and `-x` whole.
  */
 const HYPHEN_BREAK = /(?<=[^-]-)(?=[^\d-])/;
 
 /**
- * `text` broken into lines no wider than `width`, the way a browser breaks
- * an icon-only element's name or metadata: at every newline (real or the
- * literal `\n`), between words, and after a hyphen inside a word, so
- * `orders-api-gateway` wraps where a split at spaces sees one word. A piece
- * wider than `width` gets a line of its own.
+ * `text` broken into lines no wider than `width` the way a browser breaks
+ * them: at newlines, between words and after a hyphen inside a word.
  */
 export function wrapLeafLines(
     text: string,
@@ -117,14 +106,8 @@ function leafText(
 type Rect = { x: number; y: number; width: number; height: number };
 
 /**
- * An icon-only element's box (ADR 17, ADR 34): `LEAF_WIDTH` wide, its icon
- * centered `ICON_TOP_GAP` below its top, its name and metadata below and as
- * much room again under them, so stored coordinates mean the same whatever
- * the name: equal `y` lines up icons and equal `x` lines up columns.
- * `fitted` is the box fitted to what it draws, relative to the box: as
- * wide as its icon or its widest line in a 180-wide column, and as tall as
- * its icon, name, metadata and indicator row. Layout, boundaries and edit
- * mode's selection go by the fitted box.
+ * An icon-only element's box (ADR 17, ADR 34), the same whatever its name
+ * so equal `y` lines up icons, and the `fitted` box of what it draws.
  */
 export function leafSize(
     leaf: {
@@ -190,12 +173,8 @@ export type Leaf = {
 };
 
 /**
- * `element` drawn icon-only under `provider`, from `style`, its theme and
- * workspace styles resolved (and its icon chosen): the box at zero
- * opacity in any shape as a `Box`, the icon on top, its own or a fallback,
- * the name in the first listed provider style's foreground unless the
- * workspace's own styles color it, no description, and `metadata` as its
- * metadata line.
+ * `element` drawn icon-only under `provider` from its resolved `style`:
+ * an invisible `Box`, its icon on top, its name in the foreground.
  */
 export function leafOf(
     model: WorkspaceModel,
@@ -231,9 +210,8 @@ export function leafOf(
 }
 
 /**
- * Where an icon-only element's icon sits, relative to its box (`leafSize`):
- * centered across it, `ICON_TOP_GAP` below its top. Edges end on this
- * rect, so they touch the icon and not the box nobody sees.
+ * Where an icon-only element's icon sits, relative to its box (`leafSize`);
+ * edges end on it, not on the invisible box.
  */
 export function iconRect(box: { content: Rect }): Rect {
     return {
@@ -246,8 +224,7 @@ export function iconRect(box: { content: Rect }): Rect {
 
 /**
  * How far below an icon-only element's top its icon's center sits: the
- * anchor group-first layout lines neighbors up on (`provider-layout.ts`),
- * and edit mode's middle line. It follows `iconRect`.
+ * line group-first layout and edit mode's middle line up on.
  */
 export function iconAnchor(box: Parameters<typeof iconRect>[0]): number {
     const icon = iconRect(box);
@@ -256,8 +233,7 @@ export function iconAnchor(box: Parameters<typeof iconRect>[0]): number {
 
 /**
  * How far below `box`'s top edit mode's middle line sits, when it is not
- * half its height: an icon-only element's icon center (ADR 34), which
- * middle align, middle snapping and vertical distribute line up.
+ * half its height: an icon-only element's icon center (ADR 34).
  */
 export const middleOf = (
     box: Parameters<typeof iconRect>[0] & { iconOnly?: true; icon?: string },
@@ -265,10 +241,8 @@ export const middleOf = (
     box.iconOnly && box.icon ? iconAnchor(box) : undefined;
 
 /**
- * Where an icon-only element's name and metadata sit, relative to its box:
- * from just below the icon to the bottom of its fitted box, across the
- * text column and a little past it, since a browser's text runs slightly
- * wider than an estimate. The router keeps edges out of it.
+ * Where an icon-only element's name and description line sit, a little
+ * wider than the estimate; the router keeps edges out of it.
  */
 export function nameRect(box: { content: Rect; fitted?: Rect }): Rect {
     const icon = iconRect(box);

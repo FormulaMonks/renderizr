@@ -1,8 +1,6 @@
 /**
- * The hosted themes for the OpenShift and self-hosted provider styles
- * (ADR 33, ADR 34): `themes/openshift.json` and `themes/self-hosted.json`,
- * the tags they style, the icons they carry inline so the build reads them
- * offline, and the fixtures that name them.
+ * The hosted OpenShift and self-hosted themes (ADR 33, ADR 34): their tags,
+ * their inline icons and the fixtures that name them.
  */
 
 import assert from "node:assert/strict";

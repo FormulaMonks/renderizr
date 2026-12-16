@@ -130,9 +130,8 @@ export function exportView(
 }
 
 /**
- * The notice of every view of `model` whose elements draw a fallback icon
- * (ADR 34), as the page warns of them, for the build to print once per
- * view. Only a deployment view with a provider style draws one.
+ * The fallback-icon notice of every view of `model` that has one (ADR 34),
+ * for the build to print once per view.
  */
 export function fallbackIconNotices(model: WorkspaceModel): string[] {
     return model.getViews().flatMap((view) => {

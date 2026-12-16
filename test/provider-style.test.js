@@ -1,7 +1,6 @@
 /**
- * `src/engine/react-flow/provider-style.ts`: the catalogs a deployment view
- * draws its boundary styles from under `renderizr.style` (ADR 34), how a
- * deployment node matches one, and how the React Flow engine draws them.
+ * `src/engine/react-flow/provider-style.ts`: the catalogs (ADR 34), how a
+ * deployment node matches a boundary style, and how the engine draws them.
  */
 
 import assert from "node:assert/strict";
@@ -207,9 +206,8 @@ test("the first listed provider style whose prefix a tag carries resolves the no
 /* ---------------------------------------------------------------- drawing */
 
 /**
- * A deployment view of an AWS VPC holding one subnet with a container
- * instance in it, and a second instance outside, styled by `styles` and
- * asking for `style`.
+ * An AWS VPC holding one subnet with a container instance, and a second
+ * instance outside, styled by `styles` and asking for `style`.
  */
 function vpcWorkspace(style, styles = [], relationshipStyles = []) {
     return {

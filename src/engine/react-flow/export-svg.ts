@@ -178,10 +178,8 @@ function textLines(block: Lines, text: TextSetting): string {
 }
 
 /**
- * `text` wrapped at `width` the way CSS `overflow-wrap: break-word` does:
- * between words, and inside a word that is wider than the column. With
- * `hyphens`, also after a hyphen inside a word, as the page breaks an
- * icon-only element's text (`leaf.ts`).
+ * `text` wrapped at `width` as CSS `overflow-wrap: break-word` does, and
+ * with `hyphens` after a hyphen too, as the page breaks icon-only text.
  */
 function wrap(
     text: string,
@@ -245,9 +243,8 @@ const image = (href: string, box: Bounds) =>
     `<image ${attrs({ href, x: box.x, y: box.y, width: box.width, height: box.height, preserveAspectRatio: "xMidYMid meet" })}/>`;
 
 /**
- * An icon, on the light tile the island draws behind an
- * icon whose colors are all dark (`scheme-icon.ts`): a square as tall as
- * the icon, centered in `box`, with the icon inset.
+ * An icon on the light tile the island draws behind an all-dark icon
+ * (`scheme-icon.ts`), centered in `box`.
  */
 function iconImage(href: string, box: Bounds, tile?: boolean): string {
     if (!tile) return image(href, box);

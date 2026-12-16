@@ -236,8 +236,7 @@ export type ElementBox = {
     iconOnly?: true;
     /**
      * An icon-only element's box fitted to its icon and name, relative to
-     * its top-left: what layout, boundaries, label placement and edit
-     * mode's selection go by (`leaf.ts`, `leafSize`).
+     * its top-left; layout and selection go by it (`leafSize`).
      */
     fitted?: Bounds;
     /**
@@ -311,9 +310,7 @@ function routingElement(
 
 /**
  * What the router keeps a provider view's edges out of but never ends one
- * on (ADR 34): the name below each icon-only element's icon, and the icon
- * and name in each boundary's band. Their ids start with `obstacle:`, so
- * no edge ends on one.
+ * on (ADR 34): icon-only names and boundary bands, ids under `obstacle:`.
  */
 function providerObstacles(
     leaves: readonly ElementBox[],
@@ -953,10 +950,8 @@ function drawView(
               automaticLayout: { ...resolved.automaticLayout, ...calculate },
           }
         : resolved;
-    // A deployment view may ask for a provider style (ADR 34), which
-    // collapses its service nodes into the elements they run.
-    // Its automatic layout scales the view's separations to icon-only
-    // elements; "Calculate layout" keeps the dialog's.
+    // A provider style (ADR 34) collapses deployment nodes and scales the
+    // separations; "Calculate layout" keeps the dialog's.
     const provider = providerStyleOf(laid);
     const { view: folded, collapsed } = provider
         ? collapseNodes(laid, provider)
@@ -1054,9 +1049,8 @@ function drawView(
                       [],
                       perspective,
                   );
-        // A provider style draws every element icon-only (ADR 34).
-        // Its own icon, else a collapsed node's, else a fallback; the line
-        // under its name names the nodes it stands for.
+        // A provider style draws every element icon-only (ADR 34), with its
+        // own icon, else a collapsed node's, else a fallback.
         const leaf =
             provider &&
             leafOf(
@@ -1147,9 +1141,8 @@ function drawView(
             shape: geometry.shape,
             parts: geometry.parts,
             name,
-            // The technologies toggle hides the whole line, the type with it.
-            // An icon-only element's line names the collapsed nodes it
-            // stands for, if any.
+            // The technologies toggle hides the whole line, the type with it;
+            // an icon-only element's line names its collapsed nodes, if any.
             metadata: leaf
                 ? leaf.metadata
                 : style.metadata && labels.technologies
@@ -1642,12 +1635,8 @@ type LabelRoom = {
 };
 
 /**
- * Where the view's layout puts `elements` (spec 7): all of them by Dagre in
- * an automatic layout, only the unplaced ones in a stored layout that has
- * some, none otherwise. Both leave room for each edge's label in `labels`.
- * Layout spaces each element's fitted box (`fittedBox`) and answers with
- * the top-left of its box, the one an edit stores (ADR 17), so `anchors`
- * count from the top of the box too.
+ * Where the view's layout puts `elements` (spec 7), spacing fitted boxes and
+ * answering with the top-left of each box, the one an edit stores (ADR 17).
  */
 function positionElements(
     view: ResolvedView,

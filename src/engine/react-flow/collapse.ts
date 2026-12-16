@@ -1,12 +1,6 @@
 /**
- * Collapsed nodes (ADR 34): under a provider style, a service node with one
- * drawn child that is not a boundary draws as that child, so "this database
- * runs on Amazon RDS" draws as one icon in place of a boundary around a
- * box. Collapsing rewrites the resolved view before anything is laid out:
- * the node leaves the view's boundaries and elements, and its relationships
- * move to the element. The element holds the coordinates; a collapsed node
- * never gets any, and offers no activation target, as a boundary offers
- * none.
+ * Collapsed nodes (ADR 34): rewrites the resolved view before layout so a
+ * deployment node draws as the one element it wraps.
  */
 import type {
     ColorScheme,
@@ -31,12 +25,8 @@ export type CollapsedView = {
 };
 
 /**
- * `view` with every service node that wraps exactly one drawn child, not
- * itself a boundary, collapsed into that child, innermost first. An
- * untagged runtime node that is a service node's only child collapses with
- * it, so `Cloud SQL > PostgreSQL 16 > Orders Database` draws as `Orders
- * Database`. A relationship that ends at a collapsed node moves to its
- * element, and one that would become a self-loop drops.
+ * `view` with each collapsible deployment node collapsed into its one child,
+ * innermost first; relationships move to the element, and self-loops drop.
  */
 export function collapseNodes(
     view: ResolvedView,

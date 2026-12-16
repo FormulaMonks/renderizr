@@ -2264,9 +2264,8 @@ function useEditSelection(
                 width: marked.width / zoom,
                 height: marked.height / zoom,
             };
-            // A step's hidden elements aren't drawn, so a marquee can't
-            // take them.
-            // An icon-only element is inside when its fitted box is.
+            // A step's hidden elements aren't drawn, so a marquee can't take
+            // them; an icon-only element is inside when its fitted box is.
             const boxes = drawn.elements
                 .filter(
                     (element) => stepState?.elements[element.id] !== "hidden",
