@@ -3,6 +3,7 @@
  * type (ADR 34), and the notice that names those elements.
  */
 import type { ElementType } from "../../model/index";
+import { prose } from "../../model/prose.js";
 
 /** An SVG as a data URI, percent-encoded like the build's. */
 const uriOf = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -47,12 +48,6 @@ const BY_TYPE: Partial<Record<ElementType, string>> = {
 /** The icon an element of `type` draws with no icon of its own, if any. */
 export const fallbackIcon = (type: ElementType): string | undefined =>
     BY_TYPE[type];
-
-/** `items` joined as prose: `A`, `A and B`, `A, B and C`. */
-const prose = (items: string[]) =>
-    items.length < 2
-        ? items.join("")
-        : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 /**
  * The notice view `key` earns for the elements `names` that draw a fallback

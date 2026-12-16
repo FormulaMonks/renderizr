@@ -3,6 +3,8 @@
  * JavaScript so the page and the build scripts read it with one copy.
  */
 
+import { prose } from "./prose.js";
+
 /** The view property a deployment view asks for a provider style with. */
 export const STYLE_PROPERTY = "renderizr.style";
 
@@ -48,12 +50,6 @@ export function parseViewStyle(value) {
     }
     return { names, unknown };
 }
-
-/** `items` joined as prose: `A`, `A and B`, `A, B and C`. */
-const prose = (items) =>
-    items.length < 2
-        ? items.join("")
-        : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 /**
  * One warning per view of `workspace` that names an unknown provider style

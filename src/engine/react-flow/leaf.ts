@@ -231,14 +231,17 @@ export function iconAnchor(box: Parameters<typeof iconRect>[0]): number {
     return icon.y + icon.height / 2;
 }
 
+/** Whether `box` draws icon-only with an icon to line up and end edges on. */
+export const isIconOnly = (box: { iconOnly?: true; icon?: string }) =>
+    Boolean(box.iconOnly && box.icon);
+
 /**
  * How far below `box`'s top edit mode's middle line sits, when it is not
  * half its height: an icon-only element's icon center (ADR 34).
  */
 export const middleOf = (
     box: Parameters<typeof iconRect>[0] & { iconOnly?: true; icon?: string },
-): number | undefined =>
-    box.iconOnly && box.icon ? iconAnchor(box) : undefined;
+): number | undefined => (isIconOnly(box) ? iconAnchor(box) : undefined);
 
 /**
  * Where an icon-only element's name and description line sit, a little

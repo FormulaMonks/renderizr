@@ -5,14 +5,11 @@
  * of every element it moves, in whole units, and leaves the rest out.
  */
 
-import type { Bounds } from "./bounds";
+import type { MiddleBounds } from "./bounds";
 import type { Point } from "./shapes/types";
 
-/**
- * An element's box in model units, with its id and its middle line: its
- * icon's center in a provider view (ADR 34), else half its height.
- */
-export type ArrangedBox = Bounds & { id: string; middle?: number };
+/** An element's box in model units, with its id and its middle line. */
+export type ArrangedBox = MiddleBounds & { id: string };
 
 /** Where align lines the selection up (spec 13.1). */
 export type AlignEdge =

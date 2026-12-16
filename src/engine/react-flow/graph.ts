@@ -146,6 +146,7 @@ import {
     fittedBox,
     iconAnchor,
     iconRect,
+    isIconOnly,
     leafOf,
     leafSize,
     nameRect,
@@ -290,8 +291,7 @@ function routingElement(
     box: ElementBox,
     geometry: ShapeGeometry,
 ): RoutingElement {
-    if (!box.iconOnly || !box.icon)
-        return { id: box.id, x: box.x, y: box.y, geometry };
+    if (!isIconOnly(box)) return { id: box.id, x: box.x, y: box.y, geometry };
     const icon = iconRect(box);
     return {
         id: box.id,
@@ -1399,9 +1399,7 @@ function drawView(
         // A provider view lines its elements up on their icons (ADR 34).
         provider
             ? new Map(
-                  elements
-                      .filter((e) => e.iconOnly && e.icon)
-                      .map((e) => [e.id, iconAnchor(e)]),
+                  elements.filter(isIconOnly).map((e) => [e.id, iconAnchor(e)]),
               )
             : undefined,
     );
@@ -1434,7 +1432,7 @@ function drawView(
             ),
             ...(provider
                 ? providerObstacles(
-                      elements.filter((e) => e.iconOnly && e.icon),
+                      elements.filter(isIconOnly),
                       drawnBoundaries,
                   )
                 : []),

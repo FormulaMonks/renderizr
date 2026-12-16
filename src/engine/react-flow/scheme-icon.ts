@@ -50,6 +50,9 @@ function paintsOf(svg: string): string[] {
 /** Below this luminance an icon's color vanishes on the dark canvas. */
 const DARK = 0.12;
 
+/** The light tile an all-dark icon sits on, on the dark canvas. */
+export const ICON_TILE = { color: "#E6E6E6", radius: 6, inset: 4 } as const;
+
 export type SchemeIcon = {
     src: string;
     /** Draw it on a light tile: its colors are all dark, on the dark canvas. */

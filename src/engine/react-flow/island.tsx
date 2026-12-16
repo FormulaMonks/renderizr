@@ -79,7 +79,7 @@ import type {
 } from "../contract";
 import type { TextBlock } from "../geometry/boundary";
 import type { EntityLayout } from "../geometry/entity";
-import { boundsOf } from "../geometry/bounds";
+import { boundsOf, type MiddleBounds } from "../geometry/bounds";
 import { labelPositionAt, nearestSide } from "../geometry/edge-editing";
 import {
     isHorizontal,
@@ -88,12 +88,7 @@ import {
 } from "../geometry/routing/path";
 import { resizedCanvas } from "../geometry/canvas";
 import type { Point } from "../geometry/shapes/types";
-import {
-    type Guide,
-    guideReach,
-    type SnapBounds,
-    snapBox,
-} from "../geometry/snapping";
+import { type Guide, guideReach, snapBox } from "../geometry/snapping";
 import { bringBackChange, calculatedChange, canvasChange } from "./commands";
 import { type Arrangement, arrangeChange, moveChange } from "./arrange";
 import { dragLayout } from "./drag";
@@ -174,6 +169,7 @@ import {
 } from "./graph";
 import styles from "./island.module.css";
 import { fittedBox, middleOf } from "./leaf";
+import { ICON_TILE } from "./scheme-icon";
 import { type SequenceShape, sequenceGroups } from "./sequence-graph";
 
 export type IslandState = {
@@ -530,10 +526,10 @@ const heightsOf = (
  * The light tile an icon whose colors are all dark sits on,
  * on the dark canvas (`scheme-icon.ts`). The icon keeps its own colors.
  */
-const ICON_TILE = {
-    background: "#E6E6E6",
-    borderRadius: 6,
-    padding: 4,
+const ICON_TILE_STYLE = {
+    background: ICON_TILE.color,
+    borderRadius: ICON_TILE.radius,
+    padding: ICON_TILE.inset,
     boxSizing: "border-box",
 } as const;
 
@@ -643,7 +639,7 @@ function ElementLabel({
                 width: beside || iconTile ? ICON_SIZE : "100%",
                 height: ICON_SIZE,
                 objectFit: "contain",
-                ...(iconTile && ICON_TILE),
+                ...(iconTile && ICON_TILE_STYLE),
                 marginTop: layout.margin.top,
                 marginBottom: layout.margin.bottom,
                 marginRight: layout.margin.right,
@@ -1105,7 +1101,7 @@ function BoundaryElement({ data }: NodeProps<BoundaryNode>) {
                             width: data.iconBox.width,
                             height: data.iconBox.height,
                             objectFit: "contain",
-                            ...(data.iconTile && ICON_TILE),
+                            ...(data.iconTile && ICON_TILE_STYLE),
                         }}
                     />
                 )}
@@ -1954,7 +1950,7 @@ function toSequenceNodes(graph: Graph): SequenceNode[] {
  * `element` as snapping sees it: its box, with its icon's center as its
  * middle line when it draws icon-only (ADR 34).
  */
-const snapBounds = (element: ElementBox): SnapBounds => {
+const snapBounds = (element: ElementBox): MiddleBounds => {
     const { x, y, width, height } = element;
     const middle = middleOf(element);
     return { x, y, width, height, ...(middle !== undefined && { middle }) };
@@ -1964,7 +1960,7 @@ const snapBounds = (element: ElementBox): SnapBounds => {
  * The box a drag snaps by: the one around the moving `elements`, its middle
  * line theirs when they all share one, as a row of icons lined up does.
  */
-function movingBox(elements: readonly ElementBox[]): SnapBounds | undefined {
+function movingBox(elements: readonly ElementBox[]): MiddleBounds | undefined {
     const box = boundsOf(elements);
     if (!box) return undefined;
     const middles = new Set(

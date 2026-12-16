@@ -19,7 +19,6 @@ import type { TargetKind } from "../../model";
 import type { Bounds } from "../geometry/bounds";
 import type { MeasureText, TextBlock } from "../geometry/boundary";
 import { wrapLines } from "../geometry/boundary";
-import { wrapLeafLines } from "./leaf";
 import { rgbColors } from "../geometry/color";
 import { EDGE_LABEL_PADDING, TECHNOLOGY_GAP } from "../geometry/edge-label";
 import {
@@ -51,6 +50,8 @@ import { borderDashes, paintPart } from "../geometry/paint";
 import { escapeXml } from "../geometry/xml";
 import { PRESENCE_OPACITY, type StepState } from "./animation";
 import type { BoundaryBox, EdgeLine, ElementBox, Graph } from "./graph";
+import { wrapLeafLines } from "./leaf";
+import { ICON_TILE } from "./scheme-icon";
 import { type SequenceShape, sequenceGroups } from "./sequence-graph";
 
 /** What the serializer needs to set text the way CSS does. */
@@ -255,8 +256,8 @@ function iconImage(href: string, box: Bounds, tile?: boolean): string {
         width: side,
         height: side,
     };
-    const inset = 4;
-    return `<rect ${attrs({ ...square, rx: 6, fill: "#E6E6E6" })}/>${image(
+    const { inset } = ICON_TILE;
+    return `<rect ${attrs({ ...square, rx: ICON_TILE.radius, fill: ICON_TILE.color })}/>${image(
         href,
         {
             x: square.x + inset,

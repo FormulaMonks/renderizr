@@ -3,7 +3,7 @@
  * alignment guides it draws. Pure geometry, so it runs under `node --test`.
  */
 
-import { type Bounds, boundsOf } from "./bounds";
+import { type Bounds, boundsOf, type MiddleBounds } from "./bounds";
 import type { Point } from "./shapes/types";
 
 /** The grid a moving box snaps to when nothing else is in reach, in model units. */
@@ -36,21 +36,15 @@ export type Guide = { from: Point; to: Point };
 /** How far a moving box shifts to come to rest, and the guides it draws. */
 export type Snap = { offset: Point; guides: Guide[] };
 
-/**
- * A box that snaps, and how far below its top its middle line sits: its
- * icon's center in a provider view (ADR 34), half its height when left out.
- */
-export type SnapBounds = Bounds & { middle?: number };
-
 /** A box's start, middle and end on one axis. */
 type Lines = [number, number, number];
 
-const linesX = (b: SnapBounds): Lines => [
+const linesX = (b: MiddleBounds): Lines => [
     b.x,
     b.x + b.width / 2,
     b.x + b.width,
 ];
-const linesY = (b: SnapBounds): Lines => [
+const linesY = (b: MiddleBounds): Lines => [
     b.y,
     b.y + (b.middle ?? b.height / 2),
     b.y + b.height,
@@ -90,8 +84,8 @@ const onLine = (lines: Lines, at: number) =>
  * icon centers snap to icon centers.
  */
 export function snapBox(
-    box: SnapBounds,
-    targets: readonly SnapBounds[],
+    box: MiddleBounds,
+    targets: readonly MiddleBounds[],
     reach: number,
 ): Snap {
     const vertical = nearestLine(linesX(box), targets.map(linesX), reach);
