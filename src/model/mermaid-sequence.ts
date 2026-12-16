@@ -1,14 +1,6 @@
 /**
- * A Mermaid sequence diagram as the resolved view every view becomes (ADR
- * 24): its participants as elements and its messages as relationships, so
- * the style cascade reaches them through their tags, plus the sequence
- * script the page lays out in place of placement and routing (spec:
- * Sequence diagrams). None of them enter `WorkspaceModel`.
- *
- * The styles layer as the spec's Styling says: a silent source's
- * participants take the primary color fill, its messages and boxes the
- * scheme's defaults; the workspace's tag styles go over those, and the
- * source's palette over them both.
+ * A Mermaid sequence diagram as a resolved view and its styles (ADR 24,
+ * spec: Sequence diagrams).
  */
 
 import {
@@ -47,16 +39,12 @@ import type {
 } from "./types";
 import type { WorkspaceModel } from "./workspace";
 
-/**
- * A participant's font size: its name draws at 14 times the name scale, a
- * little smaller than a flowchart node's (spec: Sequence diagrams).
- */
+/** A little smaller than a flowchart node's (spec: Sequence diagrams). */
 export const PARTICIPANT_FONT_SIZE = 14;
 
-/** What every other sequence text draws at: Mermaid's 16 px, scaled by 1.25. */
+/** Mermaid's 16 px, scaled by 1.25. */
 export const SEQUENCE_FONT_SIZE = 20;
 
-/** The shape each participant type draws as (spec: Sequence diagrams). */
 export const PARTICIPANT_SHAPES: Record<
     MermaidParticipantType,
     MermaidParticipantShape
@@ -67,11 +55,6 @@ export const PARTICIPANT_SHAPES: Record<
     queue: "Pipe",
 };
 
-/**
- * Every participant and message of `view`'s sequence diagram as the
- * elements and relationships of a resolved view, with the diagram itself as
- * its sequence script; `undefined` for a view that carries none.
- */
 export function resolveSequence(
     view: ModelView,
 ): MermaidResolution | undefined {
@@ -121,10 +104,8 @@ export function resolveSequence(
 }
 
 /**
- * Whether `palette`'s colors for what draws straight on the canvas (message
- * lines and labels, sequence numbers, lifelines, fragment lines and titles)
- * apply in `scheme`: a dark palette's always, a light one's in light mode;
- * in dark mode those follow the scheme (spec: Styling).
+ * In dark mode, what draws straight on the canvas follows the scheme unless
+ * the palette is dark (spec: Styling).
  */
 export const sequenceOnCanvas = (
     palette: MermaidSequencePalette | undefined,
@@ -132,23 +113,14 @@ export const sequenceOnCanvas = (
 ): palette is MermaidSequencePalette =>
     palette !== undefined && (palette.dark || scheme === "Light");
 
-/** `size` scaled by the source's `fontSize` over Mermaid's 16 px. */
-/**
- * A text size: `base`, Renderizr's own size for that text, scaled by the
- * source's `fontSize` from Mermaid's 16 px when the source sets one, which
- * replaces the workspace's size; `size` otherwise.
- */
+/** A source's `fontSize` scales `base` and replaces the workspace's `size`. */
 const scaled = (
     size: number,
     base: number,
     palette: MermaidSequencePalette | undefined,
 ) => (palette?.fontSize === undefined ? size : (base * palette.fontSize) / 16);
 
-/**
- * A participant's style: its shape by type, the primary color fill, then
- * the workspace's, then the source's palette, where `index` picks a
- * `redux-color` participant's own colors.
- */
+/** `index` picks a `redux-color` participant's own colors. */
 export function participantStyle(
     model: WorkspaceModel,
     participant: MermaidParticipant,
@@ -171,8 +143,7 @@ export function participantStyle(
         color: "#ffffff",
     };
     Object.assign(style, workspace);
-    // As on every element, a fill with no stroke of its own takes one 10%
-    // darker, rather than the stroke of the fill beneath it.
+    // A fill with no stroke takes one 10% darker, not the stroke beneath.
     if (workspace.background !== undefined && workspace.stroke === undefined)
         style.stroke = shadeColor(workspace.background, -10);
     if (palette) {
@@ -193,10 +164,6 @@ export function participantStyle(
     };
 }
 
-/**
- * A message's style: the scheme's, then the workspace's, then the source's
- * palette where it applies (`sequenceOnCanvas`); its arrow syntax picks the line.
- */
 export function messageStyle(
     model: WorkspaceModel,
     message: MermaidMessage,
@@ -224,7 +191,6 @@ export function messageStyle(
     };
 }
 
-/** A `box`'s style: the workspace's `Group` and `Mermaid` styles over the scheme's. */
 export const sequenceBoxStyle = (
     model: WorkspaceModel,
     scheme: ColorScheme,

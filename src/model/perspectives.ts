@@ -1,30 +1,18 @@
 /**
- * Which elements and relationships carry a perspective. One rule serves the
- * fade, the names a view lists and the `Perspective:<name>` style lookup, so
- * they never disagree.
- *
- * An element or relationship carries a perspective when it has one of that
- * name, dynamic ones (with a `url`) included. A software system or container
- * instance carries the perspectives of what it instantiates, and an implied
- * relationship those of the relationship it links to, recursively through
- * `linkedRelationshipId`. Its own perspective wins over one it inherits.
- * Groups and boundaries never carry one; a view's caller leaves out the
- * elements it draws as boundaries.
+ * Which elements and relationships carry a perspective: one rule for the fade,
+ * a view's perspective names and the `Perspective:<name>` style lookup.
  */
 
 import type { ResolvedView } from "./resolve-view";
 import type { ModelElement, ModelRelationship, Perspective } from "./types";
 import type { WorkspaceModel } from "./workspace";
 
-/** An element or relationship a perspective can attach to. */
 export type PerspectiveItem =
     | Partial<ModelElement>
     | Partial<ModelRelationship>;
 
-/** The element types that never carry a perspective. */
 const NEVER_CARRY = new Set(["Group", "Boundary"]);
 
-/** What an instance instantiates, or `undefined` for anything else. */
 function instantiated(
     model: WorkspaceModel,
     element: Partial<ModelElement>,
@@ -37,8 +25,8 @@ function instantiated(
 }
 
 /**
- * Every perspective `item` carries, by name: the last of a name wins, and
- * its own over one it inherits.
+ * Instances inherit from what they instantiate, implied relationships from
+ * their linked one; an item's own perspective wins over an inherited one.
  */
 function carried(
     model: WorkspaceModel,
@@ -60,10 +48,6 @@ function carried(
     return found;
 }
 
-/**
- * The perspective `item` carries under `name`, dynamic ones included, or
- * `undefined` when it carries none of that name.
- */
 export function carriedPerspective(
     model: WorkspaceModel,
     item: PerspectiveItem,
@@ -72,7 +56,6 @@ export function carriedPerspective(
     return carried(model, item).get(name);
 }
 
-/** Whether `item` carries the perspective `name`. */
 export function carriesPerspective(
     model: WorkspaceModel,
     item: PerspectiveItem,
@@ -81,10 +64,7 @@ export function carriesPerspective(
     return carriedPerspective(model, item, name) !== undefined;
 }
 
-/**
- * Each perspective name that the elements and relationships `view` draws
- * carry, sorted. Elements it draws as boundaries carry none.
- */
+/** Elements the view draws as boundaries carry none. */
 export function perspectiveNames(
     model: WorkspaceModel,
     view: ResolvedView,
@@ -104,7 +84,6 @@ export function perspectiveNames(
     return [...names].sort((a, b) => a.localeCompare(b));
 }
 
-/** Whether any element or relationship in the workspace carries `name`. */
 export function hasPerspective(model: WorkspaceModel, name: string): boolean {
     const items: PerspectiveItem[] = [
         ...model.getElements(),

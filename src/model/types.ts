@@ -20,7 +20,6 @@ export type ElementType =
     | "Boundary"
     | "Group";
 
-/** Where an element sits relative to the enterprise. */
 export type ElementLocation = "Internal" | "External" | "Unspecified";
 
 export type ViewType =
@@ -39,7 +38,7 @@ export type Perspective = {
     name: string;
     description?: string;
     value?: string;
-    /** Set on dynamic perspectives, which are polled; the model ignores them. */
+    /** Dynamic perspectives are polled; the model ignores them. */
     url?: string;
 };
 
@@ -69,11 +68,11 @@ export type ModelElement = {
     metadata?: string;
     canonicalName?: string;
     environment?: string;
-    /** The group the element belongs to, a path when the model nests groups. */
+    /** A path when the model nests groups. */
     group?: string;
     /** Internal is inside the enterprise. */
     location?: ElementLocation;
-    /** A deployment node's instance count as written: `"4"`, `"0..N"`. */
+    /** As written: `"4"`, `"0..N"`. */
     instances?: string | number;
     softwareSystemId?: string;
     containerId?: string;
@@ -106,12 +105,12 @@ export type RelationshipView = {
     /** Overrides the style's `jump` for this edge in this view. */
     jump?: boolean;
     position?: number;
-    /** In a dynamic view, a step drawn from the destination back to the source. */
+    /** A dynamic view's step drawn from the destination back to the source. */
     response?: boolean;
     [key: string]: unknown;
 };
 
-/** An entry of a static view's `animations` list: one step (spec 11). */
+/** One step of a static view's animation (spec 11). */
 export type AnimationEntry = {
     order?: number;
     elements?: string[];
@@ -129,32 +128,24 @@ export type ModelView = {
     containerId?: string;
     elementId?: string;
     environment?: string;
-    /** A filtered view's base view, and the tag filter it applies to it. */
     baseViewKey?: string;
     mode?: string;
     tags?: string[];
-    /** An image view's picture: a URL, or a data URI once the build inlines it. */
+    /** A URL, or a data URI once the build inlines it. */
     content?: string;
     contentLight?: string;
     contentDark?: string;
-    /**
-     * Set by the build on an image view that carries Mermaid source, which
-     * then draws as a Mermaid diagram (ADR 24); `scripts/mermaid/` writes it.
-     */
+    /** Set by `scripts/mermaid/` for Mermaid source (ADR 24). */
     mermaid?: MermaidDiagram;
-    /**
-     * Set by the build on the image view it adds for a Mermaid block in
-     * documentation (ADR 31): the section, or decision, and the heading the
-     * block came from, and their address.
-     */
+    /** Set by the build for a Mermaid block in documentation (ADR 31). */
     origin?: { title: string; address: string };
     enterpriseBoundaryVisible?: boolean;
-    /** A static view's steps, one entry each, in any order (spec 11). */
+    /** In any order (spec 11). */
     animations?: AnimationEntry[];
     properties?: Record<string, string>;
-    /** The canvas, in model units (spec 14). */
+    /** In model units (spec 14). */
     dimensions?: { width: number; height: number };
-    /** One of Structurizr's paper sizes, for a view without `dimensions`. */
+    /** Applies only when `dimensions` is absent. */
     paperSize?: string;
     automaticLayout?: Partial<AutomaticLayoutSettings>;
     elements: ElementView[];
@@ -175,10 +166,10 @@ export type Theme = {
 
 /* ------------------------------------------------------- Mermaid diagrams */
 
-/** A flowchart's direction as Mermaid writes it, `TD` read as `TB`. */
+/** `TD` reads as `TB`. */
 export type MermaidDirection = "TB" | "BT" | "LR" | "RL";
 
-/** The shapes a Mermaid node draws as (spec: Shapes); every other falls back to `Box`. */
+/** Every other shape falls back to `Box` (spec: Shapes). */
 export type MermaidShape =
     | "Box"
     | "RoundedBox"
@@ -187,26 +178,22 @@ export type MermaidShape =
     | "Cylinder"
     | "Hexagon";
 
-/** A node of a Mermaid flowchart, its label in plain text lines. */
 export type MermaidNode = {
     id: string;
     label: string;
     shape: MermaidShape;
-    /** The subgraph it sits in directly. */
     parent?: string;
-    /** Its `class` and `:::` names, `classDef` names rather than tags. */
+    /** `classDef` names, not tags. */
     classes: string[];
-    /** Its `style` declarations, as written: `fill:#f00`. */
+    /** As written: `fill:#f00`. */
     styles: string[];
-    /** Its `click` link, its target and its tooltip. */
     link?: string;
     linkTarget?: string;
     tooltip?: string;
 };
 
-/** An edge of a Mermaid flowchart, in source order. */
 export type MermaidEdge = {
-    /** Its index among the source's links, as `linkStyle` counts them. */
+    /** Its index among the links, as `linkStyle` counts them. */
     id: string;
     source: string;
     target: string;
@@ -218,22 +205,18 @@ export type MermaidEdge = {
     line: "normal" | "dotted" | "thick" | "dashed";
     start: EndMarker;
     end: EndMarker;
-    /** Its `linkStyle` declarations, as written. */
     styles: string[];
 };
 
-/** A subgraph of a Mermaid flowchart. */
 export type MermaidSubgraph = {
     id: string;
     label: string;
     parent?: string;
-    /** Its own `direction`, when it sets one. */
     direction?: MermaidDirection;
     classes: string[];
     styles: string[];
 };
 
-/** Mermaid's config as the source's frontmatter and directives merge it. */
 export type MermaidConfig = {
     theme?: string;
     themeVariables?: Record<string, unknown>;
@@ -248,52 +231,41 @@ export type MermaidConfig = {
     [key: string]: unknown;
 };
 
-/**
- * The palette a source's `theme` and `themeVariables` give, which the build
- * derives with Mermaid's own theme code (spec: Styling): only the colors
- * the honored theme variables reach, as Mermaid draws them.
- */
+/** Derived with Mermaid's own theme code (spec: Styling). */
 export type MermaidPalette = {
-    /** Whether it is a dark palette, which then applies in both schemes. */
+    /** A dark palette applies in both color schemes. */
     dark: boolean;
     node: { background: string; stroke: string; color: string };
     edge: { color: string; labelColor: string; labelBackground: string };
     group: { background: string; stroke: string; color: string };
-    /** An ERD's attribute rows, when the source sets their colors. */
     rows?: { odd?: string; even?: string };
-    /** The source's `fontSize`, in Mermaid's px, when it sets one. */
+    /** In Mermaid's px. */
     fontSize?: number;
-    /** The source's `fontFamily`, when it sets one. */
     fontFamily?: string;
 };
 
-/** The plain model of a Mermaid flowchart the build parsed (spec: Parsing in the build). */
+/** Parsed by the build (spec: Parsing in the build). */
 export type MermaidFlowchart = {
     kind: "flowchart";
     direction: MermaidDirection;
     nodes: MermaidNode[];
     edges: MermaidEdge[];
     subgraphs: MermaidSubgraph[];
-    /** Each `classDef` by name, its declarations as written. */
     classDefs: Record<string, string[]>;
-    /** The frontmatter `title`. */
     title?: string;
     config: MermaidConfig;
-    /** Absent on a silent source, which sets no `theme` and no `themeVariables`. */
+    /** Absent on a silent source (no `theme`, no `themeVariables`). */
     palette?: MermaidPalette;
     error?: undefined;
 };
 
-/** One row of an ERD entity, in Mermaid's column order. */
 export type MermaidAttribute = {
     type: string;
     name: string;
-    /** `PK`, `FK` and `UK`, as written. */
     keys: string[];
     comment: string;
 };
 
-/** An entity of a Mermaid ERD, its name as written, alias first. */
 export type MermaidEntity = {
     id: string;
     label: string;
@@ -302,21 +274,18 @@ export type MermaidEntity = {
     styles: string[];
 };
 
-/** A relationship of a Mermaid ERD, from its first entity to its second. */
 export type MermaidRelationship = {
-    /** Its index among the source's relationships. */
     id: string;
     source: string;
     target: string;
     label: string;
     /** Identifying draws solid, non-identifying dashed. */
     identifying: boolean;
-    /** The End markers its cardinalities draw as. */
     start: EndMarker;
     end: EndMarker;
 };
 
-/** The plain model of a Mermaid ERD the build parsed (spec: ERD entities). */
+/** Parsed by the build (spec: ERD entities). */
 export type MermaidErd = {
     kind: "er";
     direction: MermaidDirection;
@@ -329,34 +298,31 @@ export type MermaidErd = {
     error?: undefined;
 };
 
-/** The participant shapes a sequence diagram draws; every other type falls back to `participant`. */
+/** Every other type falls back to `participant`. */
 export type MermaidParticipantType =
     | "participant"
     | "actor"
     | "database"
     | "queue";
 
-/** The shapes a sequence diagram's participants draw as, one per type. */
 export type MermaidParticipantShape = "Box" | "Person" | "Cylinder" | "Pipe";
 
-/** A participant of a sequence diagram, in source order. */
 export type MermaidParticipant = {
-    /** Mermaid's name for it, which the messages use. */
+    /** The name the messages use. */
     id: string;
-    /** Its alias, else its name, in plain text lines. */
+    /** Its alias, else its name. */
     label: string;
     type: MermaidParticipantType;
 };
 
-/** A sequence diagram's `box … end`. */
 export type MermaidSequenceBox = {
     title: string;
-    /** Its source color; absent for none or `transparent`. */
+    /** Absent for none or `transparent`. */
     fill?: string;
     participants: string[];
 };
 
-/** The fragments a sequence diagram draws; `par_over` reads as `par`. */
+/** `par_over` reads as `par`. */
 export type MermaidFragment =
     | "loop"
     | "alt"
@@ -366,10 +332,8 @@ export type MermaidFragment =
     | "break"
     | "rect";
 
-/** A message between two participants, or from one to itself. */
 export type MermaidMessage = {
     kind: "message";
-    /** Its index in Mermaid's list. */
     id: string;
     from: string;
     to: string;
@@ -380,13 +344,10 @@ export type MermaidMessage = {
     wrap: boolean;
     /** Where a central connection draws its dot. */
     dots?: "start" | "end" | "both";
-    /** The participant this message creates. */
     creates?: string;
-    /** The participants whose lifelines this message ends. */
     destroys?: string[];
 };
 
-/** A note beside or over the participants it names. */
 export type MermaidNote = {
     kind: "note";
     placement: "left" | "right" | "over";
@@ -396,7 +357,6 @@ export type MermaidNote = {
     wrap: boolean;
 };
 
-/** One step of a sequence diagram, in source order. */
 export type MermaidSequenceItem =
     | MermaidMessage
     | MermaidNote
@@ -405,7 +365,6 @@ export type MermaidSequenceItem =
           kind: "open";
           fragment: MermaidFragment;
           title: string;
-          /** A `rect`'s source color. */
           color?: string;
       }
     | { kind: "section"; title: string }
@@ -419,8 +378,7 @@ export type MermaidSequenceItem =
       };
 
 /**
- * The plain model of a Mermaid sequence diagram the build parsed, which is
- * also its sequence script: the page lays its items out in order, in place
+ * Also the sequence script: the page lays its items out in order, in place
  * of placement and routing (spec: The view model).
  */
 export type MermaidSequence = {
@@ -428,19 +386,19 @@ export type MermaidSequence = {
     participants: MermaidParticipant[];
     boxes: MermaidSequenceBox[];
     items: MermaidSequenceItem[];
-    /** `showSequenceNumbers`: every message numbered, whatever `autonumber` says. */
+    /** `showSequenceNumbers`: numbers every message, despite `autonumber`. */
     numbers: boolean;
     /** `mirrorActors`: the participants draw again below their lifelines. */
     mirror: boolean;
     rightAngles: boolean;
     title?: string;
     config: MermaidConfig;
-    /** Absent on a silent source, which sets no `theme` and no `themeVariables`. */
+    /** Absent on a silent source (no `theme`, no `themeVariables`). */
     palette?: MermaidSequencePalette;
     error?: undefined;
 };
 
-/** The theme variables a sequence diagram's colors come from (spec: Sequence diagrams). */
+/** The theme variables its colors come from (spec: Sequence diagrams). */
 export type MermaidSequenceColor =
     | "actorBkg"
     | "actorBorder"
@@ -460,27 +418,23 @@ export type MermaidSequenceColor =
     | "sequenceNumberColor"
     | "rectBkgColor";
 
-/**
- * The palette a sequence diagram's `theme` and `themeVariables` give, which
- * the build derives with Mermaid's own theme code.
- */
 export type MermaidSequencePalette = {
-    /** Whether it is a dark palette, whose canvas colors then apply in both schemes. */
+    /** A dark palette's canvas colors apply in both color schemes. */
     dark: boolean;
     colors: Record<MermaidSequenceColor, string>;
-    /** Under `redux-color` and `redux-dark-color`: each participant's own colors, in participant order. */
+    /**
+     * Under `redux-color` and `redux-dark-color`: each participant's own
+     * colors, in participant order.
+     */
     participants?: { background?: string; stroke?: string }[];
-    /** The source's `fontSize`, in Mermaid's px, when it sets one. */
+    /** In Mermaid's px. */
     fontSize?: number;
-    /** The source's `fontFamily`, when it sets one. */
     fontFamily?: string;
 };
 
-/** A Mermaid diagram the build couldn't read, with the reason the page shows. */
+/** `error` is the reason the page shows. */
 export type MermaidFailure = { kind: string; error: string };
 
-/** A Mermaid diagram the build could read, of any kind Renderizr draws. */
 export type MermaidSource = MermaidFlowchart | MermaidErd;
 
-/** What the build gives an image view that carries Mermaid source. */
 export type MermaidDiagram = MermaidSource | MermaidSequence | MermaidFailure;
