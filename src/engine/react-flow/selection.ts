@@ -1,8 +1,6 @@
 /**
- * The selection in edit mode (spec 10.2, ADR 18), as plain functions: the
- * order a click, a modifier-click or a marquee leaves it in. The selection
- * lists element ids in selection order, the reference element first; it
- * lives in the engine and is never saved or undone.
+ * The selection in edit mode (spec 10.2, ADR 18). It lives in the engine and
+ * is never saved or undone.
  */
 
 import type { Bounds } from "../geometry/bounds";
@@ -11,13 +9,10 @@ import type { Point } from "../geometry/shapes/types";
 /** Element ids in selection order, the reference element first. */
 export type SelectionOrder = readonly string[];
 
-/** An element as a marquee sees it: its id and its box in model units. */
 export type SelectableBox = Bounds & { id: string };
 
 /**
- * The selection after a click on element `id`: that element alone; the same
- * selection when it is already in it, so a drag moves all of it; with
- * Shift, Cmd or Ctrl (`modifier`), the element added at the end or taken out.
+ * A click on a selected element keeps the selection, so a drag moves all of it.
  */
 export function clickSelection(
     selection: SelectionOrder,
@@ -33,13 +28,8 @@ export function clickSelection(
 }
 
 /**
- * The selection a press on element `id` leaves, before any drag starts
- * (spec 10.1, 10.2), and whether a release with no movement still has to
- * take the element out. A press selects as a click does, so a drag moves
- * what is selected. With Shift, Cmd or Ctrl (`modifier`) a press adds an
- * unselected element at once, so a drag carries it along; a selected one
- * stays until the release, so a modifier-drag moves the whole selection
- * and only a modifier-click takes it out.
+ * A modifier-press leaves a selected element in until the release, so a
+ * modifier-drag moves the whole selection (spec 10.1, 10.2).
  */
 export function pressSelection(
     selection: SelectionOrder,
@@ -55,7 +45,6 @@ export function pressSelection(
     };
 }
 
-/** The elements of `boxes` wholly inside `rect`. */
 export const insideMarquee = <Box extends Bounds>(
     boxes: readonly Box[],
     rect: Bounds,
@@ -68,7 +57,6 @@ export const insideMarquee = <Box extends Bounds>(
             box.y + box.height <= rect.y + rect.height,
     );
 
-/** How far `point` is from the nearest point of `box`. */
 const distanceTo = (box: Bounds, point: Point) =>
     Math.hypot(
         Math.max(box.x - point.x, 0, point.x - (box.x + box.width)),
@@ -76,10 +64,8 @@ const distanceTo = (box: Bounds, point: Point) =>
     );
 
 /**
- * The selection a marquee `rect`, drawn from `corner`, leaves: `kept` (the
- * selection when Shift, Cmd or Ctrl was held, else empty) followed by the
- * elements wholly inside it, nearest the starting corner first. With nothing
- * kept, that nearest element becomes the reference element.
+ * Adds the elements inside nearest `corner` first, so it becomes the reference
+ * element.
  */
 export function marqueeSelection(
     kept: SelectionOrder,

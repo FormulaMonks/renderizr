@@ -1,8 +1,6 @@
 /**
- * Edit mode's commands on a whole view (spec 9.2, 14, 15): the three canvas
- * commands, "Bring elements back onto the diagram" and "Calculate layout",
- * as plain functions from a built graph to one layout change. The page
- * hands each change back through `setLayout`, as it does a drop (ADR 18).
+ * Edit mode's commands on a whole view (spec 9.2, 14, 15), each one layout
+ * change handed back through `setLayout` like a drop (ADR 18).
  */
 
 import type {
@@ -23,7 +21,6 @@ import type { Point } from "../geometry/shapes/types";
 import { offOrigin } from "../geometry/snapping";
 import type { Graph } from "./graph";
 
-/** What "Calculate layout" needs of the dialog's options here. */
 export type CalculateOptions = { vertices: boolean };
 
 export type Fields = {
@@ -48,9 +45,8 @@ const saved = ({ x, y }: Point) =>
 const shifted = ({ x, y }: Point, by: Point) => ({ x: x + by.x, y: y + by.y });
 
 /**
- * The vertices each relationship stores, by relationship key: none in an
- * automatic layout, whose drawn vertices are Dagre's and never saved by a
- * first edit (spec 8). The first listing of an edge wins.
+ * None in an automatic layout: its drawn vertices are Dagre's, never saved by
+ * a first edit (spec 8). The first listing of an edge wins.
  */
 export function storedRoutes(graph: Graph): Map<string, readonly Point[]> {
     const routes = new Map<string, readonly Point[]>();
@@ -62,19 +58,12 @@ export function storedRoutes(graph: Graph): Map<string, readonly Point[]> {
 }
 
 /**
- * Whether a change to the view drawn as `graph` is its first: its edited
- * layout doesn't place every element yet. The first change carries every
- * element and the canvas, so the view looks the same after a reload and its
- * first save writes its canvas (spec 7.3, 14).
+ * The first change carries every element and the canvas, so the view looks
+ * the same after a reload (spec 7.3, 14).
  */
 export const isFirstChange = (graph: Graph, edited: EditedLayout | undefined) =>
     graph.elements.some((e) => !edited?.elements?.[e.id]);
 
-/**
- * The before and after fields a change to the view drawn as `graph` starts
- * from: every element and the canvas when it is the view's first change,
- * empty otherwise.
- */
 export function firstChangeFields(
     graph: Graph,
     edited: EditedLayout | undefined,
@@ -91,7 +80,6 @@ export function firstChangeFields(
     return { before, after };
 }
 
-/** `fields` as an edited layout, without the empty maps. */
 function editedLayoutOf({
     elements,
     relationships,
@@ -104,7 +92,6 @@ function editedLayoutOf({
     };
 }
 
-/** The layout change to view `view` from fields `before` to `after`. */
 export const fieldsChange = (
     view: string,
     before: Fields,
@@ -115,7 +102,6 @@ export const fieldsChange = (
     after: editedLayoutOf(after),
 });
 
-/** Move every element and stored vertex of `graph` by `shift`. */
 function shiftAll(graph: Graph, shift: Point, before: Fields, after: Fields) {
     if (shift.x === 0 && shift.y === 0) return;
     for (const { id, x, y } of graph.elements) {
@@ -130,13 +116,7 @@ function shiftAll(graph: Graph, shift: Point, before: Fields, after: Fields) {
     }
 }
 
-/**
- * The change canvas command `command` makes on view `view`, drawn as
- * `graph` with edited layout `edited`, or `null` when it changes nothing.
- * Decrease and Increase delete `paperSize`; Auto keeps it. With `recenter`
- * every element and stored vertex moves so the content sits in the middle
- * of the new canvas (spec 14).
- */
+/** Decrease and Increase delete `paperSize`; Auto keeps it (spec 14). */
 export function canvasChange(
     view: string,
     graph: Graph,
@@ -173,11 +153,7 @@ export function canvasChange(
     return fieldsChange(view, before, after);
 }
 
-/**
- * "Bring elements back onto the diagram" (spec 15): every element moved
- * just inside the canvas, and every stored vertex onto it, as one change;
- * `null` when everything is on it already.
- */
+/** "Bring elements back onto the diagram" (spec 15). */
 export function bringBackChange(
     view: string,
     graph: Graph,
@@ -204,13 +180,8 @@ export function bringBackChange(
 }
 
 /**
- * The calculated layout (spec 15) of view `view`, drawn now as `graph`,
- * from `calculated`, the same view laid out by
- * `calculatedGraph`: every element in whole units, Dagre's vertices on
- * every relationship (none with `vertices` off), and the canvas fitted by
- * Auto's rule with the content in its middle, which keeps every element off
- * (0,0). `routing`, `position` and `jump` stay as they are. Always one
- * change, which undoes positions, vertices and canvas together.
+ * "Calculate layout" (spec 15): centering on an Auto canvas keeps every element
+ * off (0,0). Always one change, so one undo restores it all.
  */
 export function calculatedChange(
     view: string,

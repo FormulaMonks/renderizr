@@ -1,3 +1,5 @@
+/** The React Flow engine: mounts the island behind the engine contract. */
+
 import { options } from "preact";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -40,28 +42,16 @@ import {
 import { ShownListeners } from "./shown";
 
 /*
- * `react` is Preact's compatibility layer here (ADR 28). Preact runs effects
- * after the next frame; React runs them as soon as it commits an update from
- * the page's store. React Flow takes its nodes and edges in an effect, so on
- * Preact's timing a step, a scheme or a discarded edit reached the canvas a
- * frame after the page changed it. Running effects right after the commit
- * keeps the canvas in step with the page, as it was on React.
+ * Preact (ADR 28) runs effects a frame late, so React Flow took a step a frame
+ * after the page; run them right after the commit, as React does.
  */
 options.requestAnimationFrame = queueMicrotask;
 
-/** Hears that an element or a relationship was activated, and where. */
 type ActivationListener = (id: string, anchor: Anchor) => void;
 
 /**
- * Mount the React Flow engine into `target` and resolve once the first view
- * is painted (spec section 5). The island mounts only once `target` has a
- * size. Aborting `signal` before then drops the wait, or unmounts the
- * unpainted root, and the promise rejects with an `AbortError`.
- *
- * The engine owns one animation player (spec 11). Only `showView`, which
- * stops it first, and `stop` end an animation: scheme, label, font and size
- * changes never reach the player, so they keep the step, the play state and
- * the time left on the step. Play holds while the page is hidden.
+ * Resolves once the first view is painted (spec 5); mounts only once `target`
+ * has a size.
  */
 export function mountEngine(
     target: HTMLElement,
@@ -76,13 +66,8 @@ export function mountEngine(
 
         // Edit mode swaps the workspace in place (`setWorkspace`).
         let model = new WorkspaceModel(options.workspace, options.set);
-        /**
-         * The workspace as last saved, whose `lastModifiedUser`,
-         * `lastModifiedAgent` and `lastModifiedDate` the title block gives,
-         * which the model drops.
-         * Edit mode swaps it only on a save, so unsaved changes keep the
-         * saved date.
-         */
+        // The title block reads `lastModified*` from here, since the model
+        // drops them; only a save swaps it, so unsaved changes keep the date.
         let workspace = options.workspace;
         const font = options.font ?? null;
         const fontMetrics = options.fontMetrics ?? null;
@@ -113,21 +98,12 @@ export function mountEngine(
         let mounted = false;
 
         const player = new AnimationPlayer();
-        /**
-         * The view last painted and how many steps it plays. The island
-         * paints only a view it has not painted last, so a view shown again
-         * before another one paints takes its steps back from here.
-         */
+        // The island skips repainting the view it painted last, so a view
+        // shown again takes its steps back from here.
         let painted: { key: string; steps: number } | null = null;
-        /**
-         * Set by `setWorkspace` while the view it kept waits to be painted
-         * again, which keeps the step shown when the view still has it.
-         */
+        // Keeps the step shown across `setWorkspace` while the view has it.
         let reloading = false;
-        /**
-         * The graph the island last drew, edited layout, scheme and labels
-         * included, which an export serializes (ADR 21).
-         */
+        // What an export serializes (ADR 21).
         let drawn: Graph | null = null;
         player.onChanged(({ step }) => {
             if (step !== store.get().step) store.set({ step });
@@ -227,12 +203,8 @@ export function mountEngine(
             showView(key) {
                 if (key === store.get().key) return;
                 if (!model.findViewByKey(key)) return;
-                // The animation ends with the view it belongs to; the new
-                // view's steps load once it is painted, or at once for the
-                // view painted last, which paints nothing new. The key and
-                // the full view arrive together: a step cleared on the
-                // outgoing view first would refit it under zoomOnAnimation
-                // just before the new view paints.
+                // Clearing the step in the same change keeps zoomOnAnimation
+                // from refitting the outgoing view before the new one paints.
                 store.set({ key, step: null });
                 player.load(painted?.key === key ? painted.steps : 0);
             },
@@ -263,8 +235,6 @@ export function mountEngine(
                 const view = model.findViewByKey(graph.key);
                 if (!view) throw new Error(`No view ${graph.key}`);
                 const { step, layouts } = store.get();
-                // The canvas frames the export, as edited and unsaved in
-                // edit mode; a view that stores none takes Auto's frame.
                 const edited = __RENDERIZR_EDIT_MODE__
                     ? layouts.get(graph.key)
                     : undefined;
@@ -303,7 +273,6 @@ export function mountEngine(
             stop: () => player.stop(),
             onAnimationChanged: (callback) => player.onChanged(callback),
             onViewShown(callback) {
-                // A late subscriber still hears about the view already shown.
                 return shown.add(({ view, perspectives }) =>
                     callback(view, player.state, perspectives),
                 );
@@ -339,15 +308,14 @@ export function mountEngine(
 
         const onPainted = (key: string, graph: Graph) => {
             drawn = graph;
-            // Compiled out of every build but the acceptance harness's (spec 15.1).
+            // Only the acceptance harness's build keeps this (spec 15.1).
             if (__RENDERIZR_ENGINE_REPORT__) {
                 writeReport(document, engineReport(graph));
                 exposeExport(window, engine.exportView);
             }
             painted = { key, steps: graph.animation?.steps.length ?? 0 };
             if (__RENDERIZR_EDIT_MODE__ && reloading) {
-                // The same view from a workspace swapped in: the step shown
-                // stays while the view still has it (spec 6.3).
+                // Keeps the step shown while the view still has it (spec 6.3).
                 reloading = false;
                 const { steps, step } = player.state;
                 const kept = step !== null && step <= painted.steps;

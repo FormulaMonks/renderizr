@@ -1,9 +1,6 @@
 /**
- * The layout change an arranging command makes (spec 13): align,
- * distribute or a nudge moves some elements of a built graph, and the
- * relationships whose two ends move alike take their vertices along (spec
- * 12.3). The page hands the change back through `setLayout`, as it does a
- * drop (ADR 18).
+ * The layout change an arranging command (align, distribute, nudge) makes
+ * (spec 13), handed back through `setLayout` like a drop (ADR 18).
  */
 
 import type {
@@ -23,16 +20,14 @@ import { storedRoutes } from "./commands";
 import { type DragPositions, dropChange } from "./drag";
 import type { Graph } from "./graph";
 
-/** An arranging command and what it takes. */
 export type Arrangement =
     | { align: AlignEdge }
     | { distribute: DistributeAxis }
     | { nudge: Point };
 
 /**
- * The change `arrangement` makes to `selection`, element ids in selection
- * order with the reference element first, on view `view` drawn as `graph`;
- * `null` below the command's minimum or when nothing moves (spec 13.4).
+ * `selection` lists the reference element first. `null` below the command's
+ * minimum or when nothing moves (spec 13.4).
  */
 export function arrangeChange(
     view: string,
@@ -68,12 +63,7 @@ export function arrangeChange(
 }
 
 /**
- * The change that moves the elements of `positions` on view `view`, drawn
- * as `graph` with edited layout `edited`, or `null` when none of them
- * moves. Like a drop, it saves whole units and never (0,0), and the first
- * change to a view carries every element and the canvas. A relationship
- * whose source and target both move by the same amount moves its stored
- * vertices by that amount too; every other relationship keeps them.
+ * Saves like a drop; vertices move only when both ends move alike (spec 12.3).
  */
 export function moveChange(
     view: string,

@@ -1,9 +1,6 @@
 /**
- * Edit mode's changes to one edge (spec 12): a vertex added, moved or
- * removed, a side chosen for an edge end, a label slid along its route and
- * a routing mode set, as plain functions from a built graph to one layout
- * change. The page hands each change back through `setLayout`, as it does a
- * drop (ADR 18).
+ * Edit mode's changes to one edge (spec 12): vertices, edge ends, label
+ * position and routing, handed back through `setLayout` like a drop (ADR 18).
  */
 
 import type {
@@ -31,7 +28,6 @@ const sameRoute = (a: readonly Point[] = [], b: readonly Point[] = []) =>
     a.length === b.length &&
     a.every((point, i) => point.x === b[i].x && point.y === b[i].y);
 
-/** The fields of `route` as `edge` draws them now, computed values included. */
 const drawnRoute = (edge: EdgeLine, route: EditedRoute): EditedRoute => ({
     ...(route.vertices && { vertices: edge.vertices }),
     ...(route.routing && { routing: edge.routing }),
@@ -39,11 +35,8 @@ const drawnRoute = (edge: EdgeLine, route: EditedRoute): EditedRoute => ({
 });
 
 /**
- * The change that sets `route` on the edge `key` of view `view`, drawn as
- * `graph` with edited layout `edited`, or `null` when the edge draws that
- * way already. `before` holds the fields as drawn, routing modes from
- * styles and placed labels included; the view's first change also carries
- * every element and the canvas (spec 7.3, 9.2).
+ * `before` holds the fields as drawn, routing from styles included; a view's
+ * first change also carries every element and the canvas (spec 7.3, 9.2).
  */
 export function routeChange(
     view: string,
@@ -67,10 +60,7 @@ export function routeChange(
     return fieldsChange(view, before, after);
 }
 
-/**
- * `edge`'s vertices with one added at `point`, in whole units, on the leg
- * of its route the point is on (spec 12.3).
- */
+/** Adds the vertex on the leg of the route that holds `point` (spec 12.3). */
 export function withVertex(edge: EdgeLine, point: Point): Point[] {
     const vertices = [...edge.vertices];
     vertices.splice(
@@ -82,11 +72,8 @@ export function withVertex(edge: EdgeLine, point: Point): Point[] {
 }
 
 /**
- * `edge`'s vertices once an edge-end drag on its `end`, the end on `box`,
- * drops at `pointer` (spec 12.4): the vertex that holds the side nearest
- * the pointer goes first (or last), in place of the one there while that
- * one still holds a side, ahead of it otherwise. `reach` is how near the
- * side's middle snaps, in model units.
+ * The side vertex replaces the end vertex when that one holds a side, else
+ * goes ahead of it (spec 12.4). `reach` is the snap distance in model units.
  */
 export function sideChange(
     edge: EdgeLine,
@@ -106,9 +93,8 @@ export function sideChange(
 }
 
 /**
- * What a vertex of edge `key` dragged at `index` snaps to (spec 11): every
- * element, every other vertex in the view and the edge's own edge ends,
- * each vertex and end as a box of no size.
+ * What a dragged vertex snaps to (spec 11): elements, other vertices and its
+ * edge ends.
  */
 export function vertexTargets(
     graph: Graph,
