@@ -61,7 +61,7 @@ export function wrapLeafLines(
     for (const paragraph of breakLines(text).split("\n")) {
         let line = "";
         for (const word of paragraph.split(" ").filter(Boolean)) {
-            word.split(HYPHEN_BREAK).forEach((piece, index) => {
+            for (const [index, piece] of word.split(HYPHEN_BREAK).entries()) {
                 const joint = line && index === 0 ? " " : "";
                 const longer = `${line}${joint}${piece}`;
                 if (line && measure(longer, fontSize, bold) > width) {
@@ -70,7 +70,7 @@ export function wrapLeafLines(
                 } else {
                     line = longer;
                 }
-            });
+            }
         }
         lines.push(line);
     }

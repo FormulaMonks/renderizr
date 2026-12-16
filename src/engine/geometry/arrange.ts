@@ -131,10 +131,10 @@ function distributeMiddles(boxes: readonly ArrangedBox[]): Positions {
     const first = middle(sorted[0]);
     const step =
         (middle(sorted[sorted.length - 1]) - first) / (sorted.length - 1);
-    sorted.slice(1, -1).forEach((box, index) => {
+    for (const [index, box] of sorted.slice(1, -1).entries()) {
         const at = first + step * (index + 1);
         place(positions, box, "y", at - offsetOf(box, "middle"));
-    });
+    }
     return positions;
 }
 
