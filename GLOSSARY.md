@@ -65,8 +65,20 @@ An element in a stored layout that has no coordinates of its own, which the work
 _Avoid_: new element, orphan, missing position
 
 **Boundary**:
-A container drawn around elements that share a parent: a software system in a container view, a container in a component view, a group, or a deployment node. The engine draws an element as a boundary when at least one of its children is in the view, and as an ordinary element otherwise; a group is always a boundary. A boundary takes its size and position from its children, never from coordinates of its own. Boundaries nest. A boundary takes no interaction: it offers no activation targets, even when the element it is drawn for has some.
+A container drawn around elements that share a parent: a software system in a container view, a container in a component view, a group, or a deployment node. The engine draws an element as a boundary when at least one of its children is in the view, and as an ordinary element otherwise; a group is always a boundary. A boundary takes its size and position from its children, never from coordinates of its own. Boundaries nest. A boundary takes no interaction: it offers no activation targets, even when the element it is drawn for has some. Under a provider style, a collapsed node draws as its element instead of as a boundary.
 _Avoid_: group (one kind of boundary), cluster, subflow
+
+**Provider style**:
+A way of drawing a deployment view the way an infrastructure platform draws its own architecture diagrams, chosen per view with the view property `renderizr.style`: `aws`, `google-cloud`, `azure`, `oracle-cloud`, `kubernetes`, `openshift` or `self-hosted`. Elements draw icon-only, and each boundary takes a boundary style.
+_Avoid_: theme (a theme only supplies tag styles), skin
+
+**Boundary style**:
+The look a provider style gives a deployment node's boundary for the kind of infrastructure the node stands for (a region, a network, a zone, a rack, a namespace): border, fill, corner icon and where its name sits. A node takes it from its tags or its technology.
+_Avoid_: group style (a Structurizr element style on a group), group kind, provider group, theme
+
+**Collapsed node**:
+A deployment node that draws as the one element it wraps instead of as a boundary, under a provider style. The element names the node in its description line.
+_Avoid_: service node, folded node
 
 **Workspace semantics**:
 Everything the workspace says about how a view should look: coordinates, tag styles, themes, shapes, routing and color schemes. The engine honors these; how it draws them is its own.

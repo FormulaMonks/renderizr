@@ -4,7 +4,9 @@ Date: 2026-10-02
 
 ## Status
 
-Accepted
+Amended
+
+Amended by [34. Draw deployment views in provider styles](0034-draw-deployment-views-in-provider-styles.md).
 
 References [2. Draw diagrams from workspace semantics](0002-draw-diagrams-from-workspace-semantics.md): it draws a childless deployment node where Structurizr removes it.
 
