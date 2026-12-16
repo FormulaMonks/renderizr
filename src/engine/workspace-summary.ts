@@ -1,3 +1,5 @@
+/** Summarizes a workspace JSON for the header and documentation pages. */
+
 import type { WorkspaceSummary } from "../components/navigation";
 import {
     type DocumentedWorkspace,
@@ -5,11 +7,8 @@ import {
 } from "../model/documentation";
 
 /**
- * The header and documentation summary of a workspace JSON: empty text for a
- * missing name or description, now for a missing date, and empty lists for
- * missing documentation. `documentation` holds the workspace's own, and
- * `offers` says whether any documentation scope carries sections or
- * decisions.
+ * `offers` covers every documentation scope, `documentation` only the
+ * workspace's own.
  */
 export function summarizeWorkspace(
     json: Record<string, unknown> & {

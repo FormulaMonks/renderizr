@@ -1,57 +1,39 @@
 /**
- * Where each unplaced element of a stored layout goes (spec 7.2, ADR 10).
- * The rest of the view keeps its coordinates; an element the workspace left
- * at (0,0) is put next to the elements it relates to, in the first slot that
- * keeps clear of everything else, instead of being piled in the top-left
- * corner the way Structurizr's renderer does.
+ * Puts each element a stored layout left at (0,0) next to the elements it
+ * relates to, not piled in the top-left corner (spec 7.2, ADR 10).
  */
-
 import { type Bounds, boundsOf, type Size } from "./bounds";
 
-/** The clearance a slot keeps from placed elements and foreign boundaries. */
 export const UNPLACED_GAP = 60;
 
-/**
- * The room a relationship's label keeps on either side, between it and each
- * element it sits between, when a slot is spaced for it.
- */
+/** Room on either side of a relationship's label, so it covers neither end. */
 export const LABEL_CLEARANCE = 20;
 
-/** How many separations out from a neighbor slots are tried. */
 const STEPS = [1, 2, 3];
 
 export type UnplacedElement = {
     id: string;
     width: number;
     height: number;
-    /** The boundaries around it, innermost first. */
+    /** Innermost first. */
     ancestors: string[];
 };
 
-/** Where an unplaced element was put: its new top-left. */
+/** The new top-left. */
 export type Placement = { id: string; x: number; y: number };
 
-/**
- * Every boundary's box by id, derived around the elements placed so far, so
- * that a boundary grows as its children are placed.
- */
+/** Boundaries grow as their children are placed (ADR 9). */
 export type DeriveBoundaries = (
     placed: ReadonlyMap<string, Bounds>,
 ) => ReadonlyMap<string, Bounds>;
 
 export type UnplacedInput = {
-    /** Elements already where they will be drawn, by id. */
     placed: ReadonlyMap<string, Bounds>;
-    /** The elements to place, in view order. */
+    /** In view order. */
     unplaced: UnplacedElement[];
-    /**
-     * Source and target of each relationship in the view, and the size of
-     * its label when it says something.
-     */
+    /** The label size is there when the label says something. */
     relationships: ReadonlyArray<readonly [string, string, Size?]>;
-    /** How far from a neighbor a slot starts, and how far apart slots step. */
     separation: number;
-    /** Every boundary's box, derived around what has been placed so far. */
     boundaries: DeriveBoundaries;
 };
 
@@ -60,7 +42,6 @@ const centerOf = (box: Bounds) => ({
     y: box.y + box.height / 2,
 });
 
-/** The mean of the centers of `boxes`, or undefined when there are none. */
 function centroidOf(boxes: Bounds[]): { x: number; y: number } | undefined {
     if (!boxes.length) return undefined;
     const centers = boxes.map(centerOf);
@@ -70,10 +51,8 @@ function centroidOf(boxes: Bounds[]): { x: number; y: number } | undefined {
     };
 }
 
-/** A gap along each axis. */
 type Gap = { x: number; y: number };
 
-/** Whether `a` and `b` come closer than `gap` on both axes at once. */
 const crowds = (a: Bounds, b: Bounds, gap: Gap) =>
     a.x < b.x + b.width + gap.x &&
     b.x < a.x + a.width + gap.x &&
@@ -86,11 +65,7 @@ const contains = (outer: Bounds, inner: Bounds) =>
     inner.x + inner.width <= outer.x + outer.width &&
     inner.y + inner.height <= outer.y + outer.height;
 
-/**
- * The slots around `neighbor` for a `width` × `height` element: one `gap`
- * past its edge and then a step further, below, right, left and above,
- * centered on it across the other axis.
- */
+/** Below, right, left and above, one `gap` out and then a step further each. */
 function slotsAround(
     neighbor: Bounds,
     width: number,
@@ -125,14 +100,8 @@ function slotsAround(
 }
 
 /**
- * The placed elements `element` relates to, each once, and the gap a slot
- * keeps from each: one `separation`, widened along x to fit the widest label
- * of any relationship between them beside it and along y to fit the tallest
- * above or below it, with `LABEL_CLEARANCE` on either side. Without it, a
- * label drawn between two elements a separation apart covers one of them
- * whenever it is wider or taller than the gap. Listing a neighbor once per
- * relationship weighted the centroid by relationship count, so two parallel
- * relationships pulled the element toward that neighbor.
+ * Each neighbor once, or parallel relationships pull the centroid toward it.
+ * Gaps widen to fit labels, which would otherwise cover an element.
  */
 function neighborsOf(
     element: string,
@@ -148,8 +117,6 @@ function neighborsOf(
                 : target === element
                   ? source
                   : undefined;
-        // The element itself is not placed yet, so a relationship to itself
-        // finds no box here.
         const box = other === undefined ? undefined : placed.get(other);
         if (!box) continue;
         if (!gaps.has(box)) neighbors.push(box);
@@ -166,16 +133,11 @@ function neighborsOf(
     return { neighbors, gaps };
 }
 
-/** The clearance every placement keeps, along both axes. */
 const CLEAR: Gap = { x: UNPLACED_GAP, y: UNPLACED_GAP };
 
 /**
- * Whether putting `element` at `slot` keeps each boundary around it clear of
- * `obstacles`: the placed elements and the boundaries it is not inside. Each
- * boundary is derived again with the element in it, since a slot clear of
- * everything can still stretch the element's boundary back across a
- * non-member on the way to its other members. An overlap the stored layout
- * already had is the author's, so only what the slot adds counts.
+ * A clear slot can still stretch the element's boundary across a non-member.
+ * Overlaps the stored layout already had are the author's, so they pass.
  */
 function keepsBoundariesClear(
     element: UnplacedElement,
@@ -200,13 +162,8 @@ function keepsBoundariesClear(
 }
 
 /**
- * Where an element with no free slot goes: right of `view`, at least
- * `UNPLACED_GAP` past it, stepping a further `UNPLACED_GAP` right while the
- * spot does not `fit`. A separation under the gap put it closer than any
- * slot may come. Once it is `reach` past the first spot it is clear of
- * every placed element and label gap; what blocks it then is a boundary of
- * its own stretching back to its other members, which no step right can
- * clear, so the first spot stands.
+ * Right of the view. Past `reach` only the element's own boundary can block
+ * it, which no step right clears, so the first spot stands.
  */
 function fallback(
     element: UnplacedElement,
@@ -230,14 +187,8 @@ function fallback(
 }
 
 /**
- * Place each unplaced element in view order: try the slots around every
- * related element already placed, nearest the centroid of those neighbors
- * first, preferring slots inside the element's own boundary, and take the
- * first that keeps `UNPLACED_GAP` from every placed element and from every
- * boundary it is not inside, and its label gap from every related element,
- * without growing a boundary around it within `UNPLACED_GAP` of anything
- * outside it. Without one, it goes to the right of the view. Each placement
- * counts as placed for the next. Placed elements never move.
+ * Tries slots nearest the neighbors' centroid first, inside the element's own
+ * boundary first. Placed elements never move.
  */
 export function placeUnplaced(input: UnplacedInput): Placement[] {
     const placed = new Map(input.placed);

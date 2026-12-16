@@ -1,26 +1,19 @@
 /**
- * Jump-overs (spec 10.11): a semicircle an edge draws where it crosses
- * another edge, so the crossing does not read as a junction. Which edge of
- * two draws the jump-over is decided in `route-view.ts`; this module finds
- * the crossings on one route and writes its path data with the jump-overs in.
+ * Jump-overs (spec 10.11): semicircles where one route crosses others.
+ * `route-view.ts` decides which edge of two draws it.
  */
 
 import type { Point } from "../shapes/types";
 import { num } from "../shapes/outline";
 import { distance, pathPoint, polylinePath } from "./path";
 
-/** A jump-over's radius for an edge of `thickness`: about 3t + 3. */
 export const jumpRadius = (thickness: number): number => 3 * thickness + 3;
 
-/** One jump-over: on which segment of the route, and where it crosses. */
 export type JumpOver = { segment: number; at: Point };
 
 const cross = (a: Point, b: Point) => a.x * b.y - a.y * b.x;
 
-/**
- * Where segment `a`–`b` properly crosses segment `c`–`d`, as the fraction of
- * the way from `a` to `b`; `null` when they are parallel, only touch, or miss.
- */
+/** The fraction along `a`–`b`; `null` when parallel, touching or missing. */
 function crossing(a: Point, b: Point, c: Point, d: Point): number | null {
     const ab = { x: b.x - a.x, y: b.y - a.y };
     const cd = { x: d.x - c.x, y: d.y - c.y };
@@ -32,11 +25,7 @@ function crossing(a: Point, b: Point, c: Point, d: Point): number | null {
     return t > 0 && t < 1 && u > 0 && u < 1 ? t : null;
 }
 
-/**
- * The jump-overs `route` makes over `others`, in order along it. A crossing
- * closer than two radii to a bend or an end, or to the jump-over before it,
- * is drawn plainly: there is no room for the whole semicircle.
- */
+/** Skips crossings within two radii of a bend, an end or the last jump-over. */
 export function jumpOversOf(
     route: Point[],
     others: Point[][],
@@ -69,11 +58,7 @@ export function jumpOversOf(
     return jumpOvers;
 }
 
-/**
- * SVG path data for the polyline `route` with a semicircle of `radius` at
- * each of `jumpOvers`. Every one bulges the same way for the same heading:
- * up on a rightward segment, right on a downward one.
- */
+/** Each bulges up on a rightward segment, right on a downward one. */
 export function jumpPath(
     route: Point[],
     jumpOvers: JumpOver[],

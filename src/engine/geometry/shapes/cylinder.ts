@@ -23,9 +23,8 @@
  */
 
 /**
- * Cylinder, Bucket and Pipe: the shapes with an elliptical lid. Each draws as
- * upstream's single stroked path, inner rim included, while the silhouette
- * leaves the rim out because it lies inside the fill.
+ * Cylinder, Bucket and Pipe. Each draws as upstream's single stroked path,
+ * inner rim included; the silhouette leaves out the rim inside the fill.
  */
 
 import {
@@ -42,11 +41,10 @@ import {
 /** Half the depth of a lid or an end cap: upstream's `ry` and `rx` are 60. */
 const LID = 30;
 
-/** Path data for an SVG arc of radii `rx`, `ry` to `(x, y)`. */
 const arcTo = (rx: number, ry: number, sweep: 0 | 1, x: number, y: number) =>
     `A ${num(rx)} ${num(ry)} 0 0 ${sweep} ${num(x)} ${num(y)}`;
 
-/** Upstream's lid: the lower half (the inner rim), then the upper half. */
+/** As upstream's: the lower half (the inner rim), then the upper half. */
 const lid = (width: number, depth: number) =>
     [
         `M 0 ${num(depth)}`,
@@ -57,11 +55,7 @@ const lid = (width: number, depth: number) =>
 export const cylinder: ShapeBuilder = (width, height, strokeWidth) =>
     cylinderWithLid(LID)(width, height, strokeWidth);
 
-/**
- * A Cylinder whose lid and base are `depth` deep in place of upstream's
- * 30, for a sequence diagram's database, whose body would otherwise be
- * squashed between them.
- */
+/** For a sequence diagram's database, whose body upstream's 30 would squash. */
 export const cylinderWithLid =
     (depth: number): ShapeBuilder =>
     (width, height) => {
@@ -92,10 +86,8 @@ export const cylinderWithLid =
     };
 
 /**
- * A Cylinder's lid on walls that slope in by a tenth of the width, closed by a
- * shallower arc twice the lid's depth. That arc's chord sits `c` above the
- * box and it bulges `0.8c` below the chord, so it stops `0.2c` (6) short of
- * the bottom of the box, as upstream's does.
+ * The bottom arc's chord sits `c` above the box's bottom and bulges `0.8c`
+ * below it, so it stops `0.2c` short, as upstream's does.
  */
 export const bucket: ShapeBuilder = (width, height) => {
     const c = Math.min(LID, height / 2);
@@ -135,10 +127,6 @@ export const bucket: ShapeBuilder = (width, height) => {
     };
 };
 
-/**
- * A Cylinder on its side. The label sits between the left cap's rim and the
- * right cap, centered on upstream's pipe face.
- */
 export const pipe: ShapeBuilder = (width, height) => {
     const c = Math.min(LID, width / 2);
     const r = height / 2;

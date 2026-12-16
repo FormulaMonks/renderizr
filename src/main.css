@@ -1,27 +1,17 @@
 /*
- * Theme tokens.
- *
- * `:root` carries the light palette; `:root[data-theme="dark"]` overrides it.
- * `components/theme.ts` always resolves the reader's preference (including
- * "system") to a concrete `data-theme` attribute on <html>, and an inline
- * script in index.html does the same before the first paint — so component CSS
- * never needs a `prefers-color-scheme` query.
- *
- * The diagram canvas has its own, independent scheme; see
- * `<html data-diagram-theme>` in `pages/diagrams.module.css`.
+ * Theme tokens and base styles. `components/theme.ts` and index.html always set
+ * `data-theme`, so no CSS needs a `prefers-color-scheme` query.
  */
 :root {
-    /* Brand */
     --color-secondary: rgb(8, 66, 123);
     --color-tertiary: rgb(133, 187, 240);
     --color-external: rgb(153, 153, 153);
 
-    /* Sizes */
     --container-padding: 1.5rem;
     --nav-button-height: 70px;
     --header-height: 4.5rem;
 
-    /* Fonts: numbers that line up down a column, such as decision numbers */
+    /* For numbers that line up down a column, such as decision numbers */
     --font-mono:
         ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
         "Liberation Mono", monospace;
@@ -42,8 +32,8 @@
 :root[data-theme="light"] {
     color-scheme: light;
 
-    /* Darker than the dark-theme blue: the same hue does not carry the same
-  contrast on a near-white background. */
+    /* Darker than the dark theme's blue to keep its contrast on a near-white
+       background. */
     --color-primary: rgb(20, 91, 158);
     --color-primary-foreground: rgb(
         from var(--color-primary) calc(r - 50) calc(g - 50) calc(b - 50)
@@ -62,14 +52,12 @@
     --color-background: rgb(248, 249, 251);
     --color-muted: rgb(96, 105, 118);
 
-    /* Raised / recessed surfaces */
     --color-surface: rgb(255, 255, 255);
     --color-surface-alt: rgb(240, 241, 243);
     --color-surface-hover: rgb(233, 235, 238);
     --color-border: rgb(219, 224, 230);
     --color-border-muted: rgb(228, 230, 234);
 
-    /* Selected state: a tint of the brand color, plus text that reads on it */
     --color-primary-soft: color-mix(
         in srgb,
         var(--color-primary) 12%,
@@ -77,20 +65,17 @@
     );
     --color-primary-soft-foreground: var(--color-primary-foreground);
 
-    /* Code */
     --color-code-background: rgb(240, 241, 243);
     --color-code-foreground: rgb(28, 31, 35);
     --color-code-block-background: rgb(246, 248, 250);
     --color-code-block-border: rgb(216, 222, 228);
 
-    /* GitHub-style alert accents */
     --color-alert-note: rgb(9, 105, 218);
     --color-alert-tip: rgb(26, 127, 55);
     --color-alert-important: rgb(130, 80, 223);
     --color-alert-warning: rgb(154, 103, 0);
     --color-alert-caution: rgb(207, 34, 46);
 
-    /* Decision statuses */
     --color-accepted: rgb(30 116 46);
     --color-amended: rgb(44 105 168);
     --color-draft: rgb(100 106 116);
@@ -99,7 +84,6 @@
     --color-superseded: rgb(110, 116, 126);
     --color-superseded-strong: rgb(154, 103, 0);
 
-    /* Scrollbars */
     --scrollbar-track: rgb(238, 239, 241);
     --scrollbar-thumb: rgb(196, 200, 206);
     --scrollbar-thumb-hover: rgb(160, 165, 173);
@@ -170,9 +154,8 @@
 }
 
 /*
- * Scrollbars follow the page theme. `color-scheme` above is what makes the
- * native ones match: left at `light dark` the UA painted dark scrollbars on a
- * light page whenever the OS was in dark mode.
+ * `color-scheme` above makes native scrollbars match: at `light dark` they
+ * drew dark on a light page whenever the OS was in dark mode.
  */
 * {
     scrollbar-width: thin;
@@ -249,10 +232,7 @@ a:hover {
     outline-offset: 2px;
 }
 
-/*
- * The document owns the scroll. Nothing here is height-locked, so a diagram
- * taller than the viewport simply makes the page longer.
- */
+/* The document owns the scroll; only the diagrams page locks it (ADR 6). */
 #app {
     width: 100%;
     container: app / inline-size;

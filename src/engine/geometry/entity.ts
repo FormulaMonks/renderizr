@@ -1,14 +1,6 @@
 /**
- * An ERD entity as plain numbers (spec: ERD entities): its box, collapsed
- * or expanded, and everything drawn inside it, the attribute rows' tints
- * included, as literal colors the canvas and an export both paint.
- *
- * Collapsed, every entity of a diagram draws at one size in a C4 element's
- * 3:2 proportions, its name bold at the center over its `PK` and `FK`
- * attributes. Expanded, a header holds the name, a row per attribute
- * follows in Mermaid's column order (type, name, keys, comment), and a band
- * at the bottom holds the toggle. An entity without attributes never
- * expands and draws no toggle.
+ * ERD entity layout (spec: ERD entities), collapsed or expanded, with row
+ * tints as literal colors the canvas and an export both paint.
  */
 
 import type { MermaidAttribute } from "../../model/index";
@@ -17,109 +9,84 @@ import type { Size } from "./bounds";
 import { hslToRgb, type Rgb, toHex } from "./color";
 import { LINE_HEIGHT, NAME_SCALE, textSize } from "./label";
 
-/** The space either side of a cell's text. */
 export const CELL_PADDING = 12;
-/** The space around the name, in the header and either side of the box. */
 export const HEADER_PADDING = 15;
-/** The band at the bottom of an entity that holds its toggle. */
 export const TOGGLE_ROOM = 40;
-/** The toggle's diameter. */
 export const TOGGLE_SIZE = 20;
-/** How much larger than the base font an attribute row draws. */
 const ROW_SCALE = 1.1;
-/** A row's height, in multiples of its font size. */
+/** In multiples of the font size. */
 const ROW_LEADING = 1.8;
-/** The gap between a collapsed entity's name and its key lines. */
 const KEYS_GAP = 10;
-/** A collapsed key line's height, in multiples of its font size. */
+/** In multiples of the font size. */
 const KEY_LEADING = 1.4;
-/** A C4 element's proportions, which a collapsed entity keeps. */
+/** A collapsed entity keeps a C4 element's proportions. */
 const ASPECT = 1.5;
 
-/** The columns of an expanded entity, in Mermaid's order. */
+/** Mermaid's order. */
 export const ENTITY_COLUMNS = ["type", "name", "keys", "comment"] as const;
 export type EntityColumn = (typeof ENTITY_COLUMNS)[number];
 
-/** One line of text inside an entity, relative to its box's top-left. */
+/** Relative to the box's top-left. */
 export type EntityText = {
     text: string;
-    /** The column's left edge and width; `middle` centers in it. */
     x: number;
     width: number;
-    /** The top of its line box, `LINE_HEIGHT` times its size tall. */
+    /** The top of a line box `LINE_HEIGHT` times the size tall. */
     y: number;
     fontSize: number;
     bold: boolean;
     italic: boolean;
     color: string;
-    /** Below 1 for the type and comment columns, which read quieter. */
     opacity: number;
     align: "start" | "middle";
-    /** Which part of the entity it is, for a reader of the export. */
     part: "name" | "key" | EntityColumn;
 };
 
-/** A row's tinted backing, relative to the box's top-left. */
+/** Relative to the box's top-left. */
 export type EntityRowBox = {
     x: number;
     y: number;
     width: number;
     height: number;
     fill: string;
-    /** The line along its top, between it and what sits above. */
     rule: string;
 };
 
 export type EntityLayout = {
     collapsed: boolean;
-    /** Whether it draws a toggle: it has an attribute. */
     toggles: boolean;
-    /** Each column's width; 0 for one this state leaves out. */
     columns: Record<EntityColumn, number>;
-    /** The rows' backings, painted over the box's fill, top to bottom. */
     rows: EntityRowBox[];
-    /** Every line of text, the name first. */
     texts: EntityText[];
-    /** The toggle's center and diameter; absent without attributes. */
     toggle?: { x: number; y: number; size: number };
 };
 
-/** What sizing and drawing one entity needs. */
 export type EntityInput = {
     name: string;
     attributes: readonly MermaidAttribute[];
     collapsed: boolean;
-    /** Whether the comment column shows: the descriptions toggle. */
     comments: boolean;
     fontSize: number;
-    /** Whether the name draws bold, as the source's `font-weight` says. */
     bold: boolean;
     family?: string;
     measure: MeasureText;
-    /** The size every collapsed entity of the diagram draws at. */
+    /** Shared by every collapsed entity of the diagram. */
     collapsedSize?: Size;
-    /** The box's fill and text color, which the header and band keep. */
     fill: string;
     color: string;
-    /** The box's border, which the rows stay inside. */
+    /** The rows stay inside the border. */
     strokeWidth: number;
-    /** The source's row colors, which win over the tints of the fill. */
     rowColors?: { odd?: string; even?: string };
 };
 
-/** Whether an attribute shows collapsed: a `PK` or an `FK`, never a `UK` alone. */
+/** A `UK` alone does not count. */
 export const isKey = (attribute: MermaidAttribute) =>
     attribute.keys.includes("PK") || attribute.keys.includes("FK");
 
-/** A collapsed key line: the name and its keys, `id [PK]`. */
 const keyLine = (attribute: MermaidAttribute) =>
     `${attribute.name} [${attribute.keys.join(", ")}]`;
 
-/**
- * The box one collapsed entity needs for its name, its key attributes and
- * its toggle's band above and below, in a C4 element's proportions. The
- * diagram draws every collapsed entity at the largest of these.
- */
+/** The diagram draws every collapsed entity at the largest of these. */
 export function collapsedContent(
     input: Pick<
         EntityInput,
@@ -145,18 +112,13 @@ export function collapsedContent(
     };
 }
 
-/** The toggle's place at the bottom center of a box `size`. */
 const togglePlace = ({ width, height }: Size) => ({
     x: width / 2,
     y: height - TOGGLE_ROOM / 2,
     size: TOGGLE_SIZE,
 });
 
-/**
- * One entity laid out: its box's size and what draws inside it. A
- * collapsed entity, and one without attributes in any state, takes
- * `collapsedSize`, or its own `collapsedContent` without one.
- */
+/** An entity without attributes always lays out collapsed. */
 export function layOutEntity(
     input: EntityInput,
 ): Size & { entity: EntityLayout } {
@@ -255,8 +217,7 @@ export function layOutEntity(
     const rowsWidth =
         columns.type + columns.name + columns.keys + columns.comment;
     const width = Math.max(header, rowsWidth);
-    // The last column shown takes whatever the header leaves over, so the
-    // keys sit right after the name.
+    // The last column takes the header's slack, so keys sit right after the name.
     const last = (["comment", "keys", "name", "type"] as const).find(
         (cell) => columns[cell] > 0,
     );
@@ -318,7 +279,6 @@ export function layOutEntity(
 
 /* ---------------- colors */
 
-/** A color's channels from hex, `rgb()` or `hsl()`; `undefined` for any other. */
 export function parseColor(color: string): Rgb | undefined {
     const value = color.trim().toLowerCase();
     const hex = /^#([\da-f]{3,8})$/.exec(value)?.[1];
@@ -345,20 +305,15 @@ export function parseColor(color: string): Rgb | undefined {
     return undefined;
 }
 
-/** `share` of `color` mixed into `base`, as `color-mix(in srgb, …)` does. */
+/** As `color-mix(in srgb, …)` does. */
 const mix = (color: Rgb, share: number, base: Rgb): string =>
     toHex(color.map((c, i) => c * share + base[i] * (1 - share)) as Rgb);
 
 const WHITE: Rgb = [255, 255, 255];
 const BLACK: Rgb = [0, 0, 0];
-/** What a fill the page can't read tints as. */
 const NEUTRAL: Rgb = [128, 128, 128];
 
-/**
- * An expanded entity's row colors: light alternating tints of its fill
- * with dark text mixed from it, in both schemes, unless the source sets
- * `rowOdd` or `rowEven`.
- */
+/** The same tints in both color schemes, unless the source sets `rowOdd` or `rowEven`. */
 export function rowTints(
     fill: string,
     own: { odd?: string; even?: string } = {},

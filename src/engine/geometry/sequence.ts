@@ -1,19 +1,6 @@
 /**
- * A Mermaid sequence diagram's layout (spec: Sequence diagrams): our own,
- * with no Dagre and no router. One pass over the sequence script with a
- * vertical cursor, a fragment stack and an activation stack per
- * participant, the way Mermaid's `sequenceRenderer.ts` walks its message
- * list. A first pass finds each fragment's width, so the second can wrap
- * its title to that width minus the tab.
- *
- * Every length is Mermaid's `classic` one at 16 px, scaled by 1.5 for the
- * 24 px Renderizr draws Mermaid diagrams at; the participant row is
- * `neo`'s, so every lifeline starts on one line. Text draws at 20 (16
- * scaled by 1.25), a little smaller than the lengths.
- *
- * Pure: the caller hands in each participant's width and the text measure.
- * Notes are items like any other, so a caller that hides them filters them
- * out of the script first and lays it out again.
+ * Sequence diagram layout (spec: Sequence diagrams), walking the script the
+ * way Mermaid's `sequenceRenderer.ts` does, with its `classic` lengths scaled.
  */
 
 import type {
@@ -26,136 +13,89 @@ import { wrapLines } from "./boundary";
 import type { Bounds } from "./bounds";
 import type { Point } from "./shapes/types";
 
-/** How much bigger Renderizr draws a sequence diagram than Mermaid does. */
+/** Mermaid's 16 px to Renderizr's 24 px. Text scales by only 1.25. */
 const S = 1.5;
-/** The size sequence text draws at: Mermaid's 16 px, scaled by 1.25. */
 export const SEQUENCE_TEXT = 16 * 1.25;
-/**
- * One line of text, as a multiple of the text's size: Mermaid's 18 at 16
- * px, scaled by 1.5 like every other length, so a message's pitch is
- * Mermaid's 46 scaled, 69, though the text draws smaller.
- */
+/** Scales like a length, not like the text, so a message keeps Mermaid's pitch. */
 const LINE_SCALE = (18 * S) / SEQUENCE_TEXT;
-/** A participant's least width, and the least distance between two. */
 export const PARTICIPANT_WIDTH = 150 * S;
-/** `neo`'s participant row: max(65, 44 + 6 + label + 6) at 16 px. */
+/** `neo`'s row, so every lifeline starts on one line. */
 export const PARTICIPANT_ROW = Math.max(65, 44 + 6 + 18 + 6) * S;
-/** The participant row, under the short name the layout uses throughout. */
 const ROW = PARTICIPANT_ROW;
-/** The least gap between two participants' boxes: Mermaid's `actorMargin`. */
+/** Mermaid's `actorMargin`. */
 const ACTOR_MARGIN = 50 * S;
-/** The room around a note, a fragment and a box: Mermaid's `boxMargin`. */
+/** Mermaid's `boxMargin`. */
 const BOX_MARGIN = 10 * S;
-/** The padding either side of wrapped text: Mermaid's `wrapPadding`. */
+/** Mermaid's `wrapPadding`. */
 const WRAP_PADDING = 10 * S;
-/** The padding above and below a note's text: Mermaid's `noteMargin`. */
+/** Mermaid's `noteMargin`. */
 const NOTE_MARGIN = 10 * S;
-/** A note's least width: Mermaid's `noteWidth`. */
+/** Mermaid's `noteWidth`. */
 const NOTE_WIDTH = 150 * S;
-/** How far a note left or right of a participant sits from its lifeline. */
 const NOTE_OFFSET = 25 * S;
-/** An activation bar's width; each nested bar steps right by half of it. */
+/** Each nested bar steps right by half of it. */
 export const ACTIVATION_WIDTH = 10 * S;
-/** How far right of its lifeline a message to the same participant loops. */
 const SELF_LOOP = 60 * S;
-/** The extra height a message to the same participant takes below its line. */
 const SELF_EXTRA = 30 * S;
-/** The least room a message to the same participant claims either side. */
 const SELF_REACH = 75 * S;
-/** A fragment's keyword tab: 50 × 20 with a 7 px cut corner. */
 export const TAB = { width: 50 * S, height: 20 * S, cut: 7 * S };
-/** `box … end`: the margin around its participants, and its title's. */
 const GROUP_MARGIN = 5 * S;
-/** The room below the last item, before the footer or where lifelines end. */
 const TAIL = 20 * S;
-/** A sequence number's circle: Mermaid 12 draws about 11 at 16 px, where its source reads 6. */
+/** Mermaid 12 draws about 11, though its source reads 6. */
 export const NUMBER_RADIUS = 11 * S;
-/** A central connection's dot: 5 at 16 px. */
 export const DOT_RADIUS = 5 * S;
 
-/** Lines of text and the box they fill, top-left first. */
 export type SequenceText = { lines: string[]; box: Bounds };
 
 export type SequenceMessage = {
-    /** The message's id in the script. */
     id: string;
     from: string;
     to: string;
-    /**
-     * The points the line passes through, its start first: two for a
-     * straight message; a self-message's cubic loop (`loop`) or its four
-     * right-angled corners.
-     */
     route: Point[];
-    /** Whether `route` is a cubic Bézier's start, two controls and end. */
     loop: boolean;
     label: SequenceText;
     start: MermaidMessage["start"];
     end: MermaidMessage["end"];
     line: MermaidMessage["line"];
-    /** Its sequence number's circle, centered on the line's start. */
     number?: { at: Point; text: string };
-    /** Central connections' dots, on the lifelines. */
     dots: Point[];
 };
 
-/**
- * The messages something holds, as indexes into the layout's `messages`:
- * from `from` up to `to`, not including it, so a range that holds no
- * message has `from` equal to `to`. An animation steps once per message, so
- * this is also the steps it shows at.
- */
+/** Indexes into `messages`, `to` exclusive. Also the animation steps it shows at. */
 export type MessageRange = { from: number; to: number };
 
-/** Whether `range` holds the message at index `message`. */
 export const holds = (range: MessageRange, message: number) =>
     range.from <= message && message < range.to;
 
 export type SequenceFragment = Bounds & {
     fragment: string;
     depth: number;
-    /** The first section's condition. */
     title?: SequenceText;
-    /** Every message inside the fragment, in any of its sections. */
     messages: MessageRange;
-    /** The messages of the first section, which runs up to `sections[0]`. */
     first: MessageRange;
-    /**
-     * The sections after the first (`else`, `and`, `option`), each with the
-     * messages it holds; the first section's condition is the title.
-     */
+    /** After the first; the first section's condition is the title. */
     sections: { y: number; title?: SequenceText; messages: MessageRange }[];
     color?: string;
 };
 
 export type SequenceLayout = {
-    /** Each participant's header box, and its footer box when one draws, by id. */
     participants: Map<string, { head: Bounds; foot?: Bounds }>;
     lifelines: { id: string; x: number; top: number; bottom: number }[];
-    /** Each bar holds the messages from the one that opens it to the last before it closes. */
     activations: (Bounds & {
         id: string;
         depth: number;
         messages: MessageRange;
     })[];
     messages: SequenceMessage[];
-    /**
-     * Each note holds the message written just before it and the one just
-     * after it, or only the first or the last at either end.
-     */
+    /** Each note holds the messages just before and just after it. */
     notes: (Bounds & { lines: string[]; messages: MessageRange })[];
     fragments: SequenceFragment[];
     boxes: (Bounds & { title?: SequenceText; fill?: string })[];
-    /** The size and line height its text was laid out at. */
     text: { size: number; line: number };
     bounds: Bounds;
 };
 
-/**
- * Lay the sequence script out. `widths` holds each participant's width as
- * the page measured its name, by participant id; `text` is the size every
- * label draws at.
- */
+/** The first pass finds fragment widths, so the second can wrap their titles. */
 export function layOutSequence(
     script: MermaidSequence,
     widths: ReadonlyMap<string, number>,
@@ -176,7 +116,6 @@ type Frame = {
     left: number;
     right: number;
     bottom: number;
-    /** The first message placed after the fragment opens. */
     from: number;
     sections: { y: number; title: string; from: number }[];
 };
@@ -207,7 +146,6 @@ function pass(
         for (const id of item.destroys ?? []) destroyed.set(id, position);
     }
 
-    // --- Columns: what sits between two neighbors widens the gap between them.
     const need = order.map(() => 0);
     const widen = (i: number | undefined, room: number) => {
         if (i !== undefined && i >= 0 && i < need.length - 1)
@@ -260,8 +198,7 @@ function pass(
             if (boxOf.has(id)) distance += GROUP_MARGIN;
             if (boxOf.has(previous)) distance += BOX_MARGIN + GROUP_MARGIN;
         }
-        // A participant drawn later, at the message that creates it, moves
-        // over by half its width.
+        // A created participant draws later, so it moves over by half its width.
         if (created.has(id)) distance += width(id) / 2;
         centers.push(centers[i - 1] + distance);
     }
@@ -273,7 +210,6 @@ function pass(
         height: ROW,
     });
 
-    // --- Rows: one cursor down the list.
     const titled = script.boxes.some((box) => box.title);
     const top = titled ? BOX_MARGIN + LINE : 0;
     const participants = new Map<string, { head: Bounds; foot?: Bounds }>();
@@ -286,7 +222,6 @@ function pass(
     }
     let cursor = top + ROW;
 
-    /** Each participant's open bars: where each starts, and its first message. */
     const stacks = new Map<string, { y: number; from: number }[]>(
         order.map((id) => [id, []]),
     );
@@ -295,11 +230,9 @@ function pass(
     const notes: SequenceLayout["notes"] = [];
     const frames: Frame[] = [];
     const closed: (Frame & { to: number })[] = [];
-    // Mermaid numbers every message, shown or not, and an `autonumber`
-    // without a start or step goes on from where it was.
+    // Mermaid numbers every message, shown or not, and continues across `autonumber`.
     const counter = { next: 1, step: 1, visible: false };
 
-    /** The left and right edges of a participant's activation bars, or its lifeline. */
     const edges = (id: string, extra = 0) => {
         const n = (stacks.get(id)?.length ?? 0) + extra;
         const c = x(id);
@@ -313,7 +246,6 @@ function pass(
                       (ACTIVATION_WIDTH / 2) * (n - 1),
               };
     };
-    /** Every open fragment grows to hold what was just placed. */
     const reach = (left: number, right: number, bottom: number) => {
         for (const frame of frames) {
             frame.left = Math.min(frame.left, left);
@@ -353,8 +285,7 @@ function pass(
                 counter.visible = item.visible;
                 return;
             case "activate":
-                // A bar opened right after a message starts on its line,
-                // so it holds that message.
+                // A bar opened right after a message holds that message.
                 stacks.get(item.who)?.push({
                     y: cursor,
                     from:
@@ -386,8 +317,6 @@ function pass(
                     noteWidth = Math.max(noteWidth, width(item.from));
                     left = a - noteWidth / 2;
                 } else {
-                    // Mermaid's span, widened round its middle for text
-                    // that wouldn't fit it.
                     noteWidth = Math.max(
                         Math.abs(b - a) + 2 * NOTE_OFFSET,
                         textWidth,
@@ -400,7 +329,7 @@ function pass(
                     width: noteWidth,
                     height,
                     lines,
-                    // The messages before and after it; the last is settled below.
+                    // `to` is clamped after the last item.
                     messages: {
                         from: Math.max(0, messages.length - 1),
                         to: messages.length + 1,
@@ -469,7 +398,6 @@ function pass(
                 const frame = frames.pop();
                 if (!frame) return;
                 const bottom = Math.max(cursor, frame.bottom) + BOX_MARGIN;
-                // A fragment that holds nothing spans every participant.
                 if (!Number.isFinite(frame.left)) {
                     frame.left = centers[0] ?? 0;
                     frame.right = centers[centers.length - 1] ?? 0;
@@ -491,7 +419,6 @@ function pass(
     const placeMessage = (item: MermaidMessage, position: number) => {
         const self = item.from === item.to;
         const next = script.items[position + 1];
-        // A message that activates its target ends at the bar it opens.
         const opensBar =
             next?.kind === "activate" && next.who === item.to ? 1 : 0;
         const rightward = x(item.to) >= x(item.from);
@@ -500,8 +427,7 @@ function pass(
         let fromX = self || rightward ? from.right : from.left;
         let toX = rightward ? to.left : to.right;
         const creates = item.creates === item.to;
-        // A message that creates its target, or ends a lifeline whose
-        // footer draws on it, stops at that box, as in Mermaid.
+        // A message stops at a box it creates or destroys on a footer, as in Mermaid.
         const destroysTo = script.mirror && item.destroys?.includes(item.to);
         if (creates || destroysTo) {
             const half = width(item.to) / 2 + 3 * S;
@@ -519,8 +445,6 @@ function pass(
         );
         const labelHeight = lines.length * LINE;
         const labelWidth = widthOf(lines);
-        // A box margin and a line's height, then the label's: 46 at 16 px
-        // for one line, and the line sits at the cursor.
         cursor += BOX_MARGIN + LINE + labelHeight;
         const lineY = cursor;
         const numbered = counter.visible || script.numbers;
@@ -574,7 +498,6 @@ function pass(
             cursor += SELF_EXTRA;
             reach(x(item.from) - room, x(item.from) + room, cursor);
         } else {
-            // The sequence number's circle sits on the line's start.
             if (number) fromX += (rightward ? 1 : -1) * NUMBER_RADIUS;
             const route = [
                 { x: fromX, y: lineY },
@@ -588,8 +511,6 @@ function pass(
             );
         }
         if (creates) {
-            // A created participant's box centers on the line, and its
-            // lifeline starts below it.
             participants.set(item.to, {
                 head: headAt(item.to, lineY - ROW / 2),
             });
@@ -608,15 +529,13 @@ function pass(
 
     for (const [position, item] of script.items.entries())
         place(item, position);
-    // A note with no message after it steps with the last one only.
     const end = Math.max(1, messages.length);
     for (const note of notes)
         note.messages = {
             ...note.messages,
             to: Math.min(note.messages.to, end),
         };
-    // A bar nothing closes draws nothing, as in Mermaid: a central
-    // connection's never closes.
+    // A bar nothing closes draws nothing, as in Mermaid.
 
     cursor += TAIL;
     for (const id of order) {
@@ -625,8 +544,7 @@ function pass(
         if (script.mirror) entry.foot = headAt(id, cursor);
         lifelineBottom.set(id, cursor);
     }
-    // Without the footer, every lifeline ends 30 below the last item, in
-    // place of Mermaid's run to y 2000.
+    // Mermaid runs lifelines to y 2000; ours end at the tail.
     const bottom = script.mirror ? cursor + ROW : cursor;
 
     const lifelines = order.flatMap((id) =>

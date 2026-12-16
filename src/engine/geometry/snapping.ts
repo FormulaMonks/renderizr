@@ -1,39 +1,30 @@
-/**
- * Snapping for edit mode (spec 11): where a moving box comes to rest and the
- * alignment guides it draws. Pure geometry, so it runs under `node --test`.
- */
+/** Snapping for edit mode (spec 11): where a moving box rests, with guides. */
 
 import { type Bounds, boundsOf } from "./bounds";
 import type { Point } from "./shapes/types";
 
-/** The grid a moving box snaps to when nothing else is in reach, in model units. */
+/** In model units. */
 export const GRID = 5;
 
 const toGrid = (value: number) => Math.round(value / GRID) * GRID || 0;
 
-/** `point` on the nearest grid point. */
 export const snapToGrid = ({ x, y }: Point): Point => ({
     x: toGrid(x),
     y: toGrid(y),
 });
 
-/**
- * `point`, unless it is exactly (0,0): ADR 10 reads an element there as
- * unplaced, so an edit that lands one on it puts it at (5,0) (spec 7.3).
- */
+/** ADR 10 reads (0,0) as unplaced, so an edit moves it to (5,0) (spec 7.3). */
 export const offOrigin = (point: Point): Point =>
     point.x === 0 && point.y === 0 ? { x: GRID, y: 0 } : point;
 
-/** How close, in screen pixels, a moving box comes before it snaps to a guide. */
+/** In screen pixels. */
 export const GUIDE_REACH = 8;
 
-/** `GUIDE_REACH` in model units at `zoom`, so it stays 8 pixels on screen. */
 export const guideReach = (zoom: number) => GUIDE_REACH / zoom;
 
-/** An alignment guide: a straight line in model units, drawn dashed. */
+/** In model units. */
 export type Guide = { from: Point; to: Point };
 
-/** How far a moving box shifts to come to rest, and the guides it draws. */
 export type Snap = { offset: Point; guides: Guide[] };
 
 /** A box's start, middle and end on one axis. */
@@ -42,10 +33,7 @@ type Lines = [number, number, number];
 const linesX = (b: Bounds): Lines => [b.x, b.x + b.width / 2, b.x + b.width];
 const linesY = (b: Bounds): Lines => [b.y, b.y + b.height / 2, b.y + b.height];
 
-/**
- * The shift on one axis that puts one of `moving`'s lines on the nearest
- * line of a target within `reach`, and that line; ties go to the first found.
- */
+/** Ties go to the first found. */
 function nearestLine(
     moving: Lines,
     targets: readonly Lines[],
@@ -63,17 +51,10 @@ function nearestLine(
     return best;
 }
 
-/** Whether a line of `lines` sits on `at`. */
 const onLine = (lines: Lines, at: number) =>
     lines.some((line) => Math.abs(line - at) < 1e-6);
 
-/**
- * Where a moving box comes to rest (spec 11): on each axis, the nearest
- * left, center or right (top, middle or bottom) of a target within `reach`
- * model units, with a guide across the box and every target on that line;
- * otherwise the box's corner on the 5-unit grid. A selection snaps by the
- * box around it.
- */
+/** Spec 11: aligns to a target's edge or center within `reach`, else to grid. */
 export function snapBox(
     box: Bounds,
     targets: readonly Bounds[],
