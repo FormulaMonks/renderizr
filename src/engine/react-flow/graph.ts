@@ -14,6 +14,12 @@
  * markers at both ends (spec: End markers).
  */
 
+import {
+    collapsedIcon,
+    collapsedMetadata,
+    collapsedName,
+    collapseNodes,
+} from "./collapse";
 import { schemeIcon } from "./scheme-icon";
 import {
     animationOf,
@@ -841,7 +847,7 @@ function drawView(
     if (!resolved) return undefined;
     // "Calculate layout" lays the whole view out as an automatic layout
     // would, with the dialog's options (spec 15).
-    const view: ResolvedView = calculate
+    const laid: ResolvedView = calculate
         ? {
               ...resolved,
               layout: "automatic",
@@ -849,8 +855,12 @@ function drawView(
               automaticLayout: { ...resolved.automaticLayout, ...calculate },
           }
         : resolved;
-    // A deployment view may ask for a provider style (ADR 34).
-    const provider = providerStyleOf(view);
+    // A deployment view may ask for a provider style (ADR 34), which
+    // collapses its service nodes into the elements they run.
+    const provider = providerStyleOf(laid);
+    const { view, collapsed } = provider
+        ? collapseNodes(laid, provider)
+        : { view: laid, collapsed: undefined };
     const animation = animationOf(model, view);
     if (view.image) {
         return {
@@ -920,6 +930,8 @@ function drawView(
         const targets = node
             ? mermaidNodeTargets(model, node.link, key).map(indicatorOf)
             : kindsFor(placed.element);
+        // The collapsed nodes it stands for, outermost first.
+        const nodes = collapsed?.get(placed.id);
         const style: MermaidNodeStyle =
             mermaid && node
                 ? mermaidNodeStyle(model, mermaid, node, colorScheme)
@@ -990,10 +1002,16 @@ function drawView(
             height,
             shape: geometry.shape,
             parts: geometry.parts,
-            name: placed.element.name,
+            name: nodes
+                ? collapsedName(placed.element.name, nodes)
+                : placed.element.name,
             // The technologies toggle hides the whole line, the type with it.
-            metadata:
-                style.metadata && labels.technologies
+            // An element standing for collapsed nodes names them instead.
+            metadata: !labels.technologies
+                ? ""
+                : nodes
+                  ? collapsedMetadata(nodes)
+                  : style.metadata
                     ? getMetadataForElement(model, placed.element, true)
                     : "",
             description:
@@ -1010,7 +1028,14 @@ function drawView(
             border: style.border ?? "Solid",
             opacity: style.opacity / 100,
             ...faded(placed.element),
-            ...iconFor(style.icon, style.color ?? defaults.color, colorScheme),
+            ...iconFor(
+                style.icon ??
+                    (nodes &&
+                        provider &&
+                        collapsedIcon(model, nodes, colorScheme, provider)),
+                style.color ?? defaults.color,
+                colorScheme,
+            ),
             iconPosition: iconPositionOf(style.iconPosition),
             content: geometry.content,
             labelHeight: instances
