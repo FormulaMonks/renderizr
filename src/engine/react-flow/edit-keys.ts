@@ -1,22 +1,16 @@
 /**
- * The island's keys in editing (spec 13.3, 17.2): align, distribute, nudge,
- * select all and a tap on Space, by physical key, so Option's characters on
- * macOS don't get in the way. They work while the canvas has focus. The
- * island reaches this module only behind `__RENDERIZR_EDIT_MODE__`, so
- * builds compile it out (ADR 15). The hooks that wire these keys to the
- * canvas live in the island, which owns React (ADR 3).
+ * The island's keys in editing (spec 13.3, 17.2), read by physical key so
+ * Option's characters on macOS don't get in the way.
  */
 
 import type { AlignEdge, DistributeAxis } from "../geometry/arrange";
 import type { Point } from "../geometry/shapes/types";
 
-/** How far an arrow key nudges the selection (spec 13.3). */
+/** Arrow-key nudge steps, plain and with Shift (spec 13.3). */
 export const NUDGE_STEP = 5;
 
-/** How far an arrow key nudges the selection with Shift held (spec 13.3). */
 export const NUDGE_STEP_LARGE = 50;
 
-/** What an island key does in editing. */
 export type EditKey =
     | { command: "align"; edge: AlignEdge }
     | { command: "distribute"; axis: DistributeAxis }
@@ -37,7 +31,6 @@ const DISTRIBUTE_KEYS: Partial<Record<string, DistributeAxis>> = {
     KeyV: "vertical",
 };
 
-/** Each arrow key as the way it moves the selection. */
 const NUDGE_KEYS: Partial<Record<string, Point>> = {
     ArrowLeft: { x: -1, y: 0 },
     ArrowRight: { x: 1, y: 0 },
@@ -45,17 +38,11 @@ const NUDGE_KEYS: Partial<Record<string, Point>> = {
     ArrowDown: { x: 0, y: 1 },
 };
 
-/** The parts of a key press the island's keys read. */
 export type KeyPress = Pick<
     KeyboardEvent,
     "code" | "altKey" | "shiftKey" | "ctrlKey" | "metaKey"
 >;
 
-/**
- * The island key `event` presses in editing, or `null` (spec 17.2):
- * Alt+A/H/D/W/V/S align, Alt+Shift+H/V distribute, Cmd/Ctrl+A selects every
- * element and the arrow keys nudge, by 50 with Shift.
- */
 export function editKey(event: KeyPress): EditKey | null {
     const mod = event.ctrlKey || event.metaKey;
     if (event.altKey) {
@@ -77,7 +64,6 @@ export function editKey(event: KeyPress): EditKey | null {
     return { command: "nudge", step: { x: way.x * by, y: way.y * by } };
 }
 
-/** What the island's keys drive. */
 export type EditKeyCommands = {
     align?(edge: AlignEdge): void;
     distribute?(axis: DistributeAxis): void;
