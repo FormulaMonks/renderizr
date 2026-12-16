@@ -141,7 +141,7 @@ import {
     type SequenceDrawing,
     type SequenceShape,
 } from "./sequence-graph";
-import { fallbackIconNotice } from "./fallback-icons";
+import { fallbackIcon, fallbackIconNotice } from "./fallback-icons";
 import {
     fittedBox,
     iconAnchor,
@@ -900,6 +900,7 @@ function drawView(
     { calculate, perspective: asked }: DrawOptions = {},
 ): Graph | undefined {
     const colorScheme = SCHEME[scheme];
+    const otherScheme = SCHEME[scheme === "light" ? "dark" : "light"];
     const defaults = SCHEME_DEFAULTS[colorScheme];
     const empty = (view: {
         key: string;
@@ -1036,8 +1037,13 @@ function drawView(
             : kindsFor(placed.element);
         // The collapsed nodes it stands for, outermost first.
         const nodes = collapsed?.get(placed.id);
-        const name = nodes
-            ? collapsedName(placed.element.name, nodes)
+        // An icon-only element shows its own count after its name too, so
+        // the count never pushes its icon out of place.
+        const name = provider
+            ? collapsedName(placed.element.name, [
+                  ...(nodes ?? []),
+                  placed.element,
+              ])
             : placed.element.name;
         const found: MermaidNodeStyle =
             mermaid && node
@@ -1068,7 +1074,19 @@ function drawView(
                 nodes ? collapsedMetadata(nodes) : "",
             );
         const style: MermaidNodeStyle = leaf ? leaf.style : found;
-        if (leaf?.fallback) fallbacks.push(name);
+        // The notice names an element lacking an icon in either scheme, so
+        // both schemes print the same one.
+        const iconIn = (scheme: ModelColorScheme) =>
+            findElementStyle(model, placed.element, scheme, [], perspective)
+                .icon ||
+            (nodes &&
+                provider &&
+                collapsedIcon(model, nodes, scheme, provider));
+        const fallsBack =
+            leaf &&
+            (leaf.fallback ||
+                (fallbackIcon(placed.element.type) && !iconIn(otherScheme)));
+        if (fallsBack) fallbacks.push(placed.element.name);
         // An unknown shape draws as a Box, at the style's size.
         const shape = style.shape ?? "Box";
         const entity = mermaid?.entities.get(placed.id);
@@ -1122,7 +1140,9 @@ function drawView(
               : (fit ?? shapeSize(shape, style.width, style.height));
         const strokeWidth = style.strokeWidth ?? defaults.strokeWidth;
         const geometry = shapeGeometry(shape, width, height, strokeWidth);
-        const count = formatInstanceCount(placed.element.instances);
+        const count = leaf
+            ? undefined
+            : formatInstanceCount(placed.element.instances);
         const instances =
             count === undefined
                 ? undefined

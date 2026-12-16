@@ -339,6 +339,32 @@ test("the view warns once, naming the elements that got a fallback icon", () => 
     ]);
 });
 
+test("a deployment node drawn as an element shows its count after its name, clear of its icon", () => {
+    const source = workspace("aws");
+    source.model.deploymentNodes[0].children[0].instances = "3";
+    const spare = element(graphOf(source), "14");
+    assert.equal(spare.name, "Spare host ×3");
+    assert.equal(spare.instances, undefined, "no count drawn inside the box");
+});
+
+test("the notice names an element by its own name, without its count", () => {
+    const source = workspace("aws");
+    source.model.deploymentNodes[0].children[0].instances = "3";
+    const [notice] = graphOf(source).warnings;
+    assert.match(notice, /"Spare host"/);
+    assert.doesNotMatch(notice, /×3/);
+});
+
+test("the notice is the same in both schemes for an element with an icon in one", () => {
+    const darkOnly = [
+        { tag: "Infrastructure Node", icon: ICON, colorScheme: "Dark" },
+    ];
+    const light = graphOf(workspace("aws", darkOnly)).warnings;
+    const dark = graphOf(workspace("aws", darkOnly), "dark").warnings;
+    assert.deepEqual(dark, light);
+    assert.match(light[0], /"Load balancer"/);
+});
+
 test("the notice names one element in the singular, and none with no names", () => {
     assert.equal(
         fallbackIconNotice("Live", ["Web"]),
