@@ -1,20 +1,6 @@
 /*
- * Collapsed sections: GitHub's `<details>` and AsciiDoc's `[%collapsible]`
- * block, which the build gives the same classes
- * (`scripts/documentation/collapsed-sections.js`). A disclosure triangle that
- * turns, no box, and a body indented one step under the summary. Every color
- * comes from the theme tokens in `main.css`, so both color schemes follow.
- *
- * The triangle hangs in the margin, so the summary lines up with the prose
- * around it, and a nested section's triangle hangs in its parent's indent.
- * In a list item, a table cell or an alert, and at phone width, there is no
- * margin to hang in: the triangle sits at the left edge and the summary
- * follows it.
- *
- * The body's indent is padding, so text written straight after the summary
- * (`<details>` with no blank line) indents too. Where the browser animates
- * `::details-content`, the padding moves onto it: its clip then leaves the
- * indent alone, and a nested triangle hanging there stays whole.
+ * Collapsed sections: a disclosure triangle that turns, no box, and a body
+ * indented one step under the summary.
  */
 :global(.rz-collapsed) {
     --rz-collapsed-gutter: 1.5rem;
@@ -31,17 +17,14 @@
     padding-left: var(--rz-collapsed-inset);
 }
 
-/* In a table cell the section sits tight in its row. */
 :is(td, th) :global(.rz-collapsed) {
     margin: 0;
 }
 
-/* At the top level, the section keeps the measure the prose keeps. */
 :global(.markdown-renderer) > :global(.rz-collapsed) {
     max-width: var(--md-measure);
 }
 
-/* The summary starts at the section's left edge, the triangle in front. */
 :global(.rz-collapsed-summary) {
     position: relative;
     display: block;
@@ -63,7 +46,7 @@
     content: "";
 }
 
-/* The triangle, centered on the summary's first line. */
+/* Centered on the summary's first line. */
 :global(.rz-collapsed-summary)::before {
     content: "";
     position: absolute;
@@ -99,8 +82,6 @@
     margin-bottom: 0;
 }
 
-/* A heading as the summary keeps its size and weight, and folds what sits
-under it. */
 :global(.rz-collapsed-summary) > :is(h1, h2, h3, h4, h5, h6) {
     display: inline;
     margin: 0;
@@ -118,7 +99,8 @@ under it. */
     margin-top: 1.5rem;
 }
 
-/* The triangle hangs in the margin where there is one. */
+/* The triangle hangs in the margin, so the summary lines up with the prose;
+   a list item, table cell, alert or phone has no margin to hang in. */
 :global(.rz-collapsed):not(
         :is(li, td, th, :global(.rz-alert)) :global(.rz-collapsed)
     )
@@ -139,7 +121,8 @@ under it. */
     }
 }
 
-/* Where the browser animates `::details-content`, the body slides open. */
+/* The indent moves onto `::details-content`, so its clip leaves a nested
+   triangle hanging there whole. */
 @supports selector(::details-content) {
     :global(.rz-collapsed) {
         --rz-collapsed-inset: 0px;
@@ -169,8 +152,7 @@ under it. */
     }
 }
 
-/* `collapsed-sections.ts` opens every section before printing, and the
-summary prints flush with its section, without its triangle. */
+/* `collapsed-sections.ts` opens every section before printing. */
 @media print {
     :global(.rz-collapsed-summary)::before {
         display: none;

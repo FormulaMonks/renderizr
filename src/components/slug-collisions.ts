@@ -1,8 +1,6 @@
 /**
- * The author's warning of sibling slug collisions (ADR 30): when two
- * siblings that reach a documentation scope slug the same, the later one's
- * documents take `-2`, and `pnpm dev` and edit mode say so in a toast. A
- * built site never warns.
+ * Warns the author of sibling slug collisions in a toast (ADR 30). A built
+ * site never warns.
  */
 
 import {
@@ -12,10 +10,7 @@ import {
 } from "../model/documentation";
 import { showNotice } from "./toast";
 
-/**
- * A function that tells the author, through `notify`, of the collisions in
- * each workspace it is given, once until they change.
- */
+/** Tells once per distinct set of collisions. */
 export function createSlugCollisionWarner(
     notify: (text: string) => void = showNotice,
 ) {

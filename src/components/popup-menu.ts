@@ -1,14 +1,6 @@
 /**
- * A small menu of actions at an anchor on screen, built from the vanilla
- * `menu` component: the card the target menu and the perspective control
- * open. Arrows walk it, Enter chooses, and Escape, Tab or a click outside
- * closes it. Escape gives focus back to what opened it, so a keyboard
- * reader carries on from there.
- *
- *     const popup = new PopupMenu(host, "target-menu");
- *     popup.open([{ label: "Documentation" }], { x, y }, (index) => ...);
- *
- * An entry with `checked` reads as a radio item, checked or not.
+ * A small menu of actions at an anchor, for the target menu and the
+ * perspective control. Escape gives focus back to what opened it.
  */
 
 import type { Anchor } from "../engine/contract";
@@ -16,34 +8,28 @@ import Component from "./_component";
 import Menu from "./menu";
 import styles from "./popup-menu.module.css";
 
-/** One entry: its label, and whether it is the one chosen, for a radio. */
+/** With `checked`, set or not, the entry reads as a radio item. */
 export type PopupEntry = { label: string; checked?: boolean };
 
-/** What an open popup may take besides its entries. */
 export type PopupOptions = {
     /**
-     * What opened the menu, which Escape gives focus back to and a click
-     * on which leaves the menu to its owner; the focused element when none.
+     * Escape gives focus back to it, and a click on it leaves the menu to its
+     * owner. Defaults to the focused element.
      */
     opener?: HTMLElement | null;
 };
 
 type Item = { id: string; title: string; selectable: false };
 
-/** Where the menu keeps from the viewport's edges when it would spill. */
+/** Kept from the viewport's edges when the menu would spill. */
 const EDGE = 8;
 
-/**
- * Put the menu at `x`, `y` on screen. The stylesheet positions it from two
- * custom properties, set through the CSSOM as `main.ts` sets
- * `--header-height`, which a strict CSP allows.
- */
+/** Set through the CSSOM, which a strict CSP allows. */
 function place(popup: HTMLElement, x: number, y: number) {
     popup.style.setProperty("--menu-x", `${x}px`);
     popup.style.setProperty("--menu-y", `${y}px`);
 }
 
-/** What the open menu shows, which `render()` draws from. */
 type Shown = {
     entries: readonly PopupEntry[];
     anchor: Anchor;
@@ -58,10 +44,6 @@ export default class PopupMenu extends Component {
     #menu: Menu<Item> | null = null;
     #popup: HTMLElement | null = null;
 
-    /**
-     * A menu that opens inside `host`, marked with the attribute
-     * `data-<marker>`.
-     */
     constructor(host: HTMLElement, marker: string) {
         super(host);
         this.#marker = marker;
@@ -71,11 +53,7 @@ export default class PopupMenu extends Component {
         return this.#popup !== null;
     }
 
-    /**
-     * Open the menu of `entries` at `anchor`, in place of any open one;
-     * `choose` hears the index of the entry the reader picks, after the
-     * menu closes.
-     */
+    /** `choose` hears the picked index after the menu closes. */
     open(
         entries: readonly PopupEntry[],
         anchor: Anchor,
@@ -94,7 +72,6 @@ export default class PopupMenu extends Component {
         this.render();
     }
 
-    /** Draw the menu `open` was given, if it is still open. */
     render() {
         const shown = this.#shown;
         this.clear();
@@ -109,9 +86,8 @@ export default class PopupMenu extends Component {
         this.element.appendChild(popup);
         this.#popup = popup;
 
-        // Each entry is an action: the menu reports the choice and paints
-        // none as selected. It stays a list on every screen width, where the
-        // narrow layout would turn a menu into a <select>.
+        // Each entry is an action, and "wide" keeps the list where the narrow
+        // layout would turn it into a <select>.
         const items: Item[] = entries.map((entry, index) => ({
             id: `${this.#marker}-${index}`,
             title: entry.label,
@@ -156,7 +132,6 @@ export default class PopupMenu extends Component {
         );
     }
 
-    /** Shift the menu back inside the viewport when it would spill out. */
     #keepOnScreen(popup: HTMLElement, anchor: Anchor) {
         const box = popup.getBoundingClientRect();
         const right = window.innerWidth - EDGE;
@@ -189,7 +164,6 @@ export default class PopupMenu extends Component {
                 entries[(at - 1 + entries.length) % entries.length]?.focus();
                 return;
             case "Tab":
-                // Leaving the menu by Tab closes it, as any menu does.
                 this.close(false);
                 return;
         }
@@ -202,7 +176,6 @@ export default class PopupMenu extends Component {
         this.close(false);
     };
 
-    /** Close the menu, giving focus back to its opener when asked. */
     close(restoreFocus = true) {
         if (!this.#popup) return;
         const opener = this.#shown?.opener ?? null;
@@ -210,7 +183,6 @@ export default class PopupMenu extends Component {
         if (restoreFocus) opener?.focus();
     }
 
-    /** Take the menu off the page, with its listeners. */
     clear() {
         document.removeEventListener("keydown", this.#onKeyDown);
         document.removeEventListener("pointerdown", this.#onPointerDown);

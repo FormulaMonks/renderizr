@@ -1,3 +1,5 @@
+/** The diagrams page's drawer, which lists the views and switches them. */
+
 import { readSetting, writeSetting } from "../storage";
 import type { ModelView, WorkspaceModel } from "../model";
 import collapseIcon from "bootstrap-icons/icons/arrow-bar-left.svg?raw";
@@ -16,7 +18,6 @@ import { inOtherWorkspace, workspaceOf } from "../workspace-trail";
 import Component from "./_component";
 import styles from "./diagram-navigation.module.css";
 
-/** Every view type the model can produce carries its own mark. */
 const DiagramIcon = new Map([
     ["SystemLandscape", systemLandscapeIcon],
     ["SystemContext", systemContextIcon],
@@ -25,26 +26,14 @@ const DiagramIcon = new Map([
     ["Dynamic", dynamicIcon],
     ["Deployment", deploymentIcon],
     ["Image", imageIcon],
-    // Structurizr lists a Mermaid diagram as the image view it is.
     ["Mermaid", imageIcon],
     ["Custom", customIcon],
     ["Filtered", filteredIcon],
 ]);
 
 /**
- * Structurizr's view names put the distinguishing part last — "Deployment
- * View: Internet Banking System - Live" against "… - Development" — so cutting
- * the end is exactly the wrong half to lose. Trimming the middle keeps both
- * the kind and the thing that tells two views apart.
- *
- * The limit is a budget for the two lines `.name` clamps to, not a taste
- * judgment: the label column is a fixed 226px inside the 17rem drawer, and at
- * the 13.12px semibold body face a realistic view name measures about 7px per
- * character, so two lines hold roughly 64 and word wrapping wastes some of
- * that. 60 fits every view in the Big Bank plc example untouched — the longest,
- * "Component View: Internet Banking System - API Application", is 57 — while
- * still catching names long enough to spill past the clamp, where the browser
- * would cut the end and throw away the half that matters.
+ * Trims the middle, since Structurizr names put what tells views apart last.
+ * The limit fits the two lines `.name` clamps to.
  */
 const shorten = (name: string, limit = 60) => {
     if (name.length <= limit) return name;
@@ -54,10 +43,7 @@ const shorten = (name: string, limit = 60) => {
     return `${name.slice(0, head).trimEnd()}…${name.slice(-tail).trimStart()}`;
 };
 
-/**
- * Two or three letters, enough to tell views apart once the drawer is down to
- * icons and three deployment views all show the same rocket.
- */
+/** Tells views apart once the drawer shows only icons. */
 const abbreviate = (key: string) => {
     const digits = key.match(/(\d+)\s*$/)?.[1];
     const letters = key.replace(/[^A-Za-z]/g, "");
@@ -73,10 +59,6 @@ const abbreviate = (key: string) => {
 const COLLAPSED_KEY = "renderizr:diagramDrawerCollapsed";
 const SCROLL_KEY = "renderizr:diagramDrawerScroll";
 
-/**
- * What the drawer needs from whatever draws the view: which one is on screen,
- * and a way to show another. The diagrams page adapts its `Engine` to it.
- */
 export type ViewSwitcher = {
     getCurrentView(): { key: string } | null | undefined;
     changeView(key: string): void;
@@ -90,28 +72,13 @@ export default class DiagramNavigation extends Component {
     #unlisten: (() => void) | null = null;
     #collapsed = readSetting(COLLAPSED_KEY) === "true";
     #list: HTMLElement | null = null;
-    /**
-     * The view last handed to the diagram. Asking for it again is a no-op, so
-     * a switcher that echoes each change back into `changeView`, or reports a
-     * filtered view's base as current, cannot show the same view endlessly.
-     */
+    /** Stops a switcher that echoes changes back from looping forever. */
     #shown: string | null = null;
-    /**
-     * The workspace of the set the drawer lists the views of, as the
-     * address names it when the drawer is drawn (ADR 26).
-     */
+    /** As the address names it when the drawer is drawn (ADR 26). */
     #workspace: string | null = null;
-    /**
-     * Whether the URL may open a view the drawer doesn't list. The editing
-     * route of a filtered view's base view is one (spec 4.6): the drawer
-     * hides that base, and edit mode still edits it.
-     */
+    /** Edit mode still opens a filtered view's hidden base view (spec 4.6). */
     #reachable: (key: string) => boolean;
-    /**
-     * What a click on a view goes through first. Edit mode holds it while
-     * the view's changes wait for a save (spec 7.5); otherwise it goes at
-     * once.
-     */
+    /** Edit mode holds a click while changes wait for a save (spec 7.5). */
     #guard: (proceed: () => void) => void;
 
     constructor(
@@ -129,7 +96,6 @@ export default class DiagramNavigation extends Component {
         this.#guard = guard;
     }
 
-    /** Whether the URL may open the view `key`. */
     #canOpen(key: string) {
         return (
             this.#navElements.some((el) => el.key === key) ||
@@ -174,18 +140,12 @@ export default class DiagramNavigation extends Component {
         if (search.get("view") === viewKey) return;
         search.set("view", viewKey);
 
-        // Only a click is a navigation. Opening the first view, or following a
-        // URL that already names one, is not — recording those is what made
-        // Back need two presses to go anywhere.
+        // Only a click pushes; recording the rest made Back need two presses.
         const next = { search: search.toString() };
         if (replace) history.replace(next);
         else history.push(next);
     }
 
-    /**
-     * Back, forward, and a link pasted into an already-open tab all arrive
-     * here. Without this the URL and the diagram on screen drift apart.
-     */
     #followUrl = ({
         pathname,
         search,
@@ -207,16 +167,12 @@ export default class DiagramNavigation extends Component {
         return view && this.#canOpen(view) ? view : undefined;
     }
 
-    /** The drawer's scroll position, kept across view changes and reloads. */
     #rememberScroll = () => {
         if (this.#list)
             writeSetting(this.#scrollKey(), String(this.#list.scrollTop));
     };
 
-    /**
-     * Each workspace of a set keeps its own scroll; the landscape keeps the
-     * key a lone workspace has always read.
-     */
+    /** The landscape keeps the key a lone workspace has always read. */
     #scrollKey = () =>
         this.#workspace === null
             ? SCROLL_KEY
@@ -228,7 +184,6 @@ export default class DiagramNavigation extends Component {
         if (Number.isFinite(saved) && saved > 0) this.#list.scrollTop = saved;
     }
 
-    /** Only scrolls when the selected view is actually out of sight. */
     #revealActive(viewKey: string) {
         const item = this.element?.querySelector(
             `li[data-viewkey="${viewKey}"]`,

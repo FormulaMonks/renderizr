@@ -1,3 +1,4 @@
+/* The view's header: its title and the toolbar beside it. */
 .currentView {
     margin: 0.75rem 0;
     display: flex;
@@ -57,18 +58,8 @@
     flex: none;
 }
 
-/*
- * These buttons are *page* chrome — they sit above the canvas, not on it — so
- * they follow the page theme owned by `theme.ts`. Every color is therefore a
- * token: written as literals, or behind a `prefers-color-scheme` query, the
- * buttons would keep whichever colors the operating system implied and ignore
- * the theme switch entirely.
- *
- * The canvas beneath them is the other half of the split: it follows the
- * independent diagram scheme (`<html data-diagram-theme>`), so the toolbar can
- * legitimately be dark while the diagram it controls is light. See
- * `../pages/diagrams.module.css`.
- */
+/* Page chrome, so colors are tokens that follow the page theme, not the
+ * diagram's own scheme. */
 .btnGroup {
     display: flex;
     gap: 0.25rem;
@@ -111,24 +102,16 @@
         );
     }
 
-    /* A view that does not animate shows no animation buttons (spec 11);
-       the group's own display would otherwise beat the attribute. */
+    /* The group's own display would otherwise beat `hidden` (spec 11). */
     &[hidden] {
         display: none;
     }
 
-    /* A label toggle with nothing to change on the view hides the same way,
-       over the buttons' own display (ADR 24). */
+    /* Same for a label toggle with nothing to change (ADR 24). */
     & button[hidden] {
         display: none;
     }
 
-    /*
-     * A toggle that is on reads as on, in either theme, and stays readable as
-     * on while the pointer is over it — the plain hover rule above carries
-     * more specificity, so the "on" look needs its own hover variant or it
-     * disappears exactly when the reader is about to click it again.
-     */
     & button[data-active="true"] {
         color: var(--color-primary);
         background-color: color-mix(
@@ -140,6 +123,7 @@
             color-mix(in srgb, var(--color-primary) 40%, transparent);
     }
 
+    /* The plain hover rule would otherwise erase the "on" look. */
     & button[data-active="true"]:hover:not(:disabled) {
         color: var(--color-primary);
         background-color: color-mix(
@@ -166,12 +150,6 @@
     }
 }
 
-/*
- * On a phone the title takes the width and the controls take the row beneath
- * it, scrolling sideways if there are more than fit. Stacked as two columns
- * they left the heading three lines deep with a badge stranded beside it, and
- * pushed the diagram most of a screen down the page.
- */
 @media (max-width: 767px) {
     .currentView {
         flex-direction: column;
@@ -205,7 +183,6 @@
         flex: none;
     }
 
-    /* Comfortably tappable, which 1.85rem is not. */
     .btnGroup button {
         height: 2.25rem;
         width: 2.25rem;
@@ -217,21 +194,13 @@
     }
 }
 
-/*
- * The edit toolbar (spec 17.1). In editing the reading groups stay where
- * reading shows them, beside the view's title, while the title keeps at
- * least 20rem; past that they move under it together. The edit groups, from
- * arranging to saving, take a row of their own beneath, aligned to the
- * right like the rest. On a phone every group joins the one row that
- * scrolls sideways.
- */
+/* The edit toolbar (spec 17.1): edit groups take their own row on desktop. */
 .readingButtons,
 .editToolbar {
     display: contents;
 }
 
 @media (min-width: 768px) {
-    /* The groups become the header's own items, so they line up with the title. */
     :global(html[data-editing]) .currentView {
         flex-wrap: wrap;
         justify-content: flex-end;
@@ -251,7 +220,6 @@
         flex: none;
     }
 
-    /* Wider than the column, the reading groups wrap among themselves. */
     :global(html[data-editing]) .readingButtons {
         display: flex;
         flex: 0 1 auto;
@@ -269,10 +237,6 @@
     }
 }
 
-/*
- * Edit mode's ways out (spec 4.6): discard, and save and close. The primary
- * color marks them as the ways back to reading.
- */
 .btnGroup button.done {
     color: var(--color-primary);
 }
@@ -283,12 +247,8 @@
     cursor: not-allowed;
 }
 
-/*
- * Where saving stands in editing (spec 17.1), as a dot: yellow while changes
- * wait, gray and pulsing while a save is on its way, green once saved and
- * red when a save failed. Its tooltip and its text, pushed out of sight but
- * read by assistive technology, say the state, and a failure says why.
- */
+/* A dot for where saving stands (spec 17.1); its text stays for screen
+ * readers. */
 .saveStatus {
     align-self: center;
     flex: none;
@@ -322,11 +282,6 @@
     }
 }
 
-/*
- * An export in progress: its button stays disabled and shows the wait. A
- * failed export says so on a row of its own under the buttons, and takes no
- * room while it says nothing.
- */
 .btnGroup button[aria-busy="true"] {
     cursor: progress;
     animation: savePulse 1s ease-in-out infinite alternate;
@@ -344,14 +299,12 @@
     }
 }
 
-/* What the editing route of a view without coordinates says (spec 8). */
 .editNotice {
     margin: 0.25rem 0 0;
     font-size: 0.8rem;
     color: var(--color-muted);
 }
 
-/* A filtered view's way to the editing route of its base view. */
 .editBase {
     align-self: center;
     padding: 0 0.5rem;
@@ -360,11 +313,8 @@
     color: var(--color-primary);
 }
 
-/*
- * The disabled pencil's hint: a tooltip in the top layer, placed under the
- * pencil by script. The popover's own centering is undone so `top` and
- * `left` place it.
- */
+/* Undoes the popover's own centering so the script's `top` and `left` place
+ * the hint. */
 .hint {
     position: fixed;
     inset: auto;

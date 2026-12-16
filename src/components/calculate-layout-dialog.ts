@@ -1,16 +1,12 @@
 /**
- * The "Calculate layout" dialog (spec 15): Structurizr Local's five options
- * for laying out the whole view once, kept in the browser's local storage
- * across views, and "Bring elements back onto the diagram". The run button
- * is the confirmation; undo is the safety net. Only edit mode opens it;
- * builds compile it out (ADR 15).
+ * The "Calculate layout" dialog (spec 15). Only edit mode opens it; builds
+ * compile it out (ADR 15).
  */
 
 import type { CalculateLayoutOptions } from "../engine/contract";
 import own from "./calculate-layout-dialog.module.css";
 import styles from "./unsaved-dialog.module.css";
 
-/** Where local storage keeps the last options, shared by every view. */
 export const OPTIONS_KEY = "renderizr.calculateLayout";
 
 /** Structurizr's defaults (spec 15). */
@@ -38,11 +34,7 @@ const SEPARATIONS = [
 const isSeparation = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value) && value >= 0;
 
-/**
- * The options local storage keeps, each one it lacks or holds wrong taken
- * from the defaults. Storage that throws, as in a private window, gives the
- * defaults.
- */
+/** Storage that throws, as in a private window, gives the defaults. */
 export function readOptions(
     storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage,
 ): CalculateLayoutOptions {
@@ -66,7 +58,6 @@ export function readOptions(
     return options;
 }
 
-/** Keep `options` for the next run, on any view. */
 export function writeOptions(
     options: CalculateLayoutOptions,
     storage: Pick<Storage, "setItem"> | undefined = globalThis.localStorage,
@@ -78,17 +69,11 @@ export function writeOptions(
     }
 }
 
-/** What the dialog's two actions do. */
 export type CalculateLayoutActions = {
     calculate(options: CalculateLayoutOptions): void;
     bringBack(): void;
 };
 
-/**
- * Open the dialog in `container`. "Calculate layout" keeps the options and
- * runs them; "Bring elements back onto the diagram" runs at once; either
- * closes the dialog, as do Cancel and Escape. Focus goes back to what had it.
- */
 export function openCalculateLayout(
     container: HTMLElement,
     actions: CalculateLayoutActions,
