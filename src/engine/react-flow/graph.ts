@@ -1065,7 +1065,7 @@ function drawView(
                 },
                 colorScheme,
                 provider,
-                nodes && labels.technologies ? collapsedMetadata(nodes) : "",
+                nodes ? collapsedMetadata(nodes) : "",
             );
         const style: MermaidNodeStyle = leaf ? leaf.style : found;
         if (leaf?.fallback) fallbacks.push(name);

@@ -302,14 +302,18 @@ test("the element keeps its name, and its metadata line names the collapsed node
     assert.equal(orders.metadata, "Amazon RDS / MySQL");
 });
 
-test("the technologies toggle hides the collapsed nodes' line", () => {
+test("the collapsed nodes' line shows whatever the technologies toggle says", () => {
     const graph = buildGraph(
         new WorkspaceModel(awsWorkspace()),
         "Live",
         "light",
         { ...LABELS, technologies: false },
     );
-    assert.equal(element(graph, "11").metadata, "");
+    assert.equal(
+        element(graph, "11").metadata,
+        "Amazon RDS / MySQL",
+        "the line stands for collapsed nodes, so it stays",
+    );
 });
 
 test("the element takes the innermost tagged node's icon when it has none", () => {
