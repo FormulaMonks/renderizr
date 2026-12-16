@@ -1,10 +1,12 @@
 /**
  * Icon-only elements (ADR 34): in a deployment view with a provider style,
  * an element draws its box at zero opacity, its icon on top and its name
- * below in the provider style's foreground, with no description. Its box is
- * fitted to what it draws, so layout, the router and edit mode's selection
- * see the icon and its name, not a box nobody sees. An element with no icon
- * draws a fallback icon by its type (`fallback-icons.ts`).
+ * below in the provider style's foreground, with no description. Its box
+ * keeps a fixed width and its icon a fixed place, so stored coordinates
+ * line icons up (ADR 17); a fitted box inside it lets layout, boundaries
+ * and edit mode's selection see the icon and its name, not a box nobody
+ * sees. An element with no icon draws a fallback icon by its type
+ * (`fallback-icons.ts`).
  */
 import type {
     ColorScheme,
@@ -111,10 +113,18 @@ function leafText(
     return { height, widest };
 }
 
+/** A rect relative to an element's top-left. */
+type Rect = { x: number; y: number; width: number; height: number };
+
 /**
- * An icon-only element's box, fitted to what it draws: as wide as its icon
- * or its widest line in a 180-wide column, and as tall as its icon, name,
- * metadata and indicator row.
+ * An icon-only element's box (ADR 17, ADR 34): `LEAF_WIDTH` wide, its icon
+ * centered `ICON_TOP_GAP` below its top, its name and metadata below and as
+ * much room again under them, so stored coordinates mean the same whatever
+ * the name: equal `y` lines up icons and equal `x` lines up columns.
+ * `fitted` is the box fitted to what it draws, relative to the box: as
+ * wide as its icon or its widest line in a 180-wide column, and as tall as
+ * its icon, name, metadata and indicator row. Layout, boundaries and edit
+ * mode's selection go by the fitted box.
  */
 export function leafSize(
     leaf: {
@@ -125,20 +135,49 @@ export function leafSize(
         indicators?: boolean;
     },
     measure: MeasureText,
-): { width: number; height: number } {
+): { width: number; height: number; fitted: Rect } {
     const column = LEAF_WIDTH - 2 * SIDE_PADDING;
     const text = leafText(leaf, column, LEAF_FONT_SIZE, measure);
     const widest = Math.max(leaf.icon ? ICON_SIZE : 0, text.widest);
-    const block =
-        (leaf.icon ? ICON_SIZE + ICON_TOP_GAP : 0) +
-        text.height +
-        (leaf.indicators ? INDICATOR_ROW_HEIGHT : 0);
+    const label = (leaf.icon ? ICON_SIZE + ICON_TOP_GAP : 0) + text.height;
+    const row = leaf.indicators ? INDICATOR_ROW_HEIGHT : 0;
+    const width = Math.ceil(
+        Math.min(widest, column) + 2 * SIDE_PADDING + LEAF_SLACK,
+    );
+    const height = label + row + 2 * ICON_TOP_GAP;
+    const top = ICON_TOP_GAP - LEAF_SLACK;
     return {
-        width: Math.ceil(
-            Math.min(widest, column) + 2 * SIDE_PADDING + LEAF_SLACK,
-        ),
-        height: Math.ceil(block + 2 * LEAF_SLACK),
+        width: LEAF_WIDTH,
+        height,
+        fitted: {
+            x: (LEAF_WIDTH - width) / 2,
+            y: top,
+            width,
+            height: height - 2 * top,
+        },
     };
+}
+
+/**
+ * `box`'s fitted box in model units (`leafSize`): what an icon-only element
+ * draws, and the whole box for any other element.
+ */
+export function fittedBox(box: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    fitted?: Rect;
+}): Rect {
+    const { x, y, fitted } = box;
+    return fitted
+        ? {
+              x: x + fitted.x,
+              y: y + fitted.y,
+              width: fitted.width,
+              height: fitted.height,
+          }
+        : { x, y, width: box.width, height: box.height };
 }
 
 /** An element drawn icon-only: its style, metadata line and fallback. */
@@ -192,33 +231,14 @@ export function leafOf(
 }
 
 /**
- * Where an icon-only element's icon sits, relative to its box: the label
- * block (icon, gap, name, metadata) centered in the content area above its
- * indicator row, with the text wrapped the way `measure` estimates. Edges
- * end on this rect, so they touch the icon and not the box nobody sees.
+ * Where an icon-only element's icon sits, relative to its box (`leafSize`):
+ * centered across it, `ICON_TOP_GAP` below its top. Edges end on this
+ * rect, so they touch the icon and not the box nobody sees.
  */
-export function iconRect(
-    box: {
-        content: { x: number; y: number; width: number; height: number };
-        name: string;
-        metadata: string;
-        fontSize: number;
-        targets?: readonly unknown[];
-    },
-    measure: MeasureText,
-): { x: number; y: number; width: number; height: number } {
-    const text = leafText(
-        box,
-        box.content.width - 2 * SIDE_PADDING,
-        box.fontSize,
-        measure,
-    );
-    const room =
-        box.content.height - (box.targets?.length ? INDICATOR_ROW_HEIGHT : 0);
-    const block = ICON_SIZE + ICON_TOP_GAP + text.height;
+export function iconRect(box: { content: Rect }): Rect {
     return {
         x: box.content.x + (box.content.width - ICON_SIZE) / 2,
-        y: box.content.y + (room - block) / 2,
+        y: box.content.y + ICON_TOP_GAP,
         width: ICON_SIZE,
         height: ICON_SIZE,
     };
@@ -226,35 +246,39 @@ export function iconRect(
 
 /**
  * How far below an icon-only element's top its icon's center sits: the
- * anchor group-first layout lines neighbors up on (`provider-layout.ts`).
- * It follows `iconRect`, so wherever the icon sits in the box, the layout
- * lines up icons.
+ * anchor group-first layout lines neighbors up on (`provider-layout.ts`),
+ * and edit mode's middle line. It follows `iconRect`.
  */
-export function iconAnchor(
-    box: Parameters<typeof iconRect>[0],
-    measure: MeasureText,
-): number {
-    const icon = iconRect(box, measure);
+export function iconAnchor(box: Parameters<typeof iconRect>[0]): number {
+    const icon = iconRect(box);
     return icon.y + icon.height / 2;
 }
 
 /**
+ * How far below `box`'s top edit mode's middle line sits, when it is not
+ * half its height: an icon-only element's icon center (ADR 34), which
+ * middle align, middle snapping and vertical distribute line up.
+ */
+export const middleOf = (
+    box: Parameters<typeof iconRect>[0] & { iconOnly?: true; icon?: string },
+): number | undefined =>
+    box.iconOnly && box.icon ? iconAnchor(box) : undefined;
+
+/**
  * Where an icon-only element's name and metadata sit, relative to its box:
- * from just below the icon to the bottom of the content area, across the
+ * from just below the icon to the bottom of its fitted box, across the
  * text column and a little past it, since a browser's text runs slightly
  * wider than an estimate. The router keeps edges out of it.
  */
-export function nameRect(
-    box: Parameters<typeof iconRect>[0],
-    measure: MeasureText,
-): { x: number; y: number; width: number; height: number } {
-    const icon = iconRect(box, measure);
+export function nameRect(box: { content: Rect; fitted?: Rect }): Rect {
+    const icon = iconRect(box);
+    const fitted = box.fitted ?? box.content;
     const inset = SIDE_PADDING - LEAF_SLACK;
     const top = icon.y + icon.height + 2;
     return {
-        x: box.content.x + inset,
+        x: fitted.x + inset,
         y: top,
-        width: box.content.width - 2 * inset,
-        height: box.content.y + box.content.height - top,
+        width: fitted.width - 2 * inset,
+        height: fitted.y + fitted.height - top,
     };
 }

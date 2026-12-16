@@ -221,7 +221,7 @@ test("edges end on the icon", () => {
         [edge.target, element(graph, "7")],
     ];
     for (const [point, box] of ends) {
-        const icon = iconRect(box, estimateText);
+        const icon = iconRect(box);
         const left = box.x + icon.x;
         const top = box.y + icon.y;
         assert.ok(

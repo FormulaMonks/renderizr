@@ -142,7 +142,14 @@ import {
     type SequenceShape,
 } from "./sequence-graph";
 import { fallbackIconNotice } from "./fallback-icons";
-import { iconAnchor, iconRect, leafOf, leafSize, nameRect } from "./leaf";
+import {
+    fittedBox,
+    iconAnchor,
+    iconRect,
+    leafOf,
+    leafSize,
+    nameRect,
+} from "./leaf";
 import {
     centersName,
     PROVIDER_BOUNDARY_PADDING,
@@ -223,10 +230,16 @@ export type ElementBox = {
     iconTile?: true;
     iconPosition: IconPosition;
     /**
-     * Drawn icon-only in a provider style (ADR 34): the box fitted to the
-     * icon and name, and edges ending on the icon (`leaf.ts`, `iconRect`).
+     * Drawn icon-only in a provider style (ADR 34): the icon at a fixed
+     * place in a 240-wide box, and edges ending on it (`leaf.ts`).
      */
     iconOnly?: true;
+    /**
+     * An icon-only element's box fitted to its icon and name, relative to
+     * its top-left: what layout, boundaries, label placement and edit
+     * mode's selection go by (`leaf.ts`, `leafSize`).
+     */
+    fitted?: Bounds;
     /**
      * The rect inside the box the label template fills, relative to the
      * box's top-left: the shape's content area (spec 9.4).
@@ -277,11 +290,10 @@ export type BoundaryBox = DerivedBoundary & {
 function routingElement(
     box: ElementBox,
     geometry: ShapeGeometry,
-    measure: MeasureText,
 ): RoutingElement {
     if (!box.iconOnly || !box.icon)
         return { id: box.id, x: box.x, y: box.y, geometry };
-    const icon = iconRect(box, measure);
+    const icon = iconRect(box);
     return {
         id: box.id,
         x: box.x + icon.x,
@@ -306,7 +318,6 @@ function routingElement(
 function providerObstacles(
     leaves: readonly ElementBox[],
     boundaries: readonly BoundaryBox[],
-    measure: MeasureText,
 ): RoutingElement[] {
     const obstacle = (id: string, r: Bounds): RoutingElement => ({
         id: `obstacle:${id}`,
@@ -315,7 +326,7 @@ function providerObstacles(
         geometry: shapeGeometry("Box", r.width, r.height, 0),
     });
     const out: RoutingElement[] = leaves.map((box) => {
-        const name = nameRect(box, measure);
+        const name = nameRect(box);
         return obstacle(`name:${box.id}`, {
             ...name,
             x: box.x + name.x,
@@ -1089,6 +1100,17 @@ function drawView(
             });
         // A Mermaid node is as big as its label and indicator row need, in
         // its own font; an ERD entity as its state shows it.
+        const fit = leaf
+            ? leafSize(
+                  {
+                      name,
+                      metadata: leaf.metadata,
+                      icon: Boolean(style.icon),
+                      indicators: targets.length > 0,
+                  },
+                  measure,
+              )
+            : undefined;
         const { width, height } = laidOut
             ? laidOut
             : node
@@ -1103,17 +1125,7 @@ function drawView(
                         family: style.fontFamily,
                     },
                 )
-              : leaf
-                ? leafSize(
-                      {
-                          name,
-                          metadata: leaf.metadata,
-                          icon: Boolean(style.icon),
-                          indicators: targets.length > 0,
-                      },
-                      measure,
-                  )
-                : shapeSize(shape, style.width, style.height);
+              : (fit ?? shapeSize(shape, style.width, style.height));
         const strokeWidth = style.strokeWidth ?? defaults.strokeWidth;
         const geometry = shapeGeometry(shape, width, height, strokeWidth);
         const count = formatInstanceCount(placed.element.instances);
@@ -1159,7 +1171,7 @@ function drawView(
             ...faded(placed.element),
             ...iconFor(style.icon, style.color ?? defaults.color, colorScheme),
             iconPosition: iconPositionOf(style.iconPosition),
-            ...(leaf && { iconOnly: true as const }),
+            ...(fit && { iconOnly: true as const, fitted: fit.fitted }),
             content: geometry.content,
             labelHeight: instances
                 ? labelHeightClearOf(geometry.content, instances)
@@ -1374,7 +1386,7 @@ function drawView(
             ? new Map(
                   elements
                       .filter((e) => e.iconOnly && e.icon)
-                      .map((e) => [e.id, iconAnchor(e, measure)]),
+                      .map((e) => [e.id, iconAnchor(e)]),
               )
             : undefined,
     );
@@ -1403,13 +1415,12 @@ function drawView(
     const routes = routeView(
         [
             ...[...drawn.values()].map(({ box, geometry }) =>
-                routingElement(box, geometry, measure),
+                routingElement(box, geometry),
             ),
             ...(provider
                 ? providerObstacles(
                       elements.filter((e) => e.iconOnly && e.icon),
                       drawnBoundaries,
-                      measure,
                   )
                 : []),
         ],
@@ -1425,7 +1436,7 @@ function drawView(
             stored: edge.storedPosition !== undefined,
         })),
         [
-            ...elements,
+            ...elements.map(fittedBox),
             ...drawnBoundaries.map((b) => ({
                 ...b.band,
                 x: b.x + b.band.x,
@@ -1488,7 +1499,7 @@ function drawView(
         edges: routed,
         bounds:
             boundsOf([
-                ...elements,
+                ...elements.map(fittedBox),
                 ...drawnBoundaries,
                 ...routed.flatMap((edge) => edge.route.map(pointBox)),
                 ...routed.flatMap((edge) => edge.labelBox ?? []),
@@ -1562,7 +1573,7 @@ function readingOrder(elements: ElementBox[], edges: EdgeLine[]): FocusItem[] {
                 type: "element" as const,
                 id: e.id,
                 activation: { type: "element" as const, id: e.id },
-                box: { x: e.x, y: e.y, width: e.width, height: e.height },
+                box: fittedBox(e),
             })),
         ...elements
             .filter((e) => e.entity?.toggle)
@@ -1634,8 +1645,51 @@ type LabelRoom = {
  * Where the view's layout puts `elements` (spec 7): all of them by Dagre in
  * an automatic layout, only the unplaced ones in a stored layout that has
  * some, none otherwise. Both leave room for each edge's label in `labels`.
+ * Layout spaces each element's fitted box (`fittedBox`) and answers with
+ * the top-left of its box, the one an edit stores (ADR 17), so `anchors`
+ * count from the top of the box too.
  */
 function positionElements(
+    view: ResolvedView,
+    elements: ElementBox[],
+    keys: (string | undefined)[],
+    labels: ReadonlyMap<string, LabelRoom>,
+    boundaries: DeriveBoundaries,
+    anchors?: ReadonlyMap<string, number>,
+): Positions {
+    const fitted = new Map(elements.map((e) => [e.id, e.fitted]));
+    const boxOf = (id: string, at: Point): Point => {
+        const inside = fitted.get(id);
+        return inside ? { x: at.x - inside.x, y: at.y - inside.y } : at;
+    };
+    const positions = positionFittedBoxes(
+        view,
+        elements.map((e) => ({ ...e, ...fittedBox(e) })),
+        keys,
+        labels,
+        boundaries,
+        anchors &&
+            new Map(
+                [...anchors].map(([id, anchor]) => [
+                    id,
+                    anchor - (fitted.get(id)?.y ?? 0),
+                ]),
+            ),
+    );
+    return {
+        moved: new Map(
+            [...positions.moved].map(([id, at]) => [id, boxOf(id, at)]),
+        ),
+        vertices: positions.vertices,
+        placements: positions.placements.map((p) => ({
+            ...p,
+            ...boxOf(p.id, p),
+        })),
+    };
+}
+
+/** `positionElements` over elements whose boxes are their fitted ones. */
+function positionFittedBoxes(
     view: ResolvedView,
     elements: ElementBox[],
     keys: (string | undefined)[],
@@ -1854,9 +1908,10 @@ function boundaryBoxes(
     measure: MeasureText,
 ): BoundaryBox[] {
     const derived = new Map(
+        // Around what each child draws: an icon-only one's fitted box.
         deriveBoundaries(
             inputs,
-            new Map(elements.map((e) => [e.id, e])),
+            new Map(elements.map((e) => [e.id, fittedBox(e)])),
             measure,
         ).map((b) => [b.id, b]),
     );
