@@ -188,6 +188,22 @@ test("the first listed provider style whose prefix a tag carries gives the bound
     assert.deepEqual(matched("aws, kubernetes", both), AWS_REGION);
 });
 
+test("the first listed provider style whose prefix a tag carries resolves the node within its own catalog", () => {
+    const both = node([
+        "Amazon Web Services - Amazon EC2",
+        "Kubernetes - cluster",
+    ]);
+    assert.equal(
+        matched("aws, kubernetes", both),
+        undefined,
+        "AWS claims the node and has no boundary style or fallback for EC2",
+    );
+    assert.deepEqual(
+        matched("kubernetes, aws", both),
+        matched("kubernetes", node(["Kubernetes - cluster"])),
+    );
+});
+
 /* ---------------------------------------------------------------- drawing */
 
 /**
@@ -420,6 +436,21 @@ test("the first listed provider style gives names and edges", () => {
     assert.equal(boundary(graph, "4").stroke, "#8C4FFF", "AWS still tags it");
     assert.equal(boundary(graph, "4").color, "#4C4C4C");
     assert.equal(graph.edges[0].color, "#4C4C4C");
+});
+
+test("a deployment node with no boundary style keeps its theme fill and colors", () => {
+    const styled = {
+        tag: "Deployment Node",
+        stroke: "#111111",
+        background: "#222222",
+        color: "#333333",
+        border: "Dotted",
+        fromTheme: true,
+    };
+    const plain = boundary(graphOf(vpcWorkspace(undefined, [styled])), "8");
+    const host = boundary(graphOf(vpcWorkspace("aws", [styled])), "8");
+    for (const key of ["stroke", "background", "color", "border"])
+        assert.equal(host[key], plain[key], `${key} stays the theme's`);
 });
 
 /* ------------------------------------------------------- color precedence */

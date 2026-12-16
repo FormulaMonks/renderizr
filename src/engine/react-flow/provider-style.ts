@@ -570,55 +570,66 @@ const hasProviderTag = (catalogs: Catalog[], element: Partial<ModelElement>) =>
     );
 
 /**
- * The boundary style `element` matches: by tag, a catalog prefix followed by
- * a suffix the catalog knows, the first listed provider style first; else,
- * with no provider tag at all, by a technology that equals a suffix, in any
- * case.
+ * The catalog that claims `element`: the first listed provider style whose
+ * prefix one of its tags carries.
+ */
+const claimingCatalog = (
+    provider: ProviderStyle,
+    element: Partial<ModelElement>,
+) => {
+    const tags = tagsOf(element);
+    return provider.catalogs.find((catalog) =>
+        tags.some((tag) => suffixOf(catalog, tag) !== undefined),
+    );
+};
+
+/**
+ * The boundary style `element` matches. By tag, within the catalog that
+ * claims it only: one of its prefixes followed by a suffix it knows. A
+ * later catalog never answers for a node an earlier one claims. With no
+ * provider tag at all, by a technology that equals a suffix, in any case.
  */
 function matchedStyle(
     provider: ProviderStyle,
     element: Partial<ModelElement>,
 ): BoundaryStyle | undefined {
-    const tags = tagsOf(element);
-    for (const catalog of provider.catalogs) {
-        for (const tag of tags) {
+    const catalog = claimingCatalog(provider, element);
+    if (catalog) {
+        for (const tag of tagsOf(element)) {
             const suffix = suffixOf(catalog, tag);
-            const style =
-                suffix === undefined
-                    ? undefined
-                    : Object.hasOwn(catalog.boundaryStyles, suffix)
-                      ? catalog.boundaryStyles[suffix]
-                      : undefined;
-            if (style) return style;
+            if (
+                suffix !== undefined &&
+                Object.hasOwn(catalog.boundaryStyles, suffix)
+            )
+                return catalog.boundaryStyles[suffix];
         }
+        return undefined;
     }
     const technology = element.technology?.trim().toLowerCase();
     if (!technology || hasProviderTag(ALL_CATALOGS, element)) return undefined;
-    for (const catalog of provider.catalogs) {
-        const suffix = Object.keys(catalog.boundaryStyles).find(
+    for (const candidate of provider.catalogs) {
+        const suffix = Object.keys(candidate.boundaryStyles).find(
             (name) => name.toLowerCase() === technology,
         );
-        if (suffix) return catalog.boundaryStyles[suffix];
+        if (suffix) return candidate.boundaryStyles[suffix];
     }
     return undefined;
 }
 
 /**
  * The boundary style a deployment node draws in under `provider`: the one
- * it matches, else the fallback boundary style of the first listed
- * provider style whose prefix one of its tags carries (a service node that
+ * it matches, else the fallback boundary style of the catalog that claims
+ * it (a deployment node whose provider tag names no boundary style and that
  * stays a boundary), else none.
  */
 export function boundaryStyleOf(
     provider: ProviderStyle,
     element: Partial<ModelElement>,
 ): BoundaryStyle | undefined {
-    const matched = matchedStyle(provider, element);
-    if (matched) return matched;
-    const tags = tagsOf(element);
-    return provider.catalogs.find((catalog) =>
-        tags.some((tag) => suffixOf(catalog, tag) !== undefined),
-    )?.otherBoundary;
+    return (
+        matchedStyle(provider, element) ??
+        claimingCatalog(provider, element)?.otherBoundary
+    );
 }
 
 /** Whether `element` carries a tag under a prefix of a style `provider` lists. */
@@ -659,10 +670,12 @@ function ownWins<T extends object>(layer: Partial<T>, own: Partial<T>) {
 
 /**
  * A boundary's style under `provider`: `style`, its theme and workspace
- * styles resolved, under the catalog's look (its boundary style's stroke,
- * border and fill, no fill when it has none, its name color, the
- * foreground's name color otherwise, no metadata line), under what the
- * workspace's own styles set for its tags.
+ * styles resolved, with no metadata line and the provider's name size. A
+ * boundary with a boundary style also takes the catalog's look (its
+ * stroke, border and fill, no fill when it has none, its name color, the
+ * foreground's name color otherwise), under what the workspace's own
+ * styles set for its tags. A boundary with none keeps its theme fill and
+ * colors.
  */
 export function providerBoundaryStyle(
     model: WorkspaceModel,
@@ -671,28 +684,6 @@ export function providerBoundaryStyle(
     scheme: Scheme,
     provider: ProviderStyle,
 ): ElementStyle {
-    const [first] = provider.catalogs;
-    const matched = styleFor(provider, boundary);
-    const fill = matched?.fill?.[scheme];
-    const stroke =
-        matched?.stroke === "foreground"
-            ? first.foreground[scheme]
-            : matched?.stroke === "fill"
-              ? fill
-              : matched?.stroke;
-    const catalog: Partial<ElementStyle> = {
-        ...(matched && { stroke, border: matched.border }),
-        // No fill unless the provider fills its boundaries: AWS's show the
-        // canvas, light or dark; Google Cloud's are tinted zones.
-        background: fill ?? "none",
-        ...(matched?.rounded && { shape: "RoundedBox" }),
-        strokeWidth: 2,
-        color: (matched?.text ?? first.boundaryText ?? first.foreground)[
-            scheme
-        ],
-        metadata: false,
-        fontSize: BOUNDARY_FONT_SIZE,
-    };
     const own =
         boundary.kind === "Element"
             ? ownElementStyle(
@@ -701,6 +692,28 @@ export function providerBoundaryStyle(
                   scheme,
               )
             : {};
+    const band = { metadata: false, fontSize: BOUNDARY_FONT_SIZE };
+    const matched = styleFor(provider, boundary);
+    if (!matched) return { ...style, ...ownWins(band, own) };
+    const [first] = provider.catalogs;
+    const fill = matched.fill?.[scheme];
+    const stroke =
+        matched.stroke === "foreground"
+            ? first.foreground[scheme]
+            : matched.stroke === "fill"
+              ? fill
+              : matched.stroke;
+    const catalog: Partial<ElementStyle> = {
+        stroke,
+        border: matched.border,
+        // No fill unless the provider fills its boundaries: AWS's show the
+        // canvas, light or dark; Google Cloud's are tinted zones.
+        background: fill ?? "none",
+        ...(matched.rounded && { shape: "RoundedBox" }),
+        strokeWidth: 2,
+        color: (matched.text ?? first.boundaryText ?? first.foreground)[scheme],
+        ...band,
+    };
     return { ...style, ...ownWins(catalog, own) };
 }
 
