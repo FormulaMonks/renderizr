@@ -131,26 +131,9 @@ workspace "OpenShift provider style" "Prototype (#403): deployment views in Red 
             element "Database" {
                 shape Cylinder
             }
-            # No Structurizr theme covers OpenShift, so its kinds take icons
-            # from Red Hat's own set (@rhds/icons, CC-BY-4.0). Red Hat's
-            # product logos need a separate agreement, so none is used.
-            element "OpenShift - Cluster" {
-                icon https://cdn.jsdelivr.net/npm/@rhds/icons@2.3.1/standard/cluster.svg
-            }
-            element "OpenShift - Route" {
-                icon https://cdn.jsdelivr.net/npm/@rhds/icons@2.3.1/ui/route.svg
-            }
-            element "OpenShift - Build Config" {
-                icon https://cdn.jsdelivr.net/npm/@rhds/icons@2.3.1/ui/build.svg
-            }
-            element "OpenShift - Image Stream" {
-                icon https://cdn.jsdelivr.net/npm/@rhds/icons@2.3.1/standard/container-image.svg
-            }
-            element "OpenShift - Operator" {
-                icon https://cdn.jsdelivr.net/npm/@rhds/icons@2.3.1/standard/operator.svg
-            }
         }
         theme https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/kubernetes-v0.3/theme.json
         theme https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/amazon-web-services-2023.01.31/theme.json
+        theme https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/openshift.json
     }
 }

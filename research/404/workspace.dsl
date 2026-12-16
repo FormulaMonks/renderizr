@@ -104,36 +104,8 @@ workspace "Self-hosted provider style" "Prototype (#404): deployment views of se
             element "Database" {
                 shape Cylinder
             }
-            # No Structurizr theme covers self-hosted infrastructure, so its
-            # kinds take icons from Tabler Icons (MIT).
-            element "Self-hosted - Server" {
-                icon https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/server.svg
-            }
-            element "Self-hosted - Virtual Machine" {
-                icon https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/server-2.svg
-            }
-            element "Self-hosted - Firewall" {
-                icon https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/wall.svg
-            }
-            element "Self-hosted - Load Balancer" {
-                icon https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/load-balancer.svg
-            }
-            element "Self-hosted - Storage" {
-                icon https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/stack-2.svg
-            }
-            element "Self-hosted - Router" {
-                icon https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/router.svg
-            }
-            element "Self-hosted - Switch" {
-                icon https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/network.svg
-            }
-            element "Self-hosted - Data Center" {
-                icon https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/building.svg
-            }
-            element "Self-hosted - Office" {
-                icon https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/building.svg
-            }
         }
         theme https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/amazon-web-services-2023.01.31/theme.json
+        theme https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/self-hosted.json
     }
 }

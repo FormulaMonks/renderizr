@@ -17,6 +17,8 @@ export const THEMES = [
     "orange",
     "magenta",
     "gray",
+    "openshift",
+    "self-hosted",
 ];
 
 /** The folder in the package that holds the hosted themes. */
