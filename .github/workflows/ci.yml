@@ -391,8 +391,15 @@ jobs:
         with:
           install: false
 
+      # The tests run the tools from temporary folders outside the checkout,
+      # where mise's shims find no .mise.toml, so the installed folders go
+      # on the PATH themselves: Java 21's `bin` and the folder holding
+      # structurizr.war and its `structurizr-cli` wrapper.
       - name: Install Structurizr's tools
-        run: mise install java http:structurizr
+        run: |
+          mise install java http:structurizr
+          echo "$(mise where java)/bin" >> "$GITHUB_PATH"
+          mise where http:structurizr >> "$GITHUB_PATH"
 
       # Edit mode's DSL pipeline against the real tools: export, a layout
       # save, a DSL change and a merge that keeps the layout, with every
