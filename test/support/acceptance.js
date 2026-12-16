@@ -126,6 +126,7 @@ export const PROVIDER_SET = [
     name: `Provider style: ${style}`,
     source: join(REPO_ROOT, `test/__fixtures__/${style}-provider-style.json`),
     schemes: ["light", "dark"],
+    hostedThemes: true,
 }));
 
 /**
@@ -235,8 +236,11 @@ export function prepareWorkspace(entry) {
             ...(styles.relationships ?? []),
         ];
     }
-    // The build reads Renderizr's hosted themes from the package, offline.
-    configuration.themes = themes.filter((url) => packagedTheme(url));
+    // The build reads Renderizr's hosted themes from the package, offline;
+    // only an entry that asks keeps them, so the C4 checks see no theme.
+    configuration.themes = entry.hostedThemes
+        ? themes.filter((url) => packagedTheme(url))
+        : [];
     return workspace;
 }
 
