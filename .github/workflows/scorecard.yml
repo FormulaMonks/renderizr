@@ -1,14 +1,5 @@
-# OpenSSF Scorecard.
-#
-# Scores this repository against the OpenSSF's supply-chain checks — pinned
-# dependencies, token permissions, branch protection, dangerous workflow
-# patterns, code scanning, maintenance — and publishes the result so it can be
-# read from outside without cloning anything.
-#
-# `publish_results: true` is what puts the score on the public OpenSSF API,
-# which is where the README badge and deps.dev read it from. It requires
-# `id-token: write` (the run signs its own result); that permission is scoped
-# to this one job and used by nothing else in the repository.
+# OpenSSF Scorecard. `publish_results: true` feeds the README badge and needs
+# `id-token: write`, which only this job holds.
 
 name: scorecard
 
@@ -43,9 +34,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Scorecard's own Dangerous-Workflow guidance: never leave a
-          # credential in the working copy of a workflow that reads untrusted
-          # repository content.
+          # Scorecard's Dangerous-Workflow guidance: no credential in the checkout.
           persist-credentials: false
 
       - name: Run analysis

@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-# Read-only: is every instance this run started worth driving?
-#
-#   doctor.sh <run-dir>
-#
-# Run it from the repository root. For each <mode>.pid in the run dir: the
-# process is alive, the port in its URL belongs to its process group, and the
-# URL answers. Also reports the checkout's commit, whether tracked workspaces
-# changed, and the Chrome the driver will use. Exits 1 when anything is off.
+# Read-only check, from the repository root, that every instance a run started
+# is alive and answering. Usage: doctor.sh <run-dir>
 set -uo pipefail
 
 run=${1:?run dir}

@@ -1,69 +1,10 @@
-# Renderizr's own architecture documentation, rendered by Renderizr.
-#
-# Each release publishes the workspace in architecture/ to GitHub Pages:
-#
-#   https://formulamonks.github.io/renderizr/
-#
-# The site is what `pnpm render architecture/workspace.json --base <path>`
-# writes, built from the release's tag, so the page always shows the
-# architecture of the latest release and nothing else.
-#
-# Two ways in, both with the tag to publish:
-#
-#   workflow_call       release.yml calls this once release-please has
-#                       created the Release.
-#   workflow_dispatch   the first deployment, or a redeploy of any release.
-#                       Run it from main.
-#
-# release.yml calls this workflow rather than this workflow listening for the
-# `release` event. A `release` run's ref is the tag, and the `github-pages`
-# environment that GitHub creates for a Pages site lets only the default
-# branch deploy. A call from release.yml runs on its push to main, and a
-# dispatch from main does too, so both pass that rule with no change to the
-# environment.
-#
-# The site renders the committed architecture/workspace.json. The `structurizr`
-# CI job checks that it matches workspace.dsl, so what ships matches the DSL.
-#
-# The build is a project-site build, not a root-site build: assets have to
-# resolve under /renderizr/, which is what `--base` is for (scripts/cli.js →
-# scripts/config.js → Vite's `base`). The path comes from actions/configure-
-# pages rather than being hardcoded, so a rename of the repository does not
-# silently publish a page of 404s.
-#
-# There IS one manual setup step, and this workflow cannot do it for you:
-# somebody with admin rights has to click Settings → Pages → Build and
-# deployment → Source = "GitHub Actions" once. `actions/configure-pages` has an
-# `enablement: true` input that looks like it removes that step, and it does
-# not: its own action.yml says the input "requires a token other than
-# `GITHUB_TOKEN` to be provided", because turning Pages on is
-# `administration:write`, a permission the Actions token can never be granted
-# (actions/configure-pages#40). Handing the build job `pages: write` buys
-# nothing against that ceiling. GitHub's own starter workflow
-# (actions/starter-workflows → pages/static.yml) does not use `enablement`
-# either.
-#
-# So the first job below asks GitHub whether a Pages site exists yet and whether
-# its Source is "GitHub Actions", and the rest of the workflow is gated on the
-# answer. Before the toggle is flipped, the probe job itself *succeeds* (it only
-# reports what it found) and the build and deploy jobs are skipped, so the run
-# reports success on the Actions tab: a green check with two skipped jobs and a
-# notice naming the button to press. Not gray — a run is only marked skipped
-# when every job in it is skipped — and, the point of the exercise, not the red
-# X that `actions/configure-pages` would produce against a missing site. After
-# the toggle is flipped every run builds and deploys, and the probe costs one
-# API call.
-#
-# The honest cost of that design: a pre-toggle run is green without having
-# published anything. That is why the skip is loud rather than silent — an
-# annotation on the run, two visibly skipped jobs, and an open checkbox in
-# MAINTAINERS.md — and why the probe checks `build_type`, not just existence. A
-# green-looking workflow that quietly never deployed would be no better than the
-# red X it replaced.
+# Publishes the architecture documentation of each release to GitHub Pages.
 
 name: pages
 
 on:
+  # Called from release.yml rather than run on `release`: a `release` run's ref
+  # is the tag, and only main may deploy to the `github-pages` environment.
   workflow_call:
     inputs:
       tag:
@@ -80,12 +21,8 @@ on:
 permissions:
   contents: read
 
-# One run at a time, build and deploy together, and never cancel one in flight:
-# a half-finished deploy is a broken public page. Runs then deploy in the order
-# they start, so an older tag built alongside a newer one can't land last. The
-# group holds whether release.yml calls this or someone dispatches it, and its
-# name differs from release.yml's own group, so the two never wait on each
-# other.
+# One at a time and never canceled: a half-finished deploy breaks the public
+# page.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -95,27 +32,14 @@ env:
   TAG: ${{ inputs.tag }}
 
 jobs:
-  # Is there a Pages site to deploy to, and is it the kind this workflow can
-  # deploy to? Two different wrong states, one probe:
-  #
-  #   * GET /repos/{owner}/{repo}/pages 404s until somebody flips Settings →
-  #     Pages → Source, and `actions/configure-pages` fails hard on that 404.
-  #   * It returns 200 with `build_type: legacy` if they flipped Source to
-  #     "Deploy from a branch" instead of "GitHub Actions". `configure-pages`
-  #     succeeds there — its own src/api-client.js never looks at `build_type` —
-  #     and `actions/deploy-pages` then fails against the legacy site, which is
-  #     the same red X one job later.
-  #
-  # So the probe reads `build_type` rather than testing existence, and proceeds
-  # only on `workflow`. Anything else skips build and deploy with a notice
-  # naming the setting to change.
+  # The Actions token cannot turn Pages on, so this job skips the rest with a
+  # notice unless the site exists with its Source set to GitHub Actions.
   preflight:
     name: is Pages set to GitHub Actions?
     runs-on: ubuntu-latest
     permissions:
-      # Read-only: enough for the probe, and all this workflow can usefully
-      # hold — enabling Pages is `administration:write`, which GITHUB_TOKEN
-      # cannot be granted at any permission level.
+      # Enabling Pages needs `administration:write`, which GITHUB_TOKEN can never
+      # hold.
       pages: read
     outputs:
       enabled: ${{ steps.probe.outputs.enabled }}
@@ -153,10 +77,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # `configure-pages` only reads here — it is called without `enablement`,
-      # so it fetches the site's base_path and nothing more. Deploying is the
-      # `deploy` job's `pages: write` plus `id-token: write`, which this job
-      # deliberately lacks.
+      # Only reads `base_path`. Deploying takes the `deploy` job's permissions,
+      # which this job lacks.
       pages: read
     steps:
       - name: Check the tag before building anything
@@ -189,9 +111,8 @@ jobs:
 
       - name: Configure Pages
         id: pages
-        # No `enablement:` input on purpose — see the header comment. The
-        # `preflight` job above has already established that a site exists, so
-        # all this step does is read `base_path` off it.
+        # No `enablement:` input: the Actions token cannot turn Pages on, and
+        # `preflight` has already found the site.
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Render the architecture documentation for the Pages path

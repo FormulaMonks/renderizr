@@ -1,42 +1,11 @@
-# Releases are prepared by release-please and cut by merging the pull request it
-# maintains. One source of truth — the conventional-commit messages on `main` —
-# produces the version in package.json, the CHANGELOG.md entry, the git tag and
-# the GitHub Release, so none of the four can drift from the others.
-#
-#   push to main        release-please recomputes the pending version from the
-#                       commits since the last tag and opens (or updates) a
-#                       "chore(main): release X.Y.Z" pull request.
-#
-#                       release-please-config.json sets
-#                       `separate-pull-requests: true` for the one package. The
-#                       pull request's branch then names the component
-#                       (release-please--branches--main--components--renderizr),
-#                       which release-please checks against the package when
-#                       the pull request merges. With `false` the branch names
-#                       none, so release-please tags no release on the merge.
-#   merge that PR       release-please tags vX.Y.Z, publishes the GitHub Release
-#                       with the generated notes, and this workflow attaches the
-#                       build artifacts to it and calls pages.yml, which
-#                       publishes the release's architecture documentation to
-#                       GitHub Pages.
-#   workflow_dispatch   attach the build artifacts to a tag and Release that
-#                       already exist. For a release cut by hand with
-#                       `pnpm release:tag`, which would otherwise carry no
-#                       downloads at all.
-#
-# Renderizr is not published to any registry. It is consumed straight from git
-# with `npx github:FormulaMonks/renderizr`, so the GitHub Release is the whole
-# distribution channel and `package.json` is marked private to keep it that way.
-#
-# release-please runs with the personal access token in RENOVATE_TOKEN rather
-# than with GITHUB_TOKEN. That is not a preference: see the comment on the
-# release-please step. With GITHUB_TOKEN this workflow cannot open the release
-# pull request at all, and if it could, `ci` would never run on it.
+# release-please keeps the release pull request in step with main and tags the
+# release when it merges. Renderizr ships as GitHub Releases, never to a registry.
 name: release
 
 on:
   push:
     branches: [main]
+  # Attaches the artifacts to a release cut by hand with `pnpm release:tag`.
   workflow_dispatch:
     inputs:
       tag:
@@ -57,8 +26,6 @@ defaults:
     shell: bash
 
 jobs:
-  # Keeps the release pull request in sync with `main`, and — when that pull
-  # request is merged — creates the tag and the GitHub Release.
   release-please:
     if: github.event_name == 'push'
     name: prepare release
@@ -76,48 +43,26 @@ jobs:
       tag_name: ${{ steps.release.outputs.tag_name }}
       version: ${{ steps.release.outputs.version }}
     steps:
-      # Say why nothing was released instead of failing. A fresh clone of this
-      # repository should not show a red release run for a secret nobody has
-      # had the chance to add yet.
+      # Warn instead of failing, so a clone without the secret shows no red run.
       - name: Report the missing token
         if: env.HAS_TOKEN != 'true'
         run: |
           echo "::warning title=Releases are not configured::No RENOVATE_TOKEN secret is set, so release-please did not run and no release pull request was opened or updated. Add a fine-grained personal access token with the permissions MAINTAINERS.md lists as the repository secret RENOVATE_TOKEN; see MAINTAINERS.md, 'Repository setup still to be done'. Until then, run pnpm release:pr locally."
 
-      # release-please must not act as GitHub Actions itself, for two reasons.
-      #
-      # It cannot: "Allow GitHub Actions to create and approve pull requests"
-      # is off for this repository, so opening the release pull request with
-      # GITHUB_TOKEN fails with "GitHub Actions is not permitted to create or
-      # approve pull requests".
-      #
-      # And it should not: a pull request opened with GITHUB_TOKEN does not
-      # trigger other workflows, so `ci` would never report on the release pull
-      # request, and `ci` is a required status check in the `main` ruleset.
-      # Every release would need an administrator to bypass the ruleset.
-      #
-      # A personal access token solves both. The pull request belongs to the
-      # token's owner, so the restriction does not apply, and it triggers
-      # ci.yml like any other pull request. Renovate already holds one, and
-      # its Contents, Pull requests and Issues permissions cover everything
-      # release-please writes: the release branch, the tag and the GitHub
-      # Release; the pull request; its labels.
+      # A personal access token, not GITHUB_TOKEN: Actions may not open pull
+      # requests here, and one opened with GITHUB_TOKEN would not trigger `ci`.
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         if: env.HAS_TOKEN == 'true'
         id: release
         with:
           token: ${{ secrets.RENOVATE_TOKEN }}
+          # Its `separate-pull-requests: true` names the component in the branch;
+          # without it, merging the release pull request tags nothing.
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-      # release-please bumps the `VERSION` constant in
-      # architecture/workspace.dsl, which names the hosted themes' release tag
-      # (ADR 33). Structurizr writes the resolved theme URLs into
-      # architecture/workspace.json, which has no room for release-please's
-      # markers, so the next three steps carry the version into it on the
-      # release branch. The `structurizr` CI job then finds the two in step.
-      # They run only when release-please opened or updated its pull request
-      # in this run, since an update rebuilds the branch from `main`.
+      # Carries the `VERSION` release-please bumps in workspace.dsl into
+      # workspace.json, which has no room for its markers (ADR 33).
       - name: Check out the release branch
         if: steps.release.outputs.prs_created == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -148,21 +93,12 @@ jobs:
           git commit --message "chore: carry the release's theme version into the architecture workspace" -- architecture/workspace.json
           git push origin "HEAD:${BRANCH}"
 
-  # Attaches something downloadable to the Release: a source tarball of exactly
-  # the files a consumer receives, and a rendered example of what Renderizr
-  # actually produces, in both of the shapes it produces — a static site, and
-  # one self-contained file.
-  #
-  # `npm pack` builds the tarball because it already honors the `files` array;
-  # it works on a private package and publishes nothing.
+  # A source tarball (`npm pack` honors the `files` array) and the rendered
+  # example in each output shape.
   release-assets:
     needs: release-please
-    # Two ways in. Normally release-please has just created the Release and
-    # this fills it. But a release cut by hand with `pnpm release:tag` produces
-    # a Release with nothing attached and no way to fix it, so
-    # `workflow_dispatch` can point this job at an existing
-    # tag instead. `always()` is required because release-please is skipped on
-    # a dispatch, and a skipped dependency would otherwise skip this too.
+    # `always()`: release-please skips on a dispatch, and a skipped dependency
+    # would skip this job too.
     if: >-
       always() &&
       (needs.release-please.outputs.release_created == 'true' ||
@@ -172,8 +108,6 @@ jobs:
     permissions:
       contents: write # upload assets to the Release
     env:
-      # On a dispatch `inputs.tag` is set and release-please did not run; on a
-      # push it is empty and the tag comes from release-please.
       TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
     steps:
       - name: Check the tag before building anything
@@ -212,9 +146,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # `pnpm render` is `tsc && node scripts/build.js`, so the typecheck runs
-      # here too. The example workspace is the fixture the test suite already
-      # renders, which keeps this job offline.
+      # The test suite's fixture, so this job stays offline.
       - name: Render the example site
         run: pnpm render scripts/__fixtures__/workspace.json --out example-site
 
@@ -224,11 +156,8 @@ jobs:
       - name: Render the --artifact example
         run: pnpm render scripts/__fixtures__/workspace.json --artifact --out example-artifact
 
-      # The single-file and --artifact promise is "no network requests".
-      # Assert it on the files that are about to be attached, matching asset-bearing tags
-      # specifically: ordinary hyperlinks in the rendered documentation are
-      # content, not a dependency, and a blanket search for "https://" would
-      # fail on them forever.
+      # The promise is "no network requests". Only asset-bearing tags count;
+      # links in the rendered documentation are content.
       - name: Assert the single-file and --artifact outputs load nothing over the network
         run: |
           set -euo pipefail
@@ -261,16 +190,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$TAG" artifacts/* --clobber --repo "$GITHUB_REPOSITORY"
 
-  # Publishes Renderizr's own architecture documentation, rendered from the
-  # release's tag, to GitHub Pages. pages.yml's header says why release.yml
-  # calls it.
   pages:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     name: publish the architecture documentation
-    # A called workflow's jobs get no more than this job grants: pages.yml's
-    # preflight and build read Pages, and its deploy job writes it with an
-    # OIDC token.
+    # A called workflow gets no more permissions than this job grants.
     permissions:
       contents: read
       pages: write

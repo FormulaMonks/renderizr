@@ -1,28 +1,5 @@
-# Renovate, self-hosted.
-#
-# Renovate runs here rather than through the hosted Mend app at
-# github.com/apps/renovate, so the Renovate version is pinned in this file
-# rather than being whatever the hosted service ships today, and so it runs
-# with a token we hold.
-#
-# The token is a fine-grained personal access token stored as the repository
-# secret RENOVATE_TOKEN, scoped to this repository, with Contents, Pull
-# requests, Issues, Commit statuses and Workflows set to read and write. See
-# MAINTAINERS.md, "Repository setup still to be done", for the full list and
-# why each permission is there. It cannot be GITHUB_TOKEN: a pull request or
-# push made with GITHUB_TOKEN does not trigger workflows, so `ci` would never
-# report on Renovate's branches and nothing would ever be green enough to
-# merge.
-#
-# Renovate merges its own pull requests (`platformAutomerge` is false in
-# renovate.json): on each run it merges every branch that a rule marks
-# `automerge` and whose checks are all green. So an update opened on Monday
-# merges on the first run after its `ci` check passes.
-#
-# The cron below is how often Renovate *looks*; `renovate.json` decides what it
-# is allowed to do when it looks. Most updates are gated to Monday mornings by
-# the `schedule` there, and vulnerability alerts deliberately ignore that gate,
-# which is why this runs daily rather than weekly.
+# Self-hosted Renovate, so this file pins its version. It runs daily because
+# vulnerability alerts skip the Monday `schedule` in renovate.json.
 name: renovate
 
 on:
@@ -71,6 +48,8 @@ jobs:
         if: env.HAS_TOKEN == 'true'
         uses: renovatebot/github-action@1376d90bcd3a4d4e7393ae762eea56ac684aee38 # v48.0.0
         with:
+          # Not GITHUB_TOKEN: its pushes trigger no workflows, so `ci` would never
+          # report on Renovate's branches. MAINTAINERS.md lists the permissions.
           token: ${{ secrets.RENOVATE_TOKEN }}
           # The action passes only RENOVATE_* and LOG_LEVEL into the
           # container by default; the log file needs these two as well.
@@ -82,24 +61,16 @@ jobs:
           # runner's /tmp into the container, so the file lands here too.
           LOG_FILE: /tmp/renovate-log.ndjson
           LOG_FILE_LEVEL: info
-          # Self-hosted Renovate has no default target repository. Only this
-          # one: the token may reach others, and this workflow is not a
-          # license to touch them.
+          # Only this repository, though the token may reach others.
           RENOVATE_REPOSITORIES: ${{ github.repository }}
-          # renovate.json is committed, so there is nothing to onboard and no
-          # onboarding pull request should ever be opened.
+          # renovate.json is committed, so nothing needs onboarding.
           RENOVATE_ONBOARDING: "false"
           RENOVATE_REQUIRE_CONFIG: "required"
           RENOVATE_DRY_RUN: ${{ inputs.dryRun && 'full' || '' }}
           LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
 
-      # Renovate exits 0 even when it gives up on the repository partway
-      # through. A token without the Commit statuses permission made it stop
-      # at the first branch, with "repository-changed", on every run for two
-      # weeks, and each of those runs was green. So the run reads Renovate's
-      # own verdict and fails unless it is "done", or "automerged": Renovate
-      # restarts the repository once after it merges a branch, and when that
-      # second pass merges one too, its result is "automerged".
+      # Renovate exits 0 even when it gives up partway, so read its own verdict.
+      # "automerged" counts too: it restarts once after it merges a branch.
       - name: Check that Renovate finished the repository
         if: env.HAS_TOKEN == 'true'
         run: |

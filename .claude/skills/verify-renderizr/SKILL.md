@@ -28,7 +28,24 @@ RUN=.claude/verify-runs/$(date +%Y%m%d-%H%M%S)   # gitignored by /.claude/*
 | `node $S/drive.mjs $RUN <steps.json \| -> [--name p] [--size 1440x900] [--scheme light\|dark]` | Runs a JSON list of steps in headless Chrome; writes shots, `<p>results.json` and `<p>console.json` into `$RUN/evidence/`                                                                                                         |
 | `$S/cleanup.sh $RUN`                                                                           | Stops every process group this run started; removes `site/` and `edit/`; keeps `evidence/` and the logs                                                                                                                           |
 
-Ready-made step files live in `.claude/skills/verify-renderizr/steps/`. The step vocabulary is in the header of `drive.mjs`: `open`, `hash`, `ready`, `waitFor`, `click` (with `shift`), `clickLabel`, `hover`, `drag`, `key` (with `mods`), `eval` (with `as`), `assert` (with `message`), `links` (with `highlighted`, `expect` and `as`), `shot`, `sleep`. `{{build}}`, `{{serve}}`, `{{dev}}` and `{{edit}}` expand to the URLs `launch.sh` recorded.
+Ready-made step files live in `.claude/skills/verify-renderizr/steps/`. Steps are a JSON array, run in order; the first failing step stops the run and exits 1. `{{build}}`, `{{serve}}`, `{{dev}}` and `{{edit}}` in any string expand to the URLs `launch.sh` recorded (`{{build}}` becomes a `file://` URL). Each step is one of:
+
+- `{ "open": "{{edit}}#/?page=diagrams&view=Container-001&mode=edit" }` opens the URL.
+- `{ "hash": "#/?page=docs&section=02-usage" }` sets `location.hash`.
+- `{ "ready": true }` waits for the drawn view: `[data-ready="true"]` and a canvas that holds still.
+- `{ "waitFor": "<js>" }` waits up to 30 s until the expression is truthy.
+- `{ "click": "<css>" }` clicks the element's center; `"shift": true` adds Shift (adds to an edit-mode selection).
+- `{ "clickLabel": "Save and close" }` clicks `[aria-label="..."]`.
+- `{ "hover": "<css>" }` moves the mouse over the element's center without pressing (`mouseover`, `:hover`).
+- `{ "drag": "<css>", "dx": 40, "dy": 0 }` presses, moves in steps and releases.
+- `{ "key": "s", "code": "KeyS", "mods": ["Meta"] }` presses a key; `mods` takes `Alt`, `Ctrl`, `Meta` and `Shift`.
+- `{ "eval": "<js>", "as": "name" }` saves the value in `results.json`.
+- `{ "assert": "<js>", "message": "..." }` fails unless the expression is truthy.
+- `{ "links": "#adrs-graph", "highlighted": true, "expect": ["14>4 amend"] }` reads the decision graph's links inside the element as `<from>><to> <kind>`, once each: edge and join marks, and stretch marks other than `reference` (one of those only carries a lane up to a reference, so its ends need not link). `highlighted` keeps only lit ones; it saves them under `as` (default `links`) and, with `expect`, fails unless they match in any order.
+- `{ "shot": "name.png" }` takes a screenshot of the viewport.
+- `{ "sleep": 500 }` waits, only to let an animation end.
+
+`<prefix>results.json` holds every eval, every assert and the steps run; `<prefix>console.json` holds the console errors and uncaught exceptions the page raised.
 
 ## Launch
 
