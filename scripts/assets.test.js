@@ -1096,6 +1096,46 @@ test("Mermaid diagrams are read without a request to the Mermaid server, and a f
     });
 });
 
+test("a provider style named wrong, or on a view that is not a deployment view, warns and loads", async () => {
+    await withTempDir(async (dir) => {
+        const path = join(dir, "styled.json");
+        await writeFile(
+            path,
+            JSON.stringify({
+                name: "Styled",
+                model: {},
+                views: {
+                    containerViews: [
+                        {
+                            key: "Containers",
+                            softwareSystemId: "1",
+                            properties: { "renderizr.style": "aws" },
+                        },
+                    ],
+                    deploymentViews: [
+                        {
+                            key: "Live",
+                            environment: "Live",
+                            properties: { "renderizr.style": "aws, gcp" },
+                        },
+                    ],
+                },
+            }),
+        );
+        const { text } = await captured(process.stderr, () =>
+            loadWorkspace(path),
+        );
+        assert.equal(
+            text,
+            [
+                'warning: View "Containers": renderizr.style applies to deployment views only, so this view ignores it.',
+                'warning: View "Live": renderizr.style names unknown provider style "gcp" (valid names: aws, google-cloud, azure, oracle-cloud, kubernetes, openshift and self-hosted), so the view draws in aws.',
+                "",
+            ].join("\n"),
+        );
+    });
+});
+
 test("themes are merged into the styles and then cleared", async () => {
     await withFetch(
         {
@@ -1141,6 +1181,22 @@ test("themes are merged into the styles and then cleared", async () => {
             assert.deepEqual(
                 configuration.styles.relationships.map((style) => style.tag),
                 ["Theme Relationship", "Existing Relationship"],
+            );
+            // A provider style's catalog ranks between the two (ADR 34).
+            assert.deepEqual(
+                [
+                    ...configuration.styles.elements,
+                    ...configuration.styles.relationships,
+                ].map((style) => [style.tag, style.fromTheme === true]),
+                [
+                    ["From Theme One", true],
+                    ["From Theme Two", true],
+                    ["Themed", false],
+                    ["Local", false],
+                    ["Theme Relationship", true],
+                    ["Existing Relationship", false],
+                ],
+                "a theme's styles are not told apart from the workspace's own",
             );
         },
     );
