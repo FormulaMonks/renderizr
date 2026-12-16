@@ -23,6 +23,7 @@ import type { ExportedSvg } from "./export-svg";
 import { exportSvg } from "./export-svg";
 import { diagramFontFamily } from "./fonts";
 import { buildGraph } from "./graph";
+import { parseViewStyle, STYLE_PROPERTY } from "../../model/view-style.js";
 
 export { setMermaidPrimaryColor, WorkspaceModel };
 /** The PNG's size for an export, which the CLI's raster shares with the toolbar's. */
@@ -126,4 +127,19 @@ export function exportView(
         },
     });
     return { kind: "svg", exported, perspective: graph.perspective ?? null };
+}
+
+/**
+ * The notice of every view of `model` whose elements draw a fallback icon
+ * (ADR 34), as the page warns of them, for the build to print once per
+ * view. Only a deployment view with a provider style draws one.
+ */
+export function fallbackIconNotices(model: WorkspaceModel): string[] {
+    return model.getViews().flatMap((view) => {
+        const style = view.properties?.[STYLE_PROPERTY];
+        if (view.type !== "Deployment" || !parseViewStyle(style).names.length)
+            return [];
+        const graph = buildGraph(model, view.key, "light", EXPORT_LABELS);
+        return graph?.fallbackNotice ? [graph.fallbackNotice] : [];
+    });
 }

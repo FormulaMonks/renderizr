@@ -17,6 +17,7 @@ import {
     REGULAR,
 } from "./fonts.js";
 import { viewStyleWarnings } from "../src/model/view-style.js";
+import { fallbackIconNotices } from "./fallback-icons.js";
 import { readMermaidDiagrams } from "./mermaid/index.js";
 import { scratchDir } from "./scratch-dir.js";
 import { packagedTheme } from "./themes.js";
@@ -939,6 +940,11 @@ export async function prepareWorkspace(
         process.stderr.write(`warning: ${notice}\n`);
     }
     await inlineWorkspaceAssets(workspace, workspaceUrl(source, cwd));
+    // After inlining, since themes give icons: an element of a provider
+    // style's view with none draws a fallback icon, and the build goes on.
+    for (const notice of await fallbackIconNotices(workspace)) {
+        process.stderr.write(`warning: ${notice}\n`);
+    }
 
     return workspace;
 }

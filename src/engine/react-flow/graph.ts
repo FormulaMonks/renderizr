@@ -526,6 +526,11 @@ export type Graph = {
     placements: (Placement & { name: string })[];
     /** Authoring problems found while drawing, for the island to log once. */
     warnings: string[];
+    /**
+     * The one of `warnings` that names the elements drawing a fallback icon
+     * (ADR 34), which the build prints too (`fallbackIconNotices`).
+     */
+    fallbackNotice?: string;
     /** Every item with targets, in reading order: the Tab order (spec 6.2). */
     focusOrder: FocusItem[];
     /** The steps the view plays, when it animates (spec 11). */
@@ -1389,6 +1394,7 @@ function drawView(
             }),
         layout: view.layout,
         warnings,
+        ...(fallbackNotice && { fallbackNotice }),
         placements: placements.map((p) => ({
             ...p,
             name: names.get(p.id) ?? "",
