@@ -1,3 +1,4 @@
+/** Tests for the hosted themes and the package's copies of them. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
@@ -11,11 +12,9 @@ import { packagedTheme, THEMES } from "./themes.js";
 
 const THEMES_DIR = join(REPO_ROOT, "themes");
 
-/** The package's copy of the hosted theme `name`. */
 const packaged = (name) =>
     JSON.parse(readFileSync(join(THEMES_DIR, `${name}.json`), "utf8"));
 
-/** The URL of `themes/<file>` at `ref` on jsDelivr. */
 const hosted = (ref, file) =>
     `https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@${ref}/themes/${file}`;
 
@@ -56,7 +55,6 @@ const COLOR_THEMES = [
     "gray",
 ];
 
-/** The tags every color theme styles, in the order it lists them. */
 const COLOR_TAGS = [
     "Boundary:Container",
     "Boundary:SoftwareSystem",
@@ -66,7 +64,6 @@ const COLOR_TAGS = [
     "Software System",
 ];
 
-/** The WCAG relative luminance of a `#rrggbb` color. */
 function luminance(hex) {
     const [r, g, b] = [1, 3, 5].map((at) => {
         const value = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
@@ -206,7 +203,6 @@ test("a URL off jsDelivr's renderizr path never reads the package", () => {
     );
 });
 
-/** A workspace that names `themes` and nothing else. */
 const themedWorkspace = (themes) => ({
     name: "Themed",
     model: {},

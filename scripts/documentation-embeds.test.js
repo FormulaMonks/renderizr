@@ -1,3 +1,8 @@
+/**
+ * Embedded views (spec #342, _Embedded views_ and _Diagram cards_) show as
+ * diagram cards, and a key the workspace lacks as a note.
+ */
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -8,13 +13,6 @@ import {
     viewAddress,
 } from "./documentation/index.js";
 
-/**
- * Embedded views (spec #342, _Embedded views_ and _Diagram cards_): a view a
- * section or decision embeds shows as a diagram card that opens it on the
- * diagrams page, and a key the workspace lacks as a note in its place.
- */
-
-/** A section of `filename` holding `content`. */
 const section = (filename, content) => ({
     title: "",
     order: 1,
@@ -24,10 +22,8 @@ const section = (filename, content) => ({
 });
 
 /**
- * Workspace 42, whose software system Internet Banking has a system context
- * view, a container view titled "Inside the bank" and a view whose key holds
- * braces. Its own documentation holds `content` in `filename`; its software
- * system's documentation holds `system`.
+ * Workspace 42: Internet Banking has a system context view, a container view
+ * titled "Inside the bank" and a view whose key holds braces.
  */
 const workspace = (filename, content, { system, id = 42 } = {}) => ({
     id,
@@ -55,14 +51,12 @@ const workspace = (filename, content, { system, id = 42 } = {}) => ({
     },
 });
 
-/** The HTML `content` renders to as the workspace's only section. */
 const rendered = async (content, filename = "01-views.md", options) => {
     const shown = workspace(filename, content, options);
     await renderDocumentation(shown);
     return shown.documentation.sections[0].content;
 };
 
-/** The `href` of every card in `html`. */
 const cardAddresses = (html) =>
     [
         ...html.matchAll(
@@ -349,7 +343,6 @@ test("another workspace's key reads as a key the workspace lacks", async () => {
 
 /* ------------------------------------- GitHub formatting around embeds */
 
-/** The class attribute of every card or note in `html`. */
 const embedClasses = (html) =>
     [
         ...html.matchAll(

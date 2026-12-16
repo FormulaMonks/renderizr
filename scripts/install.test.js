@@ -1,10 +1,6 @@
 /**
- * What `npx github:FormulaMonks/renderizr` costs on a cold cache.
- *
- * npm installs a git dependency by cloning it with `--recurse-submodules`, and
- * prepares it with a full `npm install --include dev` when its package.json
- * has any of a handful of scripts. Both multiply the time a user waits before
- * the CLI prints anything, so these pin the repository to the cheap path.
+ * Keeps `npx github:FormulaMonks/renderizr` fast on a cold cache: npm clones a
+ * git dependency's submodules and prepares it with its dev dependencies.
  */
 
 import assert from "node:assert/strict";
@@ -14,10 +10,7 @@ import { resolve } from "node:path";
 import { test } from "node:test";
 import { REPO_ROOT } from "./__fixtures__/helpers.js";
 
-/**
- * The scripts that make npm (pacote) prepare a git dependency. A
- * `workspaces` field triggers the same preparation on its own.
- */
+/** The scripts that make npm (pacote) prepare a git dependency. */
 const PREPARE_TRIGGERS = [
     "build",
     "install",

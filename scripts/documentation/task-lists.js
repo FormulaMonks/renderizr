@@ -1,23 +1,16 @@
-import { CLASSES } from "../../src/model/documentation-classes.js";
-
 /**
- * GitHub's task lists: a list item that starts with `[ ]`, `[x]` or `[X]`
- * and a space shows a read-only checkbox in place of its bullet, and
- * AsciiDoc's checklist (`* [ ]`, `* [x]`, `* [*]`) renders the same markup.
- * The list takes `rz-task-list` and each task item `rz-task-list-item`, so
- * an ordinary item in the same list keeps its bullet.
+ * GitHub's task lists, and AsciiDoc's checklist in the same markup. Only task
+ * items take the task class, so an ordinary item in the same list keeps its bullet.
  */
 
+import { CLASSES } from "../../src/model/documentation-classes.js";
 const TASK = /^\[([ xX])\][ \t]+(?=\S)/;
 const MARKER = /^\[[ xX]\][ \t]+/;
 
-/** The checkbox a task item starts with. */
 const checkbox = (checked) =>
     `<input class="${CLASSES.taskListCheckbox}" type="checkbox" disabled${checked ? " checked" : ""}>`;
 
 /**
- * Add `name` to the classes of `token`.
- *
  * @param {import("markdown-it/lib/token.mjs").default} token
  * @param {string} name
  */
@@ -26,11 +19,7 @@ const addClass = (token, name) => {
     token.attrSet("class", classes ? `${classes} ${name}` : name);
 };
 
-/**
- * Turn each list item that starts with a task marker into a task item. It
- * reads the item's first inline token, so a marker in code (`` `[ ]` ``) or
- * after other text stays as written.
- */
+/** Reads the first inline token, so a marker in code or after text stays as written. */
 function taskItems(state) {
     const tokens = state.tokens;
 
@@ -54,8 +43,6 @@ function taskItems(state) {
         inline.children.unshift(box);
         addClass(token, CLASSES.taskListItem);
 
-        // The list this item belongs to: the nearest list opening before it
-        // at one level up.
         for (let at = index - 1; at >= 0; at--) {
             const list = tokens[at];
             if (
@@ -72,8 +59,7 @@ function taskItems(state) {
 }
 
 /**
- * The markdown-it plugin for task lists. Its rule runs after the inline
- * rules, so the checkbox it adds never reaches the sanitizer.
+ * The rule runs after the inline rules, so its checkbox never reaches the sanitizer.
  *
  * @param {import("markdown-it").default} md
  */
@@ -81,12 +67,7 @@ export function taskLists(md) {
     md.core.ruler.push("task_lists", taskItems);
 }
 
-/**
- * The asciidoctor.js plugin for task lists: a checklist renders the markup
- * the Markdown plugin writes.
- *
- * @param {import("./asciidoc.js").AsciiDoc} asciidoc
- */
+/** @param {import("./asciidoc.js").AsciiDoc} asciidoc */
 export function asciiDocTaskLists(asciidoc) {
     asciidoc.converter(
         (Base) =>

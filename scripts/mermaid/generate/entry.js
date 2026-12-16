@@ -1,13 +1,6 @@
 /**
- * The entry of the generated parser: Mermaid's own frontmatter reader and
- * regexes, a directive reader built on Mermaid's `directiveRegex`, then the
- * grammar and db for the type the source names, and Mermaid's theme code for
- * the palette a source's `theme` and `themeVariables` make (spec: Parsing in
- * the build).
- *
- * The generator copies this file into its work folder, beside a checkout of
- * Mermaid at the pinned tag, and bundles it with `plugins.js`. The imports
- * below resolve from there.
+ * The entry of the generated parser (spec: Parsing in the build). The imports
+ * resolve from the generator's work folder, beside a Mermaid checkout.
  */
 
 import { cleanupComments } from "../mermaid/packages/mermaid/src/diagram-api/comments.ts";
@@ -24,14 +17,13 @@ import { useConfig } from "./stub.js";
 
 export { themes };
 
-/** The types Renderizr reads, by the keyword their source opens with. */
 const TYPES = [
     [/^\s*(flowchart|graph)\b/, "flowchart", flowParser, FlowDB],
     [/^\s*erDiagram\b/, "er", erParser, ErDB],
     [/^\s*sequenceDiagram\b/, "sequence", sequenceParser, SequenceDB],
 ];
 
-/** `%%{init: …}%%` and `%%{initialize: …}%%`, read the way Mermaid's `utils.detectInit` reads them, without sanitizing. */
+/** As Mermaid's `utils.detectInit` reads them, without sanitizing. */
 function readDirectives(text) {
     const config = {};
     for (const m of text.matchAll(new RegExp(directiveRegex.source, "gi"))) {
@@ -46,12 +38,7 @@ function readDirectives(text) {
     };
 }
 
-/**
- * Reads one Mermaid source: `{ kind, config, title, db }`, where `kind` is
- * `flowchart`, `er`, `sequence` or `unsupported` (with no `db`) and `db` is
- * Mermaid's own `FlowDB`, `ErDB` or `SequenceDB` after parsing. Throws the
- * parser's own error on a source it can't parse.
- */
+/** `unsupported` has no `db`; a bad source throws the parser's error. */
 export function read(source) {
     const front = extractFrontMatter(source.replace(/\r\n?/g, "\n"));
     const directives = readDirectives(front.text);

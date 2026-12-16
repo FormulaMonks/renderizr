@@ -1,37 +1,6 @@
 /**
- * The build step that renders documentation (ADR 31): every section and
- * decision of every documentation scope, rendered to HTML once in
- * `prepareWorkspace`, for every mode. The page receives the HTML in place of
- * the source and only reads it.
- *
- * - `markdown.js`: the markdown-it every render goes through, which a
- *   plugin extends with `md.use()`, and the per-render `env` holding the
- *   documentation scope's resolvers.
- * - `links.js` and `images.js`: the link and image resolvers.
- * - `highlight.js`: the highlight.js that colors fenced code.
- * - `sanitize.js`: the sanitizer of the author's raw HTML.
- * - `alerts.js`: GitHub's alerts.
- * - `math.js`: math, which Temml writes as MathML, in Markdown and AsciiDoc.
- * - `footnotes.js`: footnotes in both syntaxes, numbered across the section.
- * - `asciidoc.js`: the asciidoctor.js every AsciiDoc render goes through,
- *   which a plugin extends with `asciidoc.use()`, and
- *   `asciidoc-converter.js`, its HTML5 converter, which writes the markup
- *   the Markdown path writes.
- * - `task-lists.js`, `emoji.js`, `linkify.js`, `strikethrough.js`,
- *   `keys.js`, `media.js` and `color-scheme.js`: GitHub's task lists,
- *   emoji, bare URLs, single-tilde strikethrough, key caps, images and video
- *   in raw HTML, and images that follow the color scheme. `html-tags.js`
- *   rewrites the tags of the rendered HTML for the last two.
- * - `src/model/documentation-classes.js`: the class names the rendered
- *   HTML carries, which the page reads from the same module.
- * - `html-entities.js` and `addresses.js`: escaping HTML and reading the
- *   addresses an author writes, for every module above.
- * - `embeds.js`: embedded views, shown as the diagram cards
- *   `diagram-card.js` writes.
- * - `mermaid-blocks.js`: Mermaid blocks, which become Mermaid diagrams on
- *   the diagrams page and diagram cards in the section.
- * - `paragraphs.js`: a display expression or a diagram card on a line of its
- *   own stands with no paragraph around it.
+ * Renders every section and decision of every documentation scope to HTML once,
+ * in `prepareWorkspace` (ADR 31); the page only reads the HTML.
  */
 
 import {
@@ -51,16 +20,11 @@ export { CLASSES } from "../../src/model/documentation-classes.js";
 export { diagramCard, diagramNote, viewAddress } from "./diagram-card.js";
 export { createMarkdown, renderMarkdown } from "./markdown.js";
 
-/** The page each kind of document shows on, as the page's routes name it. */
+/** As the page's routes name them. */
 export const DOCS_PAGE = "docs";
 export const DECISIONS_PAGE = "adrs";
 
-/**
- * The status words a decision's `## Status` block may hold on its own,
- * which the decision's status pill already shows. They are the keys of
- * `DECISION_STATUS` in `src/model/decisions.ts`, and a test fails if the two
- * drift apart.
- */
+/** The keys of `DECISION_STATUS` in `src/model/decisions.ts`; a test pins the two. */
 export const STATUS_WORDS = Object.freeze([
     "draft",
     "proposed",
@@ -74,11 +38,6 @@ export const STATUS_WORDS = Object.freeze([
 const BARE_STATUS = new RegExp(`^(${STATUS_WORDS.join("|")})\\.?$`, "i");
 
 /**
- * What a section is called: its own title, else its first `#` heading (`=`
- * in AsciiDoc), else its file name with the number and the extension gone
- * ("0001-record-architecture-decisions.md" becomes "Record Architecture
- * Decisions").
- *
  * @param {{ title?: string, filename?: string, content?: string }} section
  * @returns {string}
  */
@@ -99,9 +58,7 @@ export function sectionTitle(section) {
 }
 
 /**
- * What a decision is called: its own title, else its first heading without
- * the number the page already shows (`# 3. Use Kafka` gives "Use Kafka",
- * and so does AsciiDoc's `= 3. Use Kafka`).
+ * Drops the number the page already shows: `# 3. Use Kafka` gives "Use Kafka".
  *
  * @param {{ title?: string, format?: string, content?: string }} decision
  * @returns {string}
@@ -114,7 +71,6 @@ export function decisionTitle(decision) {
     return heading?.replace(/^\d+[.:]?\s+/, "").trim() ?? "";
 }
 
-/** The notes of a `Status` block, without the bare status word. */
 const statusNotes = (block) =>
     block
         .replace(/[​-‍﻿]/g, "")
@@ -123,11 +79,8 @@ const statusNotes = (block) =>
         .filter((line) => line && !BARE_STATUS.test(line));
 
 /**
- * A decision's source as the decisions page shows it: the title and the
- * date leave, since the page shows both above the body, and the `## Status`
- * block (`== Status` in AsciiDoc) keeps only the notes beside the status
- * word, which the status pill shows. "Amends 15." and "Amended by 39." each
- * keep a line of their own.
+ * The title, the date and the bare status word go, since the page shows them
+ * above the body.
  *
  * @param {string} content
  * @param {{ asciidoc?: boolean }} [options] Whether `content` is AsciiDoc.
@@ -151,23 +104,20 @@ export function formatDecision(content, { asciidoc = false } = {}) {
         .replace(/Date:.*/, "")
         .replace(/## Status([\s\S]*?)## Context/gim, (__, hit) => {
             const notes = statusNotes(hit);
-            // Markdown folds consecutive quoted lines into one paragraph,
-            // so each needs a hard break — a trailing backslash — to stay
-            // where it was put.
+            // Markdown folds quoted lines into one paragraph, so each ends in
+            // a hard break (a trailing backslash).
             return notes.length
                 ? `${notes.map((line) => `> ${line}`).join("\\\n")}\n\n## Context`
                 : "## Context";
         });
 }
 
-/** The markdown-it the build renders with, made on first use. */
 let shared = null;
 const sharedMarkdown = () => {
     shared ??= createMarkdown();
     return shared;
 };
 
-/** The asciidoctor.js the build renders with, made on first use. */
 let sharedAscii = null;
 const sharedAsciiDoc = () => {
     sharedAscii ??= createAsciiDoc();
@@ -175,9 +125,6 @@ const sharedAsciiDoc = () => {
 };
 
 /**
- * What one document renders against: the markdown-it, the asciidoctor.js,
- * and the link and image resolvers of its documentation scope.
- *
  * @typedef {object} RenderContext
  * @property {import("markdown-it").default} [md]
  * @property {import("./asciidoc.js").AsciiDoc} [asciidoc]
@@ -189,9 +136,6 @@ const sharedAsciiDoc = () => {
  */
 
 /**
- * `source` as HTML: through asciidoctor.js when `document` is AsciiDoc, else
- * through markdown-it.
- *
  * @param {{ format?: string, filename?: string }} document
  * @param {string} source
  * @param {RenderContext} context
@@ -217,9 +161,6 @@ async function render(
 }
 
 /**
- * A section's HTML, from Markdown or AsciiDoc. A section with no content
- * renders to nothing.
- *
  * @param {{ format?: string, filename?: string, content?: string }} section
  * @param {RenderContext} [context]
  * @returns {Promise<string>}
@@ -231,9 +172,6 @@ export async function renderSection(section, context = {}) {
 }
 
 /**
- * A decision's HTML: its source formatted for the decisions page, then
- * rendered from Markdown or AsciiDoc.
- *
  * @param {{ format?: string, filename?: string, content?: string }} decision
  * @param {RenderContext} [context]
  * @returns {Promise<string>}
@@ -246,25 +184,12 @@ export async function renderDecision(decision, context = {}) {
 }
 
 /**
- * Render every section and decision of every documentation scope of
- * `workspace` to HTML, in place: each one's `content` becomes its HTML and
- * its `title` the title the page shows. Links resolve against `workspace`
- * alone, in the document's own scope first; images against the scope's
- * embedded copies, then the workspace's. The embedded copies then leave the
- * payload: the HTML carries each image it shows, and the page reads no
- * other. Documents render side by side, since asciidoctor.js converts
- * asynchronously. Each Mermaid block of a type Renderizr draws adds an image
- * view to `workspace`, for `readMermaidDiagrams` to read; one that fails to
- * parse goes to `warn`, and so does each formula that fails to parse, once.
- * Changes `workspace` and resolves to it.
+ * Renders in place, side by side since asciidoctor.js converts asynchronously.
+ * The embedded images then leave the payload, since the HTML carries each one.
  *
  * @template {object} W
  * @param {W} workspace
- * @param {{
- *   md?: import("markdown-it").default,
- *   asciidoc?: import("./asciidoc.js").AsciiDoc,
- *   warn?: (message: string) => void,
- * }} [options]
+ * @param {{ md?: import("markdown-it").default, asciidoc?: import("./asciidoc.js").AsciiDoc, warn?: (message: string) => void }} [options]
  * @returns {Promise<W>}
  */
 export async function renderDocumentation(
@@ -292,7 +217,6 @@ export async function renderDocumentation(
             : null,
     });
     const workspaceImages = createImageResolver(images);
-    // Every documentation scope embeds the views of the workspace itself.
     const resolveEmbed = createEmbedResolver(workspace);
     const mermaid = createMermaidBlocks(workspace, {
         pages: { docs: DOCS_PAGE, decisions: DECISIONS_PAGE },
@@ -305,8 +229,6 @@ export async function renderDocumentation(
     /** @type {import("./mermaid-blocks.js").PlacedDocument[]} */
     const placed = [];
     for (const scope of scopes) {
-        // An element's documents show its own images first, then the
-        // workspace's.
         const resolveImage = scope.path
             ? createImageResolver(scope.images, images)
             : workspaceImages;

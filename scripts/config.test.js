@@ -1,3 +1,4 @@
+/** Tests for the shared Vite config. */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,9 +26,6 @@ test("the config roots itself at the package, not the caller's directory", () =>
 test("the dependency scan reads the page's own entry, never a built page", () => {
     const config = createConfig({ workspace: WORKSPACE, mode: "serve" });
 
-    // Vite's default scan takes every `**/*.html` under the root and misses
-    // an absolute `outDir`, so a built `structurizr-output/index.html` beside
-    // the root would break a cold dev server.
     assert.deepEqual(config.optimizeDeps.entries, ["index.html"]);
     assert.ok(existsSync(resolve(config.root, "index.html")));
 });
@@ -41,9 +39,7 @@ test("the output directory is resolved against the working directory", () => {
         createConfig({ workspace: WORKSPACE }).build.outDir,
         resolve(process.cwd(), "structurizr-output"),
     );
-    // Spelled with the platform's own separator: `resolve(cwd, "/tmp/x")` is
-    // `/tmp/x` on POSIX but `C:\\tmp\\x` on Windows, so a literal here would
-    // quietly make the suite unrunnable on a Windows matrix leg.
+    // A literal `/tmp/x` resolves to `C:\\tmp\\x` on Windows.
     const absolute = resolve(tmpdir(), "renderizr-abs");
     assert.equal(
         createConfig({ workspace: WORKSPACE, out: absolute }).build.outDir,
@@ -51,7 +47,6 @@ test("the output directory is resolved against the working directory", () => {
     );
 });
 
-/** What `plugin` loads for the page's workspace module, through its own hooks. */
 const workspaceModuleSource = (plugin) =>
     plugin.load(plugin.resolveId("virtual:renderizr/workspace"));
 
@@ -75,7 +70,6 @@ test("the workspace is compiled in as the page's workspace module", () => {
 
 /* ---------------------------------------------------------------- edit mode */
 
-/** A stand-in for edit mode's plugin; the config only places it. */
 const EDIT_MODE = { name: "renderizr:edit-mode" };
 
 test("builds and the dev server compile edit mode out", () => {
@@ -101,7 +95,7 @@ test("edit mode compiles its page code in and serves the workspace in place of t
     assert.equal(config.configFile, false, "edit mode re-reads vite.config.ts");
 });
 
-/** Stand-ins for the dev set's plugins; the config only places them. */
+/** Stand-ins: the config only places the dev set's plugins. */
 const DEV_SET = [
     { name: "renderizr:workspace" },
     { name: "renderizr:set" },
@@ -129,7 +123,6 @@ test("the dev server's set plugins serve the set in place of the compiled-in one
 
 /* ------------------------------------------------------------------ Preact */
 
-/** What the page imports React by, as React Flow and the island spell it. */
 const REACT_SPECIFIERS = [
     "react",
     "react-dom",
@@ -138,7 +131,6 @@ const REACT_SPECIFIERS = [
     "react/jsx-dev-runtime",
 ];
 
-/** Where `config`'s aliases send `specifier`, or null when none matches. */
 const aliasOf = (config, specifier) => {
     const alias = (config.resolve?.alias ?? []).find(({ find }) =>
         find instanceof RegExp ? find.test(specifier) : find === specifier,
@@ -174,8 +166,6 @@ test("the dev server, edit mode and every build send React to Preact", () => {
                 `${name}: ${target} resolves to no file`,
             );
         }
-        // React Flow sits where pnpm gives it no `preact` of its own, so
-        // Vite has to resolve the alias from the package root.
         assert.ok(
             config.resolve.dedupe.includes("preact"),
             `${name} resolves preact from wherever imports it`,
@@ -233,8 +223,6 @@ test("the footer's version comes from package.json, not from a literal", () => {
     );
 
     assert.equal(JSON.parse(define.__RENDERIZR_VERSION__), manifest.version);
-    // A release bumps package.json and nothing else; if this ever passes
-    // against a hard-coded string the footer will keep claiming an old version.
     assert.notEqual(manifest.version, undefined);
 });
 

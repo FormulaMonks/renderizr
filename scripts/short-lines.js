@@ -1,31 +1,18 @@
+/**
+ * Keeps every line a build writes short, so Claude can read a file a range of
+ * lines at a time (spec 296). esbuild minifies, since Oxc has no `lineLimit`.
+ */
+
 import { transform } from "esbuild";
 import { parseAst } from "vite";
 import { isValuePosition, walk } from "./ast.js";
 
-/**
- * Keeps every line a build writes short, so Claude can read any file a range
- * of lines at a time (spec 296).
- *
- * esbuild's `lineLimit` does most of it. Oxc, which Vite minifies with by
- * default, has no such option, so `scripts/config.js` turns Vite's minifier
- * off and the plugin below minifies every chunk and the stylesheet with
- * esbuild. Its minifier breaks a line at the first place it can once the line
- * passes the limit, inside a string too, with a line continuation. Two things
- * get past it. A regular expression literal is one token that cannot be
- * continued: `uc.micro`'s Unicode tables run to about 3 KB each. And a line
- * runs past the limit by the token esbuild was in when it reached it.
- */
-
-/**
- * The line length esbuild aims for. 400 costs about 0.25% more bytes than one
- * line per chunk.
- */
+/** Costs about 0.25% more bytes than one line per chunk. */
 export const LINE_LIMIT = 400;
 
-/** The most a piece of a broken literal holds, so its line stays short. */
 const PIECE = LINE_LIMIT / 2;
 
-/** `text` in pieces of at most `PIECE` code units, never inside a pair. */
+/** Never splits a surrogate pair. */
 function piecesOf(text) {
     const pieces = [];
     let at = 0;
@@ -40,10 +27,8 @@ function piecesOf(text) {
 }
 
 /**
- * `code` with every regular expression literal longer than `LINE_LIMIT`
- * written as a `RegExp(…)` call, as `makeArtifactSafe` writes one, on a
- * pattern built from short strings, one per line. The pattern's escapes
- * are text in a string, so a piece may end anywhere.
+ * esbuild cannot break a regular expression literal, such as `uc.micro`'s
+ * Unicode tables, so this writes a long one as `RegExp(…)` on short strings.
  */
 export function breakLongPatterns(code) {
     const edits = [];
@@ -60,17 +45,14 @@ export function breakLongPatterns(code) {
     });
 
     let out = code;
-    // Back to front, so that an earlier edit cannot move a later one's offsets.
+    // Back to front, so an earlier edit cannot move a later one's offsets.
     for (const edit of edits.sort((a, b) => b.start - a.start)) {
         out = out.slice(0, edit.start) + edit.text + out.slice(edit.end);
     }
     return out;
 }
 
-/**
- * What esbuild minifies with: the options Vite 7 gave its own esbuild
- * minifier, and the line limit.
- */
+/** The options Vite 7 gave its own esbuild minifier, and the line limit. */
 const MINIFY = Object.freeze({
     minify: true,
     lineLimit: LINE_LIMIT,
@@ -80,11 +62,8 @@ const MINIFY = Object.freeze({
 });
 
 /**
- * The Vite plugin that minifies each chunk and the stylesheet with short
- * lines, then breaks each chunk's long literals. It works on the bundle
- * Rolldown wrote, since Rolldown prints each chunk again after its
- * `renderChunk` hooks, and it runs before anything inlines a chunk or the
- * stylesheet, which `--single-file` and `--artifact` do.
+ * Works in `generateBundle`, since Rolldown prints each chunk again after
+ * `renderChunk`, and before `--single-file` or `--artifact` inline a chunk.
  */
 export function shortLines() {
     return {

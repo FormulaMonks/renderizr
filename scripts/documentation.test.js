@@ -1,3 +1,8 @@
+/**
+ * What the documentation build step hands the page (ADR 31); what markdown-it
+ * makes of each construct is in `test/markdown-renderer.test.js`.
+ */
+
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -16,14 +21,6 @@ import {
 import { loadSet } from "./workspace-set.js";
 import { readJsonFixture, REPO_ROOT } from "./__fixtures__/helpers.js";
 
-/**
- * The build step that renders documentation (ADR 31): every section and
- * decision of every documentation scope, rendered to HTML in
- * `prepareWorkspace`. These pin what the step hands the page; what markdown-it
- * makes of each construct is in `test/markdown-renderer.test.js`.
- */
-
-/** A section of `filename` holding `content`. */
 const section = (filename, content, extra = {}) => ({
     title: "",
     order: 1,
@@ -33,7 +30,7 @@ const section = (filename, content, extra = {}) => ({
     ...extra,
 });
 
-/** Decision `id`, written the way adr-tools writes one. */
+/** Written the way adr-tools writes one. */
 const decision = (id, body = "Because.", extra = {}) => ({
     id,
     title: `Decision ${id}`,
@@ -45,18 +42,13 @@ const decision = (id, body = "Because.", extra = {}) => ({
     ...extra,
 });
 
-/** A PNG the workspace embeds as `name`. */
 const image = (name, content = "iVBORw0KGgo=") => ({
     name,
     type: "image/png",
     content,
 });
 
-/**
- * A workspace whose own documentation is `documentation`, with a software
- * system Internet Banking holding `system` and its container API holding
- * `container`.
- */
+/** Internet Banking holds `system`, and its container API holds `container`. */
 const workspace = ({ documentation, system, container } = {}) => ({
     name: "Bank",
     ...(documentation ? { documentation } : {}),
@@ -431,10 +423,6 @@ test("the AsciiDoc format selects asciidoctor.js whatever the file name", async 
     );
 });
 
-/**
- * One body of every AsciiDoc counterpart of what Markdown renders, and the
- * markup each has to come out as, whether a section or a decision holds it.
- */
 const ASCIIDOC_BODY = [
     '[cols="1,2"]',
     "|===",
@@ -486,7 +474,6 @@ test("an AsciiDoc section renders tables, strikethrough, sub and sup, alerts, ty
     assertAsciiDocBody(docs.sections[0].content);
 });
 
-/** Decision `id` in AsciiDoc, its `== Status` holding `status`. */
 const asciidocDecision = (id, body, status = "Accepted") => ({
     id,
     date: "2024-01-01T00:00:00Z",

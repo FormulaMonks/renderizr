@@ -1,3 +1,4 @@
+/** Tests that the artifact-safe rewrite keeps every value and refuses what it cannot respell. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import fc from "fast-check";
@@ -5,10 +6,6 @@ import { findUnspellable, makeArtifactSafe } from "./escapes.js";
 
 const FFFD = String.fromCharCode(65533);
 
-/**
- * Each case is a JavaScript expression. Rewriting it must not change what it
- * evaluates to, and must leave nothing an artifact upload would reject.
- */
 const PRESERVED = [
     // The literals the bundle actually carries: mdurl's runs of U+FFFD,
     // markdown-it's NUL replacement, jQuery's selector escaping.
@@ -23,8 +20,7 @@ const PRESERVED = [
     String.raw`/[\uD800-\uDBFF]/.test(String.fromCharCode(0xd800))`,
     String.raw`"a\uD800b"`,
 
-    // Anything else is left alone, characters above the BMP included: a
-    // surrogate with a partner is an ordinary character, not a broken escape.
+    // A surrogate with a partner is an ordinary character, not a broken escape.
     String.raw`"hi 😀 there"`,
     String.raw`String(/[!-#%-\*,-\/:;\?@\[-\]_\{\}𐄀]/)`,
     String.raw`"tab\there \"q\" \\ \x41 \u{1F600} end"`,
@@ -68,12 +64,7 @@ test("leaves code with nothing to fix untouched", () => {
 
 /* ----------------------------------------------------------- brace escapes */
 
-/**
- * `\u{...}` is the one escape that can name a code point above the BMP, so it
- * is the one the unit reader has to treat specially. It is only ever read when
- * the literal around it needs rewriting for some other reason, which is why
- * both cases below carry a lone surrogate as well.
- */
+/** Each case carries a lone surrogate too: only then is the brace escape read at all. */
 test("a brace escape above the BMP is carried through untouched", () => {
     const rewritten = makeArtifactSafe(String.raw`("\u{1F600}\uD800")`);
 
@@ -96,16 +87,8 @@ test("a brace escape inside the BMP is carried through too", () => {
 
 /* ------------------------------------------------------------- the refusal */
 
-/**
- * The whole point of this module is that it never ships a bundle it could not
- * make safe. Where a literal cannot be replaced by an expression there is no
- * rewrite to make, and the build has to stop rather than emit an artifact the
- * upload will reject — so the throw is asserted for every position that can
- * actually produce one.
- */
 const REFUSED = {
-    // A module export name must be well-formed Unicode, so the parser itself
-    // refuses a lone surrogate there; U+FFFD is the one that reaches the check.
+    // The parser refuses a lone surrogate in an export name; only U+FFFD reaches the check.
     "an import binding named by a string": `import { "${FFFD}" as x } from "y";`,
     "an export binding named by a string": `const x = 1; export { x as "${FFFD}" };`,
     "a property key": `({ "${FFFD}": 1 })`,
@@ -121,14 +104,7 @@ for (const [position, source] of Object.entries(REFUSED)) {
     });
 }
 
-/**
- * A directive prologue belongs in the list above: it is a string in a position
- * no expression can occupy. It needs the escape *sequence*, `"\uD800";` as
- * source text, holding a lone surrogate, which Rollup's parser once panicked
- * on. What matters is the guarantee: the build stops rather than emit an
- * artifact the upload would reject. So this asserts the refusal, not which
- * check gave it.
- */
+/** Rollup's parser once panicked on `"\uD800";`, so this asserts a refusal, not which check gave it. */
 test("refuses to rewrite a directive prologue, whoever gives up first", () => {
     assert.throws(
         () => makeArtifactSafe(String.raw`"\uD800";`),
@@ -137,8 +113,6 @@ test("refuses to rewrite a directive prologue, whoever gives up first", () => {
 });
 
 test("a bundle the parser cannot read is refused, never passed through", () => {
-    // Fail closed. Returning unparseable input unchanged would hand back
-    // exactly the artifact the caller asked to have made safe.
     assert.throws(
         () => makeArtifactSafe("const = ;"),
         /Cannot make this bundle artifact-safe: it could not be parsed/,
@@ -146,8 +120,6 @@ test("a bundle the parser cannot read is refused, never passed through", () => {
 });
 
 test("the refusal says where in the bundle it gave up", () => {
-    // A megabyte of minified code needs more than "it failed": the offset and
-    // the snippet are how someone finds the literal.
     assert.throws(
         () => makeArtifactSafe(`({ "${FFFD}": 1 })`),
         (error) => {
@@ -158,19 +130,7 @@ test("the refusal says where in the bundle it gave up", () => {
     );
 });
 
-/**
- * The tagged-template refusal fires, and it has to.
- *
- * Rewriting a quasi moves text out of the tag function's `raw` and into a
- * substitution, changing both what the tag receives and how many arguments it
- * gets. That is harmless for `String.raw` and wrong for a tag that reads `raw`
- * or counts its arguments, so `makeArtifactSafe` refuses rather than guess.
- *
- * It used to be unreachable: `walk` gave a `TemplateElement` its
- * `TemplateLiteral` as parent, never the `TaggedTemplateExpression` a level
- * above, so the guard never matched and every tagged template was quietly
- * rewritten. `walk` now carries the grandparent for exactly this check.
- */
+/** Pins a bug: `walk` gave no grandparent, so every tagged template was quietly rewritten. */
 test("a tagged template holding an unspellable unit is refused", () => {
     const source = `String.raw\`a${FFFD}b\``;
 
@@ -182,9 +142,6 @@ test("a tagged template holding an unspellable unit is refused", () => {
 });
 
 test("an untagged template with the same content is rewritten, not refused", () => {
-    // The refusal is about what a tag function would receive, so it must not
-    // fire on an ordinary template literal — those are the common case and
-    // rewriting them is exactly what makeArtifactSafe is for.
     const source = `\`a${FFFD}b\``;
     const rewritten = makeArtifactSafe(source);
 
@@ -201,13 +158,7 @@ test("an untagged template with the same content is rewritten, not refused", () 
     );
 });
 
-/**
- * The regular-expression refusal is unreachable for a different reason: no
- * parseable JavaScript puts a regex literal in any of the positions
- * `isValuePosition` rejects — they are property keys, module specifiers and
- * directive prologues, all of which are strings by grammar. Every position a
- * regex can actually occupy is rewritten, which is what this asserts.
- */
+/** The regex refusal is unreachable: every position `isValuePosition` rejects is a string by grammar. */
 test("a regex in every position it can occupy is rewritten, never refused", () => {
     for (const source of [
         String.raw`({ re: /[\uD800-\uDBFF]/ })`,
@@ -224,13 +175,7 @@ test("a regex in every position it can occupy is rewritten, never refused", () =
 
 /* ------------------------------------------------- regression: escapes read whole */
 
-/**
- * Each case once came out of `makeArtifactSafe` wrong, and the properties
- * below cover all three. A template kept a surrogate escape the upload
- * rejects; a string kept an escaped U+FFFD; and a template lifted the U+FFFD
- * out from behind its backslash, which then escaped the `$` of the
- * interpolation and turned the value into the text `${String.fromCharCode(…)}`.
- */
+/** Each case once came out of `makeArtifactSafe` wrong. */
 const BACKTICK = "`";
 const ESCAPED = {
     "a surrogate escape in a template": `(${BACKTICK}a\\uD800b${BACKTICK})`,
@@ -260,16 +205,10 @@ for (const [what, source] of Object.entries(ESCAPED)) {
 /* -------------------------------------------------------------- properties */
 
 /**
- * The tables above hold the literals the bundle is known to carry. These run
- * `makeArtifactSafe` over literals fast-check builds from any code unit, each
- * spelled the ways JavaScript allows: as itself, as `\uXXXX` in either case,
- * as `\u{X}`, or behind a backslash that only stands for it. Lone surrogates
- * and U+FFFD come up often on purpose, as do the characters a literal has to
- * escape. A surrogate is never spelled as itself without its partner: source
- * holding one cannot be written to a file, and `makeArtifactSafe` refuses it.
+ * Lone surrogates and U+FFFD come up often on purpose. A lone surrogate is never
+ * spelled as itself: no file can hold one, and `makeArtifactSafe` refuses it.
  */
 
-/** Characters `\` turns into something else, or into nothing at all. */
 const NOT_AN_IDENTITY_ESCAPE = new Set([
     ..."bfnrtvux0123456789",
     "\n",
@@ -300,7 +239,6 @@ const codeUnit = fc.oneof(
     },
 );
 
-/** One code unit, or one character above the BMP, with how to spell it. */
 const token = fc.oneof(
     {
         weight: 5,
@@ -318,7 +256,6 @@ const token = fc.oneof(
     },
 );
 
-/** `token` written inside a literal quoted with `quote`. */
 function spell({ code, point, spelling }, quote) {
     if (point !== undefined) {
         if (spelling === "itself") return String.fromCodePoint(point);
@@ -347,7 +284,6 @@ function spell({ code, point, spelling }, quote) {
     return `\\u${hex(code, spelling === "U")}`;
 }
 
-/** The string `tokens` spell. */
 const spelledValue = (tokens) =>
     tokens
         .map(({ code, point }) =>
@@ -357,7 +293,6 @@ const spelledValue = (tokens) =>
         )
         .join("");
 
-/** `tokens` as a literal quoted with `quote`. */
 function literal(tokens, quote) {
     return `(${quote}${tokens.map((each) => spell(each, quote)).join("")}${quote})`;
 }
@@ -427,12 +362,7 @@ test("a regular expression keeps its source and flags and spells nothing the upl
     );
 });
 
-/**
- * A high-surrogate escape followed directly by a brace escape,
- * `"\uD800\u{20}"`, is valid JavaScript that Rollup's parser once rejected.
- * fast-check found it, in strings and templates. It is rewritten like any
- * other lone surrogate.
- */
+/** Rollup's parser once rejected `"\uD800\u{20}"`, which fast-check found. */
 test("a high-surrogate escape before a brace escape is rewritten", () => {
     for (const source of [
         String.raw`("\uD800\u{20}")`,

@@ -1,9 +1,6 @@
 /**
- * A small reader and writer of the start tags in rendered HTML, for the
- * plugins that rewrite an attribute after markdown-it or asciidoctor.js has
- * written the markup (the media resolver, the color-scheme images). It runs
- * after the sanitizer, so every tag it reads is well formed and every value
- * escapes its `>`. A tag nothing changes stays as written, byte for byte.
+ * Reads and writes start tags in rendered HTML. It runs after the sanitizer, so
+ * every tag is well formed; a tag nothing changes stays byte for byte.
  */
 
 import { escapeHtml, unescapeHtml } from "./html-entities.js";
@@ -12,17 +9,12 @@ const ATTRIBUTE =
     /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 
 /**
- * One attribute of a tag: its name, its value with the entities a sanitizer
- * writes decoded (`null` for a bare attribute such as `controls`), and the
- * text it was written as, which a tag keeps while the value stays the same.
+ * `raw` is the text as written, which a tag keeps while the value stays the same.
  *
  * @typedef {{ name: string, value: string | null, raw?: string }} Attribute
  */
 
 /**
- * The attributes of a start tag, from the text between its name and its
- * `>`.
- *
  * @param {string} text
  * @returns {Attribute[]}
  */
@@ -41,9 +33,6 @@ function parse(text) {
 const write = ({ name, value, raw }) =>
     raw ?? (value === null ? name : `${name}="${escapeHtml(value)}"`);
 
-/**
- * The attributes of one tag, which a rewrite reads and changes.
- */
 export class Attributes {
     /** @param {Attribute[]} list */
     constructor(list) {
@@ -98,16 +87,11 @@ export class Attributes {
 }
 
 /**
- * The attributes of a start tag, from the text between its name and its
- * `>`.
- *
  * @param {string} text
  */
 export const attributesOf = (text) => new Attributes(parse(text));
 
 /**
- * `tag` written back with `attributes`.
- *
  * @param {string} tag
  * @param {Attributes} attributes
  * @param {string} [end] What closed the original tag: `>` or `/>`.
@@ -116,9 +100,8 @@ export const writeTag = (tag, attributes, end = ">") =>
     `<${tag}${attributes.list.map((attribute) => ` ${write(attribute)}`).join("")}${end}`;
 
 /**
- * `html` with the start tags named `tags` passed through `rewrite`, which
- * changes their attributes in place or returns a string to stand for the
- * tag (`""` drops it). A tag `rewrite` leaves alone stays as written.
+ * `rewrite` changes attributes in place, or returns a string to stand for the
+ * tag (`""` drops it).
  *
  * @param {string} html
  * @param {string[]} tags

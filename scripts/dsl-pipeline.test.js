@@ -1,3 +1,8 @@
+/**
+ * The DSL pipeline (spec 5) on a stub of Structurizr's tools, so it runs
+ * without Java; `test/structurizr-pipeline.test.js` runs the real tools.
+ */
+
 import assert from "node:assert/strict";
 import { readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -8,16 +13,8 @@ import { checkTools, shellCommand, toolsCommand } from "./structurizr-tools.js";
 import { WorkspaceWriter } from "./workspace-writer.js";
 import { fileState, fixture, withTempDir } from "./__fixtures__/helpers.js";
 
-/**
- * The DSL pipeline (spec 5, ADR 16) against a stub of Structurizr's tools,
- * so these run without Java. `test/structurizr-pipeline.test.js` runs the
- * same steps against the real tools in CI.
- */
-
-/** The stub as a whole command, the way `STRUCTURIZR_CLI` names the tools. */
 const STUB = shellCommand(process.execPath, [fixture("structurizr-stub.js")]);
 
-/** A view with one element, as the stub's "DSL" holds it. */
 const dslWorkspace = (name, stub) => ({
     name,
     model: {
@@ -37,7 +34,6 @@ const writeDsl = (dir, name, stub) =>
         JSON.stringify(dslWorkspace(name, stub)),
     );
 
-/** Each run of the stub, as `.stub-calls` beside the DSL records it. */
 async function calls(dir) {
     const text = await readFile(join(dir, ".stub-calls"), "utf8").catch(
         () => "",
@@ -46,7 +42,6 @@ async function calls(dir) {
     return lines.filter((line) => line.at !== undefined);
 }
 
-/** A stream that keeps what is written to it, for the tool's output. */
 function sink() {
     const chunks = [];
     const stream = new Writable({
@@ -59,10 +54,6 @@ function sink() {
     return stream;
 }
 
-/**
- * A pipeline on `dir`'s `workspace.dsl` with the stub, a writer and hooks
- * that record what reached the page, in order.
- */
 function pipelineIn(dir, options = {}) {
     const json = join(dir, "workspace.json");
     const events = [];
@@ -88,7 +79,6 @@ function pipelineIn(dir, options = {}) {
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-/** Wait until `check()` holds, for up to 5 s. */
 async function eventually(check, message) {
     for (let attempt = 0; attempt < 100; attempt++) {
         if (await check()) return;
@@ -189,7 +179,6 @@ test("a run with workspace.json merges with it as the layout and writes only on 
         const { pipeline, events, json } = pipelineIn(dir);
         await pipeline.run();
 
-        // The author moves Shop, as a save would.
         const writer = new WorkspaceWriter(json, { agent: "renderizr/test" });
         const { versionOf } = await import("./workspace-writer.js");
         await writer.save({
@@ -221,7 +210,6 @@ test("a run with workspace.json merges with it as the layout and writes only on 
             "every good run reaches the page",
         );
 
-        // A DSL change merges, keeping the layout.
         await writeDsl(dir, "Renamed");
         await pipeline.run();
         const merged = JSON.parse(await readFile(json, "utf8"));
@@ -280,7 +268,6 @@ test("runs go one at a time, and changes during a run get one more run after it"
             (text) => text.trim().split("\n").map(JSON.parse),
         );
         assert.equal(runs.filter((line) => line.at).length, 2);
-        // Started, done, started, done: never two at once.
         assert.deepEqual(
             runs.map((line) => (line.at ? "start" : "done")),
             ["start", "done", "start", "done"],

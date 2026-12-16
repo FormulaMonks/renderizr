@@ -1,15 +1,6 @@
 /**
- * GitHub-flavored alert blockquotes for markdown-it.
- *
- * ```markdown
- * > [!NOTE]
- * > Useful information the reader should know.
- * ```
- *
- * The marker has to be the very first line of the blockquote (case
- * insensitive). Matching blockquotes are turned into a `<div>` carrying the
- * alert classes plus a title row (icon + label); everything else keeps the
- * regular blockquote rendering.
+ * GitHub-flavored alert blockquotes (`> [!NOTE]`) for markdown-it: a marker on
+ * the first line turns the blockquote into an alert `<div>` with a title row.
  */
 
 import { readFileSync } from "node:fs";
@@ -17,7 +8,6 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 
-/** The text of the Bootstrap icon `name`. */
 const icon = (name) =>
     readFileSync(require.resolve(`bootstrap-icons/icons/${name}.svg`), "utf8");
 
@@ -34,7 +24,6 @@ const icon = (name) =>
  * @property {string} caution
  */
 
-/** `[!NOTE]` (and friends) on a line of its own. */
 const ALERT_MARKER =
     /^\[!(note|tip|important|warning|caution)\][^\S\n]*(?:\n|$)/i;
 
@@ -57,7 +46,6 @@ export const ALERT_LABELS = {
     caution: "Caution",
 };
 
-/** Index of the `blockquote_close` matching the open token at `start`. */
 function findBlockquoteClose(tokens, start) {
     let depth = 0;
 
@@ -111,12 +99,11 @@ export default function markdownItAlerts(md, classNames) {
             title.block = true;
             title.content = `<div class="${classNames.title}">${ALERT_ICONS[type]}<span>${ALERT_LABELS[type]}</span></div>\n`;
 
-            // Drop the marker line; inline content is not tokenised yet, so
+            // Drop the marker line; inline content is not tokenized yet, so
             // rewriting the source is enough.
             inline.content = inline.content.slice(marker[0].length);
 
             if (inline.content.trim() === "") {
-                // The marker was the whole paragraph: replace it by the title.
                 tokens.splice(index + 1, 3, title);
             } else {
                 tokens.splice(index + 1, 0, title);

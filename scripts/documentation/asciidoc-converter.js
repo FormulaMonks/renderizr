@@ -1,31 +1,19 @@
+/**
+ * asciidoctor.js's HTML5 converter, writing the markup the Markdown path writes
+ * wherever AsciiDoc has a counterpart, so the page styles both alike.
+ */
+
 import { Html5Converter, Section } from "@asciidoctor/core";
 import { ALERT_ICONS } from "./alerts.js";
 import { CLASSES } from "../../src/model/documentation-classes.js";
 import { escapeHtml, unescapeHtml } from "./html-entities.js";
 import { sanitizeHtml } from "./sanitize.js";
 
-/**
- * asciidoctor.js's HTML5 converter, writing the markup the Markdown path
- * writes wherever AsciiDoc has a counterpart, so the page reads and styles
- * both alike: headings side by side rather than nested in section wrappers
- * and shifted one level like Markdown's, plain paragraphs, lists and
- * blockquotes, alerts, tables in their scroll container, `<s>` for a line
- * through, and code in `<pre><code>`. Links and images resolve through the
- * render's `env`, the way the Markdown path resolves them.
- *
- * What has no Markdown counterpart (collapsible and example blocks,
- * sidebars, description lists…) renders the way asciidoctor.js writes it.
- *
- * A feature extends it by subclassing, through `asciidoc.converter()` in
- * `asciidoc.js`: override a `convert_<name>` method and call `super` for
- * what it leaves alone.
- */
 export class AsciiDocConverter extends Html5Converter {
     /**
      * @param {string} backend
      * @param {object} [options]
-     * @param {import("./markdown.js").RenderEnv} [env] What this one render
-     *   resolves against.
+     * @param {import("./markdown.js").RenderEnv} [env]
      */
     constructor(backend, options = {}, env = {}) {
         super(backend, options);
@@ -35,10 +23,6 @@ export class AsciiDocConverter extends Html5Converter {
 
     /* ----------------------------------------------------------- structure */
 
-    /**
-     * The document as one section's HTML: its title as the first heading,
-     * its blocks, then its footnotes.
-     */
     async convert_embedded(node) {
         const parts = [];
         if (node.hasHeader() && !node.isNotitle()) {
@@ -54,11 +38,7 @@ export class AsciiDocConverter extends Html5Converter {
         return parts.filter(Boolean).join("\n");
     }
 
-    /**
-     * The footnotes at the document's foot, as asciidoctor.js writes them.
-     *
-     * @returns {Promise<string>}
-     */
+    /** @returns {Promise<string>} */
     async convertFootnotes(node) {
         if (!node.hasFootnotes() || node.hasAttribute("nofootnotes")) return "";
         return [
@@ -72,9 +52,8 @@ export class AsciiDocConverter extends Html5Converter {
     }
 
     /**
-     * A section's heading followed by its blocks, with no wrapper: the page
-     * splits a section into pages at its top-level headings. AsciiDoc's
-     * section level 1 (`==`) is Markdown's `##`, so it takes an `h3`.
+     * No section wrapper: the page splits a section into pages at its top-level
+     * headings. AsciiDoc's `==` is Markdown's `##`, so it takes an `h3`.
      */
     async convert_section(node) {
         const title = node.numbered
@@ -85,18 +64,10 @@ export class AsciiDocConverter extends Html5Converter {
             .join("\n");
     }
 
-    /**
-     * A passthrough block (`++++`, `[pass]`) is the author's raw HTML, so it
-     * goes through the sanitizer Markdown's raw HTML goes through.
-     */
     async convert_pass(node) {
         return sanitizeHtml(await node.content());
     }
 
-    /**
-     * A discrete heading (`[discrete]`), the one heading a block such as a
-     * collapsible block holds, shifted like a section's heading.
-     */
     async convert_floating_title(node) {
         const classes = ["discrete", node.role].filter(Boolean).join(" ");
         return heading(node.level + 1, node.id, node.title).replace(
@@ -120,7 +91,6 @@ export class AsciiDocConverter extends Html5Converter {
 
     /* -------------------------------------------------------------- alerts */
 
-    /** `NOTE:` and `[NOTE]` in the alert box GitHub's `> [!NOTE]` draws. */
     async convert_admonition(node) {
         const type = String(node.getAttribute("name"));
         const icon = ALERT_ICONS[type] ?? "";
@@ -141,11 +111,7 @@ export class AsciiDocConverter extends Html5Converter {
 
     /* -------------------------------------------------------------- tables */
 
-    /**
-     * A table in the scroll container Markdown tables sit in. `[cols]`
-     * widths keep their `<col>`, and a centered or right-aligned column its
-     * alignment, the way markdown-it writes a pipe table's.
-     */
+    /** `[cols]` widths and alignment, the way markdown-it writes a pipe table's. */
     async convert_table(node) {
         const result = [
             `<div class="${CLASSES.tableWrap}"><table${idAttribute(node)}${roleAttribute(node)}>`,
@@ -182,11 +148,7 @@ export class AsciiDocConverter extends Html5Converter {
 
     /* ---------------------------------------------------------------- code */
 
-    /**
-     * Code as Markdown's fences write it: `<pre><code>`, with the language
-     * as a `language-` class. A source block's content arrives highlighted
-     * by `HighlightJs` in `asciidoc.js`.
-     */
+    /** A source block's content arrives highlighted by `HighlightJs` in `asciidoc.js`. */
     async convert_listing(node) {
         const language =
             node.style === "source" ? node.getAttribute("language") : null;
@@ -202,10 +164,8 @@ export class AsciiDocConverter extends Html5Converter {
 
     /* ---------------------------------------------------- lists and quotes */
 
-    /** A list as Markdown's tight lists write it. */
     async convert_ulist(node) {
-        // A checklist renders through `task-lists.js`, and without it
-        // keeps asciidoctor.js's own markup.
+        // A checklist renders through `task-lists.js`.
         if (node.hasOption("checklist")) return super.convert_ulist(node);
         return list(node, "ul", "");
     }
@@ -222,7 +182,6 @@ export class AsciiDocConverter extends Html5Converter {
         return list(node, "ol", attributes);
     }
 
-    /** A quote block as a blockquote, with its attribution under it. */
     async convert_quote(node) {
         const attribution = [
             node.getAttribute("attribution"),
@@ -256,11 +215,7 @@ export class AsciiDocConverter extends Html5Converter {
         return super.convert_inline_quoted(node);
     }
 
-    /**
-     * A link to another file resolves the way a Markdown link does: to the
-     * page of this site that holds the same content, or, when the workspace
-     * lacks it, to its text, no longer a link.
-     */
+    /** A link the workspace lacks renders as its text, as a Markdown link does. */
     async convert_inline_anchor(node) {
         const resolve = this.env.resolveLink;
         const toFile =
@@ -280,7 +235,6 @@ export class AsciiDocConverter extends Html5Converter {
         return super.convert_inline_anchor(node);
     }
 
-    /** An image resolves to the copy the workspace embeds. */
     async convert_image(node) {
         const resolved = this.env.resolveImage?.(
             String(node.getAttribute("target") ?? ""),
@@ -298,7 +252,6 @@ export class AsciiDocConverter extends Html5Converter {
     }
 }
 
-/** Each admonition's alert class, by asciidoctor.js's admonition name. */
 const ALERT_TYPE_CLASSES = {
     note: CLASSES.alertNote,
     tip: CLASSES.alertTip,
@@ -307,13 +260,9 @@ const ALERT_TYPE_CLASSES = {
     caution: CLASSES.alertCaution,
 };
 
-/** A table cell's alignment, as markdown-it writes a pipe table's. */
 const ALIGN = { center: "center", right: "right" };
 
-/**
- * A heading for section level `level`, shifted the way the Markdown path
- * shifts `#`: level 0, the document title, takes an `h2`.
- */
+/** Shifted the way the Markdown path shifts `#`: the document title takes an `h2`. */
 const heading = (level, id, text) => {
     const tag = `h${Math.min(level + 1, 6)}`;
     const idPart = id ? ` id="${id}"` : "";

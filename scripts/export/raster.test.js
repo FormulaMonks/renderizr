@@ -1,3 +1,5 @@
+/** Tests for the PNG `renderizr export` draws with resvg (ADR 32). */
+
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -22,7 +24,6 @@ async function arimo(dir) {
 const svgOf = (family, text) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" font-family="${family}"><rect width="120" height="40" fill="#ffffff"/><text x="4" y="30" font-size="24">${text}</text></svg>`;
 
-/** How many pixels of `png` are not white. */
 const inked = (png) => {
     const { data } = PNG.sync.read(png);
     let count = 0;

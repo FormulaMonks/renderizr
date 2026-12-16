@@ -1,3 +1,5 @@
+/** Checks how `pnpm dev` loads a set, watches it and reloads the page. */
+
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -11,10 +13,10 @@ import { fixture, withTempDir } from "./__fixtures__/helpers.js";
 
 /* ----------------------------------------------------------------- helpers */
 
-/** The fake Structurizr tools, as a whole command (see the stub's docblock). */
+/** The fake Structurizr tools (see the stub's docblock). */
 const STUB = `"${process.execPath}" "${fixture("structurizr-stub.js")}"`;
 
-/** A stream that keeps what it is given, so the test output stays quiet. */
+/** Keeps what it is given, so the test output stays quiet. */
 const sink = () => {
     const chunks = [];
     return {
@@ -27,7 +29,6 @@ const sink = () => {
     };
 };
 
-/** A landscape scoped workspace mapping the software systems `names`. */
 const landscape = (names, extra = {}) => ({
     name: "Landscape",
     configuration: { scope: "Landscape" },
@@ -41,7 +42,6 @@ const landscape = (names, extra = {}) => ({
     views: { systemLandscapeViews: [{ key: "Landscape" }] },
 });
 
-/** A workspace scoped to the software system `name`. */
 const scoped = (name, extra = {}) => ({
     name: `${name} workspace`,
     configuration: { scope: "SoftwareSystem" },
@@ -54,7 +54,6 @@ const scoped = (name, extra = {}) => ({
     ...extra,
 });
 
-/** Write each `[path, workspace]` under `dir`, JSON unless it is a string. */
 async function write(dir, files) {
     for (const [path, content] of Object.entries(files)) {
         const at = join(dir, path);
@@ -66,10 +65,7 @@ async function write(dir, files) {
     }
 }
 
-/**
- * A stand-in for Vite's dev server: a watcher to emit changes on, the
- * websocket messages it sent, the paths it watches and its restarts.
- */
+/** A stand-in for Vite's dev server. */
 function fakeServer() {
     const watcher = new EventEmitter();
     const watched = new Set();
@@ -102,13 +98,11 @@ function fakeServer() {
         },
         /** The next message the server sends, or its next restart. */
         next: () => new Promise((done) => waiting.push(done)),
-        /** Report a change to `path`, as Vite's watcher does. */
         change: (path) => watcher.emit("all", "change", path),
     };
     return server;
 }
 
-/** Start `devSet` on `positionals` from `cwd` with the stub tools. */
 async function start(positionals, cwd, { flags = NO_BRANDING_FLAGS } = {}) {
     const output = sink();
     const dev = await devSet({
@@ -124,7 +118,6 @@ async function start(positionals, cwd, { flags = NO_BRANDING_FLAGS } = {}) {
     return { dev, server, output };
 }
 
-/** The source of the module `id` as the dev set's plugins serve it. */
 async function moduleSource(dev, id) {
     for (const plugin of dev.plugins) {
         const resolved = plugin.resolveId?.(id);
@@ -134,14 +127,13 @@ async function moduleSource(dev, id) {
     throw new Error(`No plugin serves ${id}`);
 }
 
-/** The workspace module's default export and its `error`. */
 async function served(dev) {
     const source = await moduleSource(dev, "virtual:renderizr/workspace");
     const url = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
     return import(url);
 }
 
-/** The `export` runs the stub logged beside the DSL `dsl` under `dir`. */
+/** Counts the `export` runs the stub logged beside `dsl`. */
 const exportsOf = async (dir, dsl) =>
     (
         await readFile(join(dir, dirname(dsl), ".stub-calls"), "utf8").catch(

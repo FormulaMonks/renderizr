@@ -1,3 +1,4 @@
+/** Tests for the comment length lint and its baseline. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isChecked, readBaseline, violations } from "./comments.js";
