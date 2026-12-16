@@ -43,7 +43,7 @@ import {
     writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { after, test } from "node:test";
 import { Resvg } from "@resvg/resvg-js";
 import { PNG } from "pngjs";
@@ -56,6 +56,7 @@ import { exportFileName } from "../src/components/export-name.js";
 import {
     BROWSERS,
     mapLimit,
+    PROVIDER_SET,
     prepareWorkspace,
     viewKeys,
     viewUrl,
@@ -103,6 +104,9 @@ const FIXTURES = [
     "mermaid-sequence",
     // Views under a perspective, and one that carries none of it.
     "perspectives",
+    // Deployment views in each provider style (ADR 34): icon-only elements,
+    // boundary styles and the light tile behind all-dark icons.
+    ...PROVIDER_SET.map(({ source }) => basename(source, ".json")),
 ];
 /** The perspectives each fixture also exports under, beside none. */
 const PERSPECTIVES = { perspectives: ["Security", "Ownership"] };
