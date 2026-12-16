@@ -1,3 +1,8 @@
+/**
+ * The diagrams page: a full-viewport shell around the engine (ADR 3, 6).
+ * Edit mode's part lives in `diagrams-edit.ts` (ADR 15).
+ */
+
 import history from "history/hash";
 import CurrentView, {
     applyDiagramTheme,
@@ -48,16 +53,13 @@ import {
     type PerspectiveFollower,
 } from "../perspective-address";
 
-/** Whether the page shows the editing route now (spec 4.6). */
+/** Whether the page shows the editing route (spec 4.6). */
 const editing = () =>
     __RENDERIZR_EDIT_MODE__ && isEditingRoute(history.location.search);
 
 /**
- * Go where `target` leads (spec 6.1): a view through the drawer's
- * `changeView`, the documentation or decisions through the hash router,
- * another workspace of the set along the workspace trail (ADR 26), and
- * anything else in a new tab. Leaving the view goes through `guard` first,
- * which edit mode holds while changes wait for a save (spec 7.5).
+ * Go where `target` leads (spec 6.1, ADR 26). Edit mode's `guard` holds a
+ * switch while changes wait for a save (spec 7.5).
  */
 function follow(
     target: Target,
@@ -82,8 +84,8 @@ function follow(
 }
 
 /**
- * Whether the URL may open view `key` of `model` though the drawer doesn't
- * list it: the editing route of a filtered view's base view (spec 4.6).
+ * The URL may open a filtered view's base view on the editing route, though
+ * the drawer doesn't list it (spec 4.6).
  */
 const reachableIn = (model: WorkspaceModel) => (key: string | null) => {
     if (!key || !editing()) return false;
@@ -91,15 +93,8 @@ const reachableIn = (model: WorkspaceModel) => (key: string | null) => {
     return view ? isEditable(view) : false;
 };
 
-/** What a view switch goes through when nothing guards it: straight on. */
 const goOn = (proceed: () => void) => proceed();
 
-/**
- * The diagrams page: a full-viewport shell (ADR 6)
- * whose canvas is the island, reached only through `mountEngine` and the
- * `Engine` handle (ADR 3). Edit mode's part lives in `diagrams-edit.ts`,
- * reached only behind `__RENDERIZR_EDIT_MODE__` (ADR 15).
- */
 export default class Diagrams extends Page {
     #engine: Engine | null = null;
     #abort: AbortController | null = null;
@@ -107,16 +102,11 @@ export default class Diagrams extends Page {
     #targetMenu: TargetMenu | null = null;
     #perspective: PerspectiveFollower | null = null;
     #perspectiveControl: PerspectiveControl | null = null;
-    /**
-     * The workspace the page drew last, `undefined` before it drew any: a
-     * page drawn in another one follows a crossing.
-     */
     #workspace: string | null | undefined = undefined;
 
     /**
-     * How the toolbar saves an export, asked for once when the page loads.
-     * Nothing waits on it: a viewer that never answers leaves the diagrams
-     * drawn and the export group hidden.
+     * Nothing waits on it: a viewer that never answers only hides the export
+     * group.
      */
     readonly #saving: Promise<SaveExport | null> = exportSaver();
 
@@ -127,8 +117,7 @@ export default class Diagrams extends Page {
         applyDiagramTheme(getDiagramTheme());
         document.documentElement.dataset.diagramShell = "";
 
-        // The workspace of the set the reader is in (ADR 26). Edit mode
-        // holds one, and draws the last of it from disk (spec 6.1).
+        // Edit mode draws what the disk last held (ADR 26, spec 6.1).
         const entered = currentWorkspace();
         const workspace = __RENDERIZR_EDIT_MODE__
             ? liveWorkspace(entered.workspace)
@@ -162,14 +151,12 @@ export default class Diagrams extends Page {
             "#structurizr-diagram-target",
         ) as HTMLElement;
 
-        // Edit mode on a DSL that never parsed has nothing to draw but why
-        // (spec 5.3).
+        // A DSL that never parsed leaves only the error to show (spec 5.3).
         if (__RENDERIZR_EDIT_MODE__ && showBlank(target)) return;
         // So does `pnpm dev` before any set loaded (spec 264).
         if (showDevBlank(target)) return;
 
-        // A workspace of documentation and decisions only has nothing to
-        // mount, so nothing would ever replace the loading message.
+        // Without a view nothing would ever replace the loading message.
         if (!first) {
             target.innerHTML = `<p class="${styles.empty}">This workspace has no views.</p>`;
             return;
@@ -177,8 +164,6 @@ export default class Diagrams extends Page {
         const abort = new AbortController();
         this.#abort = abort;
 
-        // The address holds the perspective; the toolbar's control picks it.
-        // Only the first draw is of the address the page opened at.
         const opened = this.#workspace === undefined;
         const crossed = !opened && this.#workspace !== entered.slug;
         this.#workspace = entered.slug;
@@ -211,7 +196,7 @@ export default class Diagrams extends Page {
                 colorScheme: getDiagramTheme(),
                 labels: readLabelState(),
                 perspective: this.#perspective.selected(),
-                // The edit session's layouts, so a page render keeps them.
+                // A page render keeps the edit session's layouts.
                 ...(__RENDERIZR_EDIT_MODE__
                     ? { editing: editing(), layouts: editSession().layouts() }
                     : {}),
@@ -239,13 +224,11 @@ export default class Diagrams extends Page {
         model: WorkspaceModel,
         reachable: (key: string) => boolean,
     ) {
-        // A workspace from disk swaps in in place, with the drawer and the
-        // toolbar drawn again from it (spec 6.1).
         const swap = __RENDERIZR_EDIT_MODE__
             ? onWorkspace((arrival) => {
                   const after = new WorkspaceModel(arrival.workspace);
-                  // What changed is measured from what the file held last,
-                  // this page's own saves included (spec 6.3).
+                  // Measure changes from what the file held last, this page's
+                  // own saves included (spec 6.3).
                   const before = arrival.previous
                       ? new WorkspaceModel(arrival.previous)
                       : model;
@@ -260,8 +243,6 @@ export default class Diagrams extends Page {
             ? (proceed: () => void) => void leave(engine, model, proceed)
             : goOn;
 
-        // The drawer is the one funnel for choosing a view: URL, highlight,
-        // then `showView`.
         const navigation = this.addComponent(
             new DiagramNavigation(
                 document.getElementById(
@@ -292,8 +273,6 @@ export default class Diagrams extends Page {
 
         this.renderAllComponents();
 
-        // The engine reports activations; the page resolves where they lead
-        // and follows one target or offers several (spec 6.1).
         const menu = new TargetMenu(this.container as HTMLElement, (target) =>
             follow(target, (key) => navigation.changeView(key), guard),
         );
@@ -301,12 +280,9 @@ export default class Diagrams extends Page {
         this.#targetMenu = menu;
         const current = () => engine.getCurrentView().key;
 
-        // The toolbar follows what the engine has painted, not what was asked;
-        // subscribing replays the view already on screen.
         this.#unsubscribe = [
             engine.onViewShown((view, _animation, perspectives) => {
-                // A view edit mode can't edit has no editing route: the page
-                // drops to reading (spec 7.5).
+                // A view edit mode can't edit drops to reading (spec 7.5).
                 if (editing() && !isEditable(view)) {
                     history.replace({
                         search: readingSearch(history.location.search),
@@ -367,7 +343,6 @@ export default class Diagrams extends Page {
             );
     }
 
-    /** Stop what `#start` started, keeping the engine. */
     #stop() {
         for (const unsubscribe of this.#unsubscribe) unsubscribe();
         this.#unsubscribe = [];

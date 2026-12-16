@@ -1,11 +1,6 @@
 /**
- * Edit mode's part of the diagrams page (spec 4.6, 6, 7.4, 7.5, 9, ADR 18):
- * the edit session, the editing route the toolbar drives, the dialog that
- * guards unsaved changes, the wiring between the session and the engine,
- * and live reload of `workspace.json`.
- *
- * `diagrams.ts` reaches every function here only behind
- * `__RENDERIZR_EDIT_MODE__`, so builds compile this module out (ADR 15).
+ * Edit mode's part of the diagrams page (spec 4.6, 6, 7.4, 7.5, 9, ADR 18).
+ * Builds compile it out behind `__RENDERIZR_EDIT_MODE__` (ADR 15).
  */
 
 import history from "history/hash";
@@ -40,20 +35,15 @@ import type { Engine } from "../engine";
 import type { SelectionState } from "../engine/contract";
 import { isEditable, resolveView, type WorkspaceModel } from "../model";
 
-/** Whether the page shows the editing route now (spec 4.6). */
 export const editing = () => isEditingRoute(history.location.search);
 
 /**
- * The edit session of this page load (spec 9.1, ADR 18). It outlives the
- * diagrams page's renders, so a trip to the documentation and back keeps
- * every edited layout.
+ * Outlives the page's renders, so a trip to the documentation and back keeps
+ * every edited layout (spec 9.1, ADR 18).
  */
 let session: EditSession | null = null;
 
-/**
- * When `workspace` was last saved, from the `lastModifiedDate` every
- * Structurizr writer stamps (spec 7.1), or undefined when it has none.
- */
+/** Every Structurizr writer stamps `lastModifiedDate` (spec 7.1). */
 function savedAt(workspace: Record<string, unknown>): number | undefined {
     const stamp = workspace.lastModifiedDate;
     const time = typeof stamp === "string" ? Date.parse(stamp) : Number.NaN;
@@ -67,8 +57,8 @@ export function editSession(): EditSession {
         token: sessionToken(),
         savedAt: savedAt(servedWorkspace),
     });
-    // The browser asks before a tab with unsaved changes closes or reloads,
-    // and whatever still waits goes out as the page goes (spec 7.4).
+    // Ask before a tab with unsaved changes closes, and send what waits as
+    // the page goes (spec 7.4).
     window.addEventListener("beforeunload", (event) => {
         if (!created.unsaved()) return;
         event.preventDefault();
@@ -79,74 +69,48 @@ export function editSession(): EditSession {
     return created;
 }
 
-/**
- * The custom events edit mode's server sends over Vite's websocket (spec
- * 6.1). `scripts/edit-plugin.js` names them too.
- */
+/** `scripts/edit-plugin.js` names these events too (spec 6.1). */
 const WORKSPACE_EVENT = "renderizr:workspace";
 const ERROR_EVENT = "renderizr:error";
 const FLUSH_EVENT = "renderizr:flush";
 const FLUSHED_EVENT = "renderizr:flushed";
 
-/**
- * A workspace from disk, as the server sends it, with the `source` of the
- * page whose save wrote it.
- */
 type Arrived = {
     version: string;
     workspace: Record<string, unknown>;
     source?: string;
-    /**
-     * The workspace the file held before this one, as the server last sent
-     * it, this page's own saves included; `undefined` before any arrived.
-     */
     previous?: Record<string, unknown>;
 };
 
 /**
- * The last workspace the server sent, this page's own saves included: what
- * the next one changed is measured from it, not from the workspace the page
- * shows, which a save of this page's own leaves as it was (spec 6.3).
+ * Measure changes from this, since a save of this page's own leaves the
+ * workspace the page shows as it was (spec 6.3).
  */
 let lastSent: Record<string, unknown> | undefined;
 
-/** The last workspace that arrived from disk, or `null` before one does. */
 let arrived: Record<string, unknown> | null = null;
 
-/** Whether the diagrams page swapped a workspace in since the page loaded. */
 let swapped = false;
 
-/** What the diagrams page does with a workspace that arrives while it shows. */
 let swapIn: ((arrival: Arrived) => void) | null = null;
 
-/**
- * Why the workspace didn't load, as the server last said (spec 5.3, 6.1): the
- * DSL pipeline's error, or a `workspace.json` that won't load. `null` once a
- * workspace arrives.
- */
 let failure: string | null = servedError?.message ?? null;
 
 /**
- * Whether the page loaded before any run of the DSL pipeline succeeded, so it
- * has no workspace to draw. The first workspace that arrives reloads it.
+ * No run of the DSL pipeline succeeded before the page loaded, so the first
+ * workspace that arrives reloads it.
  */
 const blank = servedError?.blank ?? false;
 
-/** Shows `failure` where the diagrams page has it, while it shows. */
 let paintFailure: (() => void) | null = null;
 
-/** What the page says about a workspace that didn't load (spec 5.3). */
 const FAILED =
     "The workspace didn't load. The page keeps the last one that did, and follows once you fix it.";
 
-/** What the page says when no workspace has loaded to draw (spec 5.3). */
 const NOTHING_TO_DRAW =
     "The workspace didn't load, so there is nothing to draw yet. The page follows once you fix it.";
 
-/**
- * Show the error in place of the canvas in `target` when the page has no
- * workspace to draw yet (spec 5.3), and say whether it did.
- */
+/** Show the error in place of the canvas until a workspace loads (spec 5.3). */
 export function showBlank(target: HTMLElement): boolean {
     if (!blank) return false;
     const paint = () =>
@@ -156,17 +120,9 @@ export function showBlank(target: HTMLElement): boolean {
     return true;
 }
 
-/**
- * The workspace the diagrams page draws: the last one from disk, else
- * `served`, the one the page loaded with.
- */
 export const liveWorkspace = (served: Record<string, unknown>) =>
     arrived ?? served;
 
-/**
- * Take each workspace that arrives while the diagrams page shows with
- * `handler`. Returns a way to stop.
- */
 export function onWorkspace(handler: (arrival: Arrived) => void) {
     swapIn = handler;
     return () => {
@@ -175,15 +131,8 @@ export function onWorkspace(handler: (arrival: Arrived) => void) {
 }
 
 /**
- * Hear edit mode's server for the life of the page (spec 6.1). A workspace
- * from disk goes to the diagrams page, which swaps it in place, unless this
- * page's own save wrote it: another page's save arrives as any change on
- * disk does (spec 6.2). Any other
- * page reloads in full, as does a later trip from the diagrams page to the
- * documentation or decisions, whose pages hold the workspace they loaded
- * with. A flush saves what waits, unless the author still has to keep or
- * discard it, and answers once the save is done. An error shows on the
- * diagrams page until the next workspace arrives (spec 5.3).
+ * Hear edit mode's server for the life of the page (spec 5.3, 6.1, 6.2). Other
+ * pages hold the workspace they loaded with, so they reload in full.
  */
 export function startLiveReload() {
     const hot = import.meta.hot;
@@ -202,8 +151,6 @@ export function startLiveReload() {
         swapIn(arrival);
         paintFailure?.();
     });
-    // The error toast shows over the last workspace that loaded, which stays
-    // editable, until the next one arrives (spec 5.3).
     hot.on(ERROR_EVENT, ({ error }: { error: string }) => {
         failure = error;
         paintFailure?.();
@@ -219,11 +166,8 @@ export function startLiveReload() {
 }
 
 /**
- * Swap `arrival` in for `before`, the workspace the page shows (spec 6.2,
- * 6.3). The edit session drops what the file now holds and lays the edits
- * still waiting over `after`; the engine keeps the view, its viewport and
- * its selection where it can. A notice toast says so when the view is gone,
- * or can no longer be edited.
+ * Lay the edits still waiting over `after` (spec 6.2, 6.3); the engine keeps
+ * the view, its viewport and its selection where it can.
  */
 export function swapWorkspace(
     engine: Engine,
@@ -259,12 +203,8 @@ export function swapWorkspace(
 }
 
 /**
- * Go on with `proceed`, a switch to another view or page, in reading. In
- * editing, when the author changed anything since entering it, a dialog says
- * those changes will be lost and offers "Discard and continue" and "Stay".
- * Discarding puts every view back as it was when the author entered editing
- * and saves that, then leaves editing and goes on; a save that fails keeps
- * the page where it is, and the toolbar says why.
+ * In editing, ask before changes since entering are lost (spec 7.5). A failed
+ * save of the discarded views keeps the page where it is.
  */
 export async function leave(
     engine: Engine,
@@ -283,23 +223,16 @@ export async function leave(
             engine.setLayout(key, edits.layoutOf(key) ?? {});
         if (!(await edits.save())) return;
     }
-    // The next view opens in reading: the switch copies the route it leaves.
+    // The switch copies the route it leaves, so the next view opens in reading.
     history.replace({ search: readingSearch(history.location.search) });
     proceed();
 }
 
-/**
- * The selected edge as the engine last reported it (spec 12.1), so a
- * toolbar drawn again shows its routing mode.
- */
+/** Kept so a toolbar drawn again shows the edge's routing mode (spec 12.1). */
 let selectedEdge: SelectionState["edge"] = null;
-/** How many elements the engine has selected, as it last said. */
 let selected = 0;
 
-/**
- * Undo or redo one step of the view shown (spec 16). The engine draws the
- * layout back through `setLayout`, and keeps its viewport.
- */
+/** Undo or redo one step of the view shown (spec 16). */
 function step(engine: Engine, direction: "undo" | "redo") {
     const edits = editSession();
     const key = engine.getCurrentView().key;
@@ -307,20 +240,17 @@ function step(engine: Engine, direction: "undo" | "redo") {
     if (layout) engine.setLayout(key, layout);
 }
 
-/** What the edit toolbar enables its buttons from (spec 13.4, 16). */
 const editState = (engine: Engine): EditState => ({
     selected,
     ...editSession().history(engine.getCurrentView().key),
 });
 
-/** The editing route as the toolbar drives it (spec 4.6, 17.1). */
 export function editingRoute(
     engine: Engine,
     model: WorkspaceModel,
 ): EditingRoute {
     const edits = editSession();
-    // Both ways out save what waits and go to reading only once it is
-    // saved; a failure keeps the page in editing, and the toolbar says why.
+    // Leave editing only once the save succeeds; the toolbar says why not.
     const close = async () => {
         if (await edits.save())
             history.push({ search: readingSearch(history.location.search) });
@@ -369,15 +299,8 @@ export function editingRoute(
 }
 
 /**
- * Wire the engine to the edit session while the page shows: the page hands
- * every layout change back at once (a change it didn't hand back would
- * revert, ADR 18), the toolbar shows where saving stands and enables what
- * the selection and the view's history allow, the page keys save, undo and
- * redo on the view shown and open "Keyboard shortcuts" (spec 17.2), and the
- * toolbar, the engine and `<html data-editing>` follow the editing
- * route. The pencil, Done and Back change the route without changing the
- * view, so the engine shows nothing new and the page has to hear it from
- * history. Returns what stops each.
+ * Wire the engine to the edit session while the page shows. Hand every layout
+ * change back at once, or it reverts (ADR 18).
  */
 export function startEditing(
     engine: Engine,
@@ -390,8 +313,8 @@ export function startEditing(
     let shown = editing();
     root.toggleAttribute("data-editing", shown);
 
-    // The page's keys work with focus anywhere in the page, by physical key
-    // (spec 17.2), and leave a field that takes typing alone.
+    // Keys work with focus anywhere, by physical key, but leave a field that
+    // takes typing alone (spec 17.2).
     const onKey = (event: KeyboardEvent) => {
         if (!editing() || typesText(event.target)) return;
         const command = pageCommand(event);
@@ -407,12 +330,8 @@ export function startEditing(
     document.addEventListener("keydown", onKey);
     const paintState = () => paintEditState(container, editState(engine));
 
-    // The page's error toast says one of two things (spec 264, _The toast_).
-    // Why the workspace didn't load comes first, over the last one that did
-    // (spec 5.3): keeping held edits would save them into the file that
-    // failed. Edits that couldn't be saved wait for the author to keep or
-    // discard them (spec 6.2), and their question comes back once the
-    // failure clears. Any save keeps them, so the question goes with it.
+    // A failed load comes first: keeping held edits would save them into the
+    // file that failed (spec 5.3, 6.2, 264). Any save answers the held edits.
     let removeError: (() => void) | null = null;
     let errorShown: string | null = null;
     let answered = false;
@@ -439,8 +358,8 @@ export function startEditing(
             return;
         }
         if (!key || answered) return;
-        // A save refused as stale holds edits the engine may no longer draw,
-        // once a workspace arrived while it was on its way (spec 6.2).
+        // A save refused as stale holds edits the engine may no longer draw
+        // (spec 6.2).
         for (const held of edits.held()) {
             const layout = edits.layoutOf(held);
             if (layout) engine.setLayout(held, layout);
@@ -475,11 +394,9 @@ export function startEditing(
         engine.onLayoutChanged((change) => {
             const first = !edits.layoutOf(change.view);
             engine.setLayout(change.view, edits.record(change));
-            // The notice about a view without coordinates goes once the view
-            // holds its first edit.
+            // The no-coordinates notice goes once the view holds an edit.
             if (first) currentView.render(engine.getCurrentView());
         }),
-        // Undo and redo, like every change, tell the session's listeners.
         edits.onStatus((status) => {
             paintSaveStatus(container, status);
             paintState();
@@ -494,6 +411,7 @@ export function startEditing(
         () => {
             selectedEdge = null;
         },
+        // The pencil, Done and Back change only the route, never the view.
         history.listen(() => {
             if (editing() === shown) return;
             shown = editing();
