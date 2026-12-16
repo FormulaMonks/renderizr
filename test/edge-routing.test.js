@@ -1,13 +1,6 @@
 /**
- * `src/engine/geometry/routing/`: side choice, edge-end spreading, avoidance
- * in every routing mode, stored vertices, self-relationship loops and
- * jump-overs (spec 10.1–10.7, 10.11–10.12, ADR 7, ADR 8). Pure geometry, so
- * every check here is arithmetic on the returned routes; nothing needs a
- * browser.
- *
- * Whether a route clears an element is judged by the acceptance harness's own
- * check (`avoidsElements` in `test/support/engine-checks.js`), fed a report
- * made up here, so the router is never judged by its own crossing test.
+ * Tests `src/engine/geometry/routing/` (spec 10.1–10.7, 10.11–10.12, ADR 7, ADR 8) as pure geometry.
+ * Clearance uses the acceptance harness's own check, so the router never judges itself.
  */
 
 import assert from "node:assert/strict";
@@ -38,7 +31,6 @@ const { routeView, routingModeOf } = await importSrc(
 
 const EPSILON = 1e-6;
 
-/** An element to route around: top-left, size and shape. */
 const element = (id, x, y, width = 200, height = 100, shape = "Box") => ({
     id,
     x,
@@ -53,7 +45,6 @@ const boxOf = ({ x, y, geometry }) => ({
     height: geometry.height,
 });
 
-/** An edge between two elements, Direct, no vertices, no jump, thickness 2. */
 const edge = (key, sourceId, targetId, overrides = {}) => ({
     key,
     sourceId,
@@ -72,10 +63,6 @@ const grow = ({ x, y, width, height }, by) => ({
     height: height + 2 * by,
 });
 
-/**
- * The problems the acceptance harness finds with `route` going between
- * `ends` past `others`, each grown by `padding`.
- */
 const crossings = (route, others, padding = 0) =>
     avoidsElements({
         elements: others.map((other) => ({
@@ -194,7 +181,6 @@ for (const { name, to, sides } of SIDE_CASES) {
     });
 }
 
-/** The midpoint of `box`'s `side`, where `chooseSides` measures from. */
 const midpointOf = (box, side) =>
     ({
         top: { x: box.x + box.width / 2, y: box.y },
@@ -206,18 +192,12 @@ const midpointOf = (box, side) =>
 const straightLength = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
 const axisLength = (a, b) => Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
 
-/**
- * What the cost rule charges for leaving `from` by `source` and entering `to`
- * by `target`: the length between the sides' midpoints plus `BEND_PENALTY`
- * per bend of the simplest axis-aligned route.
- */
 function sideCost(from, to, { source, target }, length) {
     const a = midpointOf(from, source);
     const b = midpointOf(to, target);
     return length(a, b) + BEND_PENALTY * bendsBetween(a, source, b, target);
 }
 
-/** The lowest cost of any side pair between `from` and `to`. */
 function lowestSideCost(from, to, length) {
     const sides = ["top", "right", "bottom", "left"];
     return Math.min(
@@ -327,7 +307,6 @@ test("chooseSides checks the line between the midpoints of the sides the center-
 });
 
 test("routeView bends a blocked Direct edge round the element in the way from the sides the cost rule picks", () => {
-    // Element c sits on the line between a's bottom and b's top.
     const a = element("a", 0, 0);
     const b = element("b", 300, 300);
     const c = element("c", 220, 170, 60, 60);
@@ -355,7 +334,6 @@ test("facingSide is the side a ray from the center toward a point leaves by", ()
     assert.equal(facingSide(box, { x: 900, y: 80 }), "right");
     assert.equal(facingSide(box, { x: 120, y: 400 }), "bottom");
     assert.equal(facingSide(box, { x: -50, y: 50 }), "left");
-    // Out past the corner, the steeper direction relative to the box wins.
     assert.equal(facingSide(box, { x: 400, y: 160 }), "right");
     assert.equal(facingSide(box, { x: 300, y: 400 }), "bottom");
 });
@@ -385,7 +363,6 @@ test("a lone edge end sits where its edge aims, within the side's span", () => {
         box,
     );
     assert.equal(along.get("down"), 150);
-    // Aimed past the span's end, it stops there.
     assert.equal(along.get("steep"), 75);
 });
 
@@ -401,7 +378,6 @@ test("edge ends sharing a side keep 1 / (n + 1) of its span apart, sorted by whe
         spans,
         box,
     );
-    // All three aim near the middle, so they spread round it.
     assert.ok(Math.abs(along.get("a") - 60) < EPSILON);
     assert.ok(Math.abs(along.get("b") - 110) < EPSILON);
     assert.ok(Math.abs(along.get("c") - 160) < EPSILON);
@@ -448,10 +424,8 @@ test("A→B and B→A become two parallel lanes", () => {
     const [ab, ba] = routes.map((r) => r.route);
     assert.equal(ab.length, 2, fmt(ab));
     assert.equal(ba.length, 2, fmt(ba));
-    // A's bottom side holds both ends, apart; so does B's top.
     assert.ok(Math.abs(ab[0].x - ba.at(-1).x) > 20, "lanes on A are apart");
     assert.ok(Math.abs(ab.at(-1).x - ba[0].x) > 20, "lanes on B are apart");
-    // Straight down and straight up: the lanes never meet.
     assert.equal(ab[0].x, ab.at(-1).x);
     assert.equal(ba[0].x, ba.at(-1).x);
 });
@@ -597,12 +571,10 @@ test("Direct bends around an element in the way, clearing its padding", () => {
     assert.deepEqual(route[0], { x: 200, y: 50 });
     assert.deepEqual(route.at(-1), { x: 600, y: 50 });
     assert.deepEqual(crossings(route, [blocker], 19), [], fmt(route));
-    // Over the top or under the bottom: two bends at the padded corners.
     assert.equal(route.length, 4, fmt(route));
 });
 
 test("Direct takes the shorter way around", () => {
-    // The blocker sits low, so going over it is shorter than going under.
     const blocker = { x: 300, y: 30, width: 100, height: 200 };
     const route = directRoute(
         { x: 200, y: 50 },
@@ -618,8 +590,6 @@ test("Direct takes the shorter way around", () => {
 });
 
 test("Direct never passes back through its own ends", () => {
-    // The target faces away: its left side is the one chosen, so the route
-    // has to come round the target rather than through it.
     const target = { x: 400, y: 0, width: 200, height: 100 };
     const route = directRoute(
         { x: 200, y: 50 },
@@ -636,9 +606,8 @@ test("Direct never passes back through its own ends", () => {
 });
 
 /**
- * A source walled in 100 away above, below and on its right, the side its
- * route leaves from, with the target past the right wall: a gap narrower
- * than twice the padding of 68 on every side but the far-off left.
+ * A source walled in 100 away above, below and on its right, the target past the right wall:
+ * every gap but the far-off left is narrower than twice the padding of 68.
  */
 const WALLED_IN = {
     from: { x: 200, y: 50 },
@@ -723,7 +692,6 @@ test("Orthogonal clears every element by its padding, axis-aligned, by the short
     );
     assert.ok(isAxisAligned(route), fmt(route));
     assert.deepEqual(crossings(route, [blocker], 19), [], fmt(route));
-    // Under the blocker: down 70 to y 120, across 400, up 70.
     assert.equal(lengthOf(route), 400 + 2 * 70, fmt(route));
     assert.equal(route.length, 6, fmt(route));
 });
@@ -808,9 +776,8 @@ test("Curved backs off its smoothing when the curve would cut a corner", () => {
 });
 
 test("Curved keeps out of every element's padding, not just the element", () => {
-    // The Direct route bends over the blocker; a fully smoothed curve swings
-    // out of the first bend toward the element above, short of the element
-    // itself but well into its padding.
+    // The Direct route bends over the blocker; a fully smoothed curve swings into the padding
+    // of the element above.
     const elements = [
         element("a", 0, 0),
         element("blocker", 400, -20, 100, 140),
@@ -820,7 +787,6 @@ test("Curved keeps out of every element's padding, not just the element", () => 
     const [routed] = routeView(elements, [
         edge("ab", "a", "b", { routing: "Curved" }),
     ]);
-    // A hair less than the padding, so hugging a padded corner still passes.
     assert.deepEqual(
         crossings(
             routed.route,
@@ -883,7 +849,6 @@ test("an edge between neighbors goes round the element between them in every mod
 });
 
 test("the edge's own source and target are not obstacles", () => {
-    // Elements overlapping their padding: still a straight route.
     const [routed] = routeView(
         [element("a", 0, 0), element("b", 210, 0)],
         [edge("ab", "a", "b")],
@@ -964,7 +929,6 @@ test("Curved with vertices is smooth through each one", () => {
         routed.route.some((point) => near(point, vertices[0])),
         "passes through the vertex",
     );
-    // The curve's segments meet at the vertex.
     assert.match(routed.path, / 500 400 C /);
 });
 
@@ -1036,7 +1000,6 @@ test("each end moves inward to the drawn outline, perpendicular to its side", ()
         [edge("ab", "a", "circle")],
     );
     const end = routed.route.at(-1);
-    // Straight down onto the circle's top: x is where the edge aims.
     assert.ok(Math.abs(end.x - 150) < EPSILON, fmt(routed.route));
     assert.ok(
         Math.abs(Math.hypot(end.x - 150, end.y - 550) - 150) < EPSILON,
@@ -1108,7 +1071,6 @@ test("a loop takes the corner away from the element's other edge ends", () => {
         [element("a", 0, 0), element("b", 600, 0)],
         [edge("ab", "a", "b"), edge("aa", "a", "a")],
     );
-    // A's right side is taken, so the loop goes bottom → left.
     assert.equal(loop.route[0].y, 100, fmt(loop.route));
     assert.equal(loop.route.at(-1).x, 0, fmt(loop.route));
 });
@@ -1136,15 +1098,12 @@ test("a loop's edge ends are spread with the other edge ends on their sides, nea
         ]);
         const [an, ae, , , loop] = routes.map((r) => r.route);
         const message = `${routing}: ${fmt(loop)}`;
-        // Top: the loop right of the edge to N, nearer the corner, a third
-        // of the span apart.
         assert.equal(an[0].y, 400, message);
         assert.equal(loop[0].y, 400, message);
         assert.ok(
             Math.abs(loop[0].x - an[0].x - third(top)) < EPSILON,
             message,
         );
-        // Right: the loop above the edge to E, nearer the corner.
         assert.equal(loop.at(-1).x, 600, message);
         assert.equal(ae[0].x, 600, message);
         assert.ok(
@@ -1226,7 +1185,6 @@ test("jumpOversOf skips crossings too close to a bend or an end", () => {
         { x: 100, y: 100 },
     ];
     const others = [
-        // Crosses the first segment at x 50: well clear of both ends.
         [
             { x: 50, y: -50 },
             { x: 50, y: 50 },

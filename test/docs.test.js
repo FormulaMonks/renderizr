@@ -1,17 +1,6 @@
 /**
- * `src/pages/docs.ts` — the documentation reader, and the largest single file
- * in the application.
- *
- * Most of it is one idea: a Structurizr documentation section is one long
- * markdown document, and this page turns it into a sequence of screen-sized
- * pages with a sidebar, a pager and a URL. Everything downstream — the tree,
- * the "on this page" anchors, the previous/next buttons, the deep link — is
- * derived from where the page boundaries fell, so that is what most of these
- * assert.
- *
- * The model is built from the *rendered* headings rather than the markdown, so
- * the tests feed real markdown through the build step that renders it
- * (`support/documentation.js`) and read the real elements back.
+ * `src/pages/docs.ts`, the documentation reader. The tests feed real markdown
+ * through the build's renderer and read the rendered pages back.
  */
 
 import assert from "node:assert/strict";
@@ -33,10 +22,7 @@ const WORKSPACE = JSON.parse(
     ),
 );
 
-/**
- * One section with an intro, two pages, and a sub-heading on the first page —
- * the smallest document that exercises every level of the tree.
- */
+/** The smallest document that exercises every level of the tree. */
 const GUIDE = {
     filename: "01-guide.md",
     order: 1,
@@ -76,10 +62,6 @@ beforeEach(() => {
     history.replace({ search: "?page=docs", hash: "" });
 });
 
-/**
- * The documentation scopes of a workspace whose own sections are these, as
- * the build renders them.
- */
 const workspaceOf = async (sections) =>
     documentationScopes(
         await rendered({ name: "Guidebook", documentation: { sections } }),
@@ -101,7 +83,6 @@ const menuItem = (title) =>
         .querySelectorAll("#docs-menu a[data-item-id]")
         .find((link) => link.textContent === title);
 
-/** The headings and paragraphs currently on screen, hidden ones excluded. */
 const visible = () =>
     document
         .querySelectorAll(".markdown-renderer > *")
@@ -197,8 +178,8 @@ test("choosing a page shows that page and nothing else", async () => {
 });
 
 test("each page's headings are renumbered to start at h1", async () => {
-    // Within the section these are an h3 and an h4 — a page titled by an h3
-    // sitting under no h1 or h2 is a broken outline for a screen reader.
+    // Within the section these are an h3 and an h4: a page titled by an h3 under
+    // no h1 or h2 breaks the outline for a screen reader.
     await renderPage();
 
     menuItem("Install").click();
@@ -416,9 +397,8 @@ test("a link to a heading on another page turns the page and scrolls to it", asy
 
     assert.deepEqual(visible(), ["H1:Configure", "P:Two."]);
 
-    // Twice, not once: the markdown renderer scrolls to the anchor first —
-    // which does nothing while the target is still hidden — and the page then
-    // turns and scrolls to it for real. Pinned so a change in either shows up.
+    // Twice: the renderer scrolls first, while the target is still hidden, and
+    // the page then turns and scrolls for real.
     assert.deepEqual(
         document.scrolledIntoView.map((entry) => entry.id),
         ["configure", "configure"],
@@ -439,8 +419,8 @@ test("a link to a heading on the page being read is left to scroll", async () =>
 });
 
 test("a URL naming a heading opens the page that holds it and scrolls there", async () => {
-    // What a link from another section — `01-guide.md#requirements` — turns
-    // into: the heading is on the Install page, not a page of its own.
+    // A link from another section (`01-guide.md#requirements`) lands on the
+    // Install page, which holds the heading.
     await renderPage();
     document.scrolledIntoView.length = 0;
 
@@ -486,10 +466,6 @@ test("a URL naming a heading on the page being read only scrolls", async () => {
 
 /* ------------------------------------------------------ collapsed sections */
 
-/**
- * Headings inside collapsed sections, two deep on the first page, and a link
- * to the deepest from the second.
- */
 const FOLDED = {
     filename: "08-folded.md",
     order: 1,
@@ -665,7 +641,6 @@ const IBS_DEPLOYMENT = section(
     2,
     "# Deployment\n\nWhere it runs.\n",
 );
-// The author titles the element's first section after the element.
 const API_OVERVIEW = section(
     "01-overview.md",
     1,
@@ -678,7 +653,6 @@ const API_OPERATIONS = section(
 );
 const MAINFRAME_NOTES = section("01-notes.md", 1, "# Notes\n\nOld iron.\n");
 
-/** A workspace with documentation on itself and on three of its elements. */
 const bigBank = (own = [GUIDE]) => ({
     name: "Big Bank plc",
     documentation: { sections: own },
@@ -845,7 +819,6 @@ test("landing with no section opens the workspace's first section", async () => 
 
 test("landing without workspace sections opens the first scope with sections", async () => {
     const workspace = bigBank([]);
-    // Decisions alone give the workspace no page of the docs.
     workspace.documentation.decisions = [{ id: "1", title: "Record" }];
     await renderScopes(workspace);
 
@@ -919,8 +892,6 @@ test("each scope's sections arrive with their links and images resolved in their
 /* ------------------------------------------------ the committed workspace */
 
 test("the fixture workspace builds one menu entry per section", async () => {
-    // Both of its sections are a single heading and a short body, so neither
-    // splits: the tree is flat and every entry is a section.
     await renderPage(WORKSPACE.documentation.sections);
 
     assert.deepEqual(menuEntries(), ["0:Overview", "0:Deployment"]);

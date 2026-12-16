@@ -1,14 +1,6 @@
 /**
- * `src/components/navigation.ts` — the header every page is read under.
- *
- * It is the first thing rendered and the only thing on screen that is not a
- * page, so when it is wrong the site looks broken before anything else has had
- * a chance to run. Three things it has to get right: which tabs exist (a
- * workspace with no documentation must not offer a Documentation tab), links
- * that survive a middle click, and the theme toggle's three-way cycle.
- *
- * The workspace is the committed fixture, so the tabs asserted here are the
- * tabs a reader gets from `scripts/__fixtures__/workspace.json`.
+ * Tests `src/components/navigation.ts`, the header: which tabs exist, links that survive a middle
+ * click and the theme toggle's three-way cycle, on `scripts/__fixtures__/workspace.json`.
  */
 
 import assert from "node:assert/strict";
@@ -41,7 +33,6 @@ beforeEach(() => {
     setMode("system");
 });
 
-/** The fixture, with documentation and decisions optionally removed. */
 const workspace = ({ docs = true, decisions = true, ...rest } = {}) => ({
     ...WORKSPACE,
     ...rest,
@@ -104,7 +95,6 @@ test("a workspace with no documentation has no Documentation tab", () => {
 });
 
 test("an element's sections and decisions bring Documentation and Decisions to the header", () => {
-    // Big Bank keeps every section and decision on Internet Banking System.
     const json = JSON.parse(
         readFileSync(
             new URL("./__fixtures__/big-bank-plc-stored.json", import.meta.url),

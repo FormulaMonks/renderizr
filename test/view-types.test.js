@@ -1,8 +1,6 @@
 /**
- * The three view types that are not plain C4 levels (spec 12): filtered views
- * resolved in the model layer, image views drawn as one picture, and custom
- * views drawn by the rules every other view follows. The island's part is
- * exercised in Chrome by `test/e2e.test.js`.
+ * Tests the view types beyond the C4 levels (spec 12): filtered, image and custom views.
+ * `test/e2e.test.js` covers the island's part in Chrome.
  */
 
 import assert from "node:assert/strict";
@@ -31,7 +29,6 @@ const BIG_BANK = JSON.parse(
 
 const LABELS = { descriptions: true, technologies: true };
 
-/** Big Bank plc with `filters` added as its filtered views. */
 const bigBank = (filters = [], edit = () => {}) => {
     const json = structuredClone(BIG_BANK);
     json.views.filteredViews = filters;
@@ -41,11 +38,9 @@ const bigBank = (filters = [], edit = () => {}) => {
 
 const ids = (items) => items.map((item) => item.id);
 
-/** The ids of Big Bank elements by name. */
 const idOf = (model, name) =>
     model.getElements().find((element) => element.name === name).id;
 
-/** The relationship with `id`, wherever the workspace JSON declares it. */
 function relationshipIn(json, id) {
     const pending = [json.model];
     while (pending.length) {
@@ -137,7 +132,6 @@ describe("filtered views", () => {
         );
         assert.ok(excluded.relationships.length > 0);
 
-        // Every element carries Element, no relationship does.
         const included = resolveView(model, "ElementsOnly");
         assert.equal(included.elements.length, base.elements.length);
         assert.deepEqual(included.relationships, []);
@@ -438,7 +432,6 @@ describe("filtered views", () => {
 
 /* --------------------------------------------------------------- image */
 
-/** A workspace with one image view holding `content`. */
 const imageWorkspace = (content) =>
     new WorkspaceModel({
         model: {},
@@ -559,7 +552,6 @@ describe("image views", () => {
         assert.equal(fitMaxZoom(plain), Number.POSITIVE_INFINITY);
     });
 
-    /** An SVG data URI whose root carries `attributes`. */
     const svg = (attributes, encode = "base64") => {
         const text = `<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" ${attributes}><rect/></svg>`;
         return encode === "base64"

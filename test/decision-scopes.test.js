@@ -1,9 +1,6 @@
 /**
- * Decisions across documentation scopes, from `src/model/decisions.ts`
- * (spec: _The decisions page_): every scope's decisions in one list, told
- * apart by scope and id, their links kept inside their own scope, the pill
- * only while the list mixes scopes, and the filter that narrows it to one
- * scope.
+ * Decisions across documentation scopes, from `src/model/decisions.ts` (spec:
+ * _The decisions page_).
  */
 
 import assert from "node:assert/strict";
@@ -43,7 +40,6 @@ const decision = (id, date, links = []) => ({
     links,
 });
 
-/** A workspace carrying `own` decisions, and a software system `theirs`. */
 const workspace = (own, theirs) => ({
     name: "Big Bank plc",
     documentation: { decisions: own },

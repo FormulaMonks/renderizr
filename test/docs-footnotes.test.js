@@ -1,8 +1,6 @@
 /**
- * Footnotes on the docs page (ADR 31). The build lists every footnote of a
- * section at its foot, numbered across the whole section; the page shows,
- * at the foot of each page of a split section, the footnotes that page's own
- * references use, with the numbers the whole section gave them.
+ * Footnotes on the docs page (ADR 31): each page of a split section lists the
+ * footnotes its own references use, numbered across the whole section.
  */
 
 import assert from "node:assert/strict";
@@ -17,9 +15,8 @@ const { documentationScopes } = await importSrc("model/documentation");
 const { document } = dom;
 
 /**
- * An intro and three pages: the intro and the first page each reference a
- * footnote of their own, the second references the first page's again and
- * one of its own, and the third references none.
+ * An intro and three pages: the intro and the first page reference a footnote each,
+ * the second the first page's and one of its own, the third none.
  */
 const SPLIT = {
     filename: "01-split.md",
@@ -49,7 +46,6 @@ const SPLIT = {
     ].join("\n"),
 };
 
-/** The same section in AsciiDoc. */
 const SPLIT_ASCIIDOC = {
     filename: "02-split.adoc",
     order: 2,
@@ -119,7 +115,6 @@ const listed = () => {
     });
 };
 
-/** The blocks of the page on screen, hidden ones and the list excluded. */
 const visible = () =>
     document
         .querySelectorAll(".markdown-renderer > *")

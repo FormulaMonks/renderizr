@@ -1,12 +1,6 @@
 /**
- * `src/model/` — the typed workspace model, style resolution and
- * `resolveView`, ported from the vendored Structurizr renderer.
- *
- * Most of it runs against the Big Bank plc workspace from the Structurizr
- * repository (`test/__fixtures__/big-bank-plc.json`, Apache-2.0), which is the
- * workspace the README, the Pages site and the engine's acceptance set all use.
- * Every Big Bank view is an automatic layout; stored layouts and unplaced
- * elements are made by giving copies of its views coordinates.
+ * `src/model/`: the typed workspace model, style resolution and `resolveView`. Most tests
+ * run against Big Bank plc (`test/__fixtures__/big-bank-plc.json`, Apache-2.0).
  */
 
 import assert from "node:assert/strict";
@@ -221,12 +215,10 @@ describe("style resolution", () => {
             byName(model, "Personal Banking Customer"),
             "Light",
         );
-        // Person sets shape, color and font size; Customer the background.
         assert.equal(style.shape, "Person");
         assert.equal(style.color, "#ffffff");
         assert.equal(style.fontSize, 22);
         assert.equal(style.background, "#08427b");
-        // Person-shaped elements keep a square default size.
         assert.equal(style.width, 400);
         assert.equal(style.height, 400);
         assert.deepEqual(style.tags, ["Element", "Person", "Customer"]);
@@ -439,7 +431,6 @@ describe("perspectives", () => {
         assert.equal(low.background, "#00aa00");
         assert.equal(low.color, "#ffffff");
 
-        // Without the perspective the cascade is untouched.
         assert.equal(
             findElementStyle(model, api, "Light").background,
             "#438dd5",
@@ -483,7 +474,6 @@ describe("perspectives", () => {
         assert.equal(carriesPerspective(model, api, "Security"), true);
         assert.equal(carriesPerspective(model, api, "Ownership"), false);
         assert.equal(carriesPerspective(model, payments, "Ownership"), true);
-        // The instance takes the value style of what it instantiates.
         assert.equal(
             findElementStyle(model, payments, "Light", [], "Ownership")
                 .background,
@@ -560,7 +550,6 @@ describe("perspectives", () => {
         const names = (key) => perspectiveNames(model, resolveView(model, key));
         assert.deepEqual(names("Context"), ["Ownership", "Security"]);
         assert.deepEqual(names("Containers"), ["Ownership", "Security"]);
-        // Cloud draws as a boundary around its instances.
         assert.deepEqual(names("Live"), ["Ownership", "Security"]);
         assert.deepEqual(names("Mailing"), ["Access"]);
     });

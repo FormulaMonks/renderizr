@@ -1,8 +1,6 @@
 /**
- * `src/engine/geometry/label.ts` and `paint.ts`: how an element's label fits
- * its content area and how its outline is painted (spec 9.1 to 9.4). The
- * island renders what these return; Chrome exercises that in
- * `test/e2e.test.js`.
+ * Tests `src/engine/geometry/label.ts` and `paint.ts`: how a label fits its content area and how
+ * an outline paints (spec 9.1 to 9.4).
  */
 
 import assert from "node:assert/strict";
@@ -120,7 +118,6 @@ describe("label template (label.ts)", () => {
             [{}, 7],
             // Without metadata its line and its gap are free: 300 - 40.32 - 15.
             [{ metadata: undefined }, 8],
-            // A Bottom icon costs 15 + 60, a Top one 60 + 10.
             [{ icon: true, iconPosition: "Bottom" }, 4],
             [{ icon: true, iconPosition: "Top" }, 5],
             // A Left icon sits beside the text, so it costs no height.
@@ -141,7 +138,6 @@ describe("label template (label.ts)", () => {
     });
 
     test("when the fixed parts overflow, the icon is dropped first", () => {
-        // Name and metadata take 68.48; a Top icon adds 70.
         const result = fit({ height: 100, icon: true, iconPosition: "Top" });
 
         assert.equal(result.icon, false, "the icon should go");
@@ -174,9 +170,8 @@ describe("label template (label.ts)", () => {
     });
 
     test("a dropped icon comes back once the fixed parts fit again", () => {
-        // A Top icon over a name that wraps to three lines in the fallback font,
-        // then to one once the web font loads (spec 9.5). The icon is not drawn
-        // in between, and that must not keep it out.
+        // A name wraps to three lines under a Top icon, then to one once the web font loads (spec 9.5).
+        // The icon, not drawn in between, must still fit.
         const before = fitLabel({
             height: 150,
             fontSize: 24,

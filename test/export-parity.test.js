@@ -1,11 +1,6 @@
 /**
- * Label parity (ADR 21): the island lays out element labels with CSS and
- * the export's serializer lays them out again for `<text>`. This test draws
- * `test/__fixtures__/export.json` in headless Chrome, exports each view as
- * SVG through the report build's hook, and checks that both break every
- * element's name, metadata and description at the same places.
- *
- * Skips without Chrome, as `test/e2e.test.js` does.
+ * Tests label parity (ADR 21): in headless Chrome, the island and the SVG export break every label
+ * of `test/__fixtures__/export.json` at the same places. Skips without Chrome.
  */
 
 import assert from "node:assert/strict";
@@ -24,13 +19,12 @@ const SKIP = CHROME
 const SCRATCH = await mkdtemp(join(tmpdir(), "renderizr-export-"));
 after(() => rm(SCRATCH, { recursive: true, force: true }));
 
-/** The views of the fixture to compare, between them every icon position. */
+/** Between them, these views hold every icon position. */
 const VIEWS = ["AutoFrame", "Containers", "Request"];
 
 /**
- * In the page: each element's label lines, as the island draws them and as
- * the export writes them, by element id and label part. The island's lines
- * come from where each character lands; collapsed white space has no box.
+ * In the page: each element's label lines as the island draws and the export writes them.
+ * The island's lines come from where each character lands; collapsed white space has no box.
  */
 const COMPARE = `(async () => {
     await document.fonts.ready;
@@ -96,7 +90,6 @@ const COMPARE = `(async () => {
     return { exported, drawn, size };
 })()`;
 
-/** The canvas width each view's export takes: dimensions, then paper size. */
 const WIDTHS = { Containers: "2400", Request: "2480" };
 
 test("the island and the export break element labels at the same places", {

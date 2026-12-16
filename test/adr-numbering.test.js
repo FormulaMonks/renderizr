@@ -1,9 +1,6 @@
 /**
- * `architecture/decisions/`: ADR numbers run 1, 2, 3, … with no number taken
- * twice and none skipped, and each file's heading carries its file's number.
- * Two pull requests that each add the next ADR both pass on their own; once
- * the second merges, `main` holds two ADRs with one number and this test
- * fails on the push to `main`.
+ * `architecture/decisions/`: ADR numbers run 1, 2, 3, … with none taken twice or
+ * skipped, and each heading carries its file's number.
  */
 
 import assert from "node:assert/strict";
@@ -16,7 +13,6 @@ const DECISIONS = fileURLToPath(
     new URL("../architecture/decisions/", import.meta.url),
 );
 
-/** Every ADR file, with the number its name and its heading give it. */
 const adrs = readdirSync(DECISIONS)
     .filter((name) => name.endsWith(".md"))
     .sort()

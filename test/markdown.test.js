@@ -1,10 +1,6 @@
 /**
- * `scripts/documentation/markdown.js` — the markdown-it every documentation
- * section and every decision body goes through, in the build (ADR 31).
- *
- * These are input -> HTML tests: feed markdown in, assert the markup out. The
- * markup is read back off an element, so the quotes and entities are the
- * ones a browser reports from `innerHTML` once the page shows it.
+ * Tests `scripts/documentation/markdown.js` (ADR 31): markdown in, markup out, read back off an
+ * element so the quotes and entities match what a browser reports.
  */
 
 import assert from "node:assert/strict";
@@ -16,10 +12,6 @@ import { srcTest as test, stubElement } from "./support/ts.js";
 
 const md = createMarkdown();
 
-/**
- * Render `markdown` with `env`, put it on a stub element the way the page
- * does, and return the markup it produced.
- */
 function render(markdown, env) {
     const element = stubElement();
     element.innerHTML = `<div class="markdown-renderer">${renderMarkdown(md, markdown, env)}</div>`;
@@ -73,9 +65,7 @@ test("repeats of a GitHub-style id are numbered the way GitHub numbers them", ()
 });
 
 test("a `---` under a paragraph is a rule, not a setext heading", () => {
-    // With `lheading` enabled this paragraph would become an <h2> and, because
-    // the navigation is derived from heading structure, would take over the
-    // page. `.disable("lheading")` is the fix; this is its regression test.
+    // With `lheading` on, this paragraph becomes an <h2> and takes over the navigation.
     assert.equal(
         render("Just a paragraph\n---\nnext\n"),
         "<p>Just a paragraph</p>\n<hr>\n<p>next</p>",
@@ -135,8 +125,6 @@ test("a fenced block in a registered language is highlighted", () => {
     const html = render('```json\n{"a":1}\n```\n');
 
     assert.ok(html.startsWith('<pre><code class="language-json">'), html);
-    // Read back off the element, so the quotes are the ones a browser would
-    // report from `innerHTML` rather than the ones markdown-it wrote.
     assert.ok(html.includes('<span class="hljs-attr">"a"</span>'), html);
     assert.ok(html.includes('<span class="hljs-number">1</span>'), html);
 });
@@ -224,7 +212,6 @@ test("a plain blockquote is still a blockquote", () => {
 
 /* --------------------------------------------------------------- links */
 
-/** Render with a resolver that knows one sibling file. */
 const renderWithLinks = (markdown) =>
     render(markdown, {
         resolveLink: (href) => {

@@ -1,7 +1,6 @@
 /**
- * `src/model/targets.ts`: what activating an element or a relationship
- * offers the reader, in the order spec 6.1 gives, and how each destination
- * is labeled in the target menu.
+ * `src/model/targets.ts`: what activating an element or a relationship offers, in
+ * spec 6.1's order, and each destination's label in the target menu.
  */
 
 import assert from "node:assert/strict";
@@ -17,7 +16,6 @@ const {
     missingLanding,
 } = await importSrc("model/index");
 
-/** A small workspace with every kind of destination an element can offer. */
 const workspace = () => ({
     name: "Targets",
     model: {
@@ -133,7 +131,6 @@ const workspace = () => ({
 
 const model = (json = workspace()) => new WorkspaceModel(json);
 
-/** A target as the menu shows it: its kind and its label. */
 const labeled = (targets) =>
     targets.map(({ kind, label }) => `${kind}: ${label}`);
 
@@ -252,7 +249,6 @@ const LINKS = [
         { kind: "view", key: "Containers" },
     ],
     ["{workspace}/diagrams#Containers", { kind: "view", key: "Containers" }],
-    // Documentation and decisions, Structurizr's and Renderizr's own.
     [
         "https://structurizr.com/share/1234/documentation",
         { kind: "documentation", search: "page=docs" },
@@ -270,7 +266,6 @@ const LINKS = [
         { kind: "decisions", search: "page=adrs&adr=4" },
     ],
     ["?page=adrs&adr=4", { kind: "decisions", search: "page=adrs&adr=4" }],
-    // Anything else opens in a new tab.
     [
         "https://example.com/a/b",
         { kind: "link", url: "https://example.com/a/b" },
@@ -307,7 +302,6 @@ const LINKS = [
             url: "https://structurizr.com.example.com/share/1/diagrams#Containers",
         },
     ],
-    // Nowhere to go: no such view, or a script.
     ["#NoSuchView", undefined],
     ["javascript:alert(1)", undefined],
     ["data:text/html,hi", undefined],
@@ -387,10 +381,8 @@ test("a Mermaid node's link offers what an element link would, from the view on 
 /* ------------------------------------------------- crossing workspaces */
 
 /**
- * The landscape scoped workspace of a set (ADR 26), with the crossings the
- * set loader records for its software systems: one per element link into
- * another workspace of the set, and one per name match the link didn't
- * already reach.
+ * The landscape scoped workspace of a set (ADR 26), with a crossing per element
+ * link into another workspace and per name match those links missed.
  */
 const landscape = () => ({
     name: "Acme",
@@ -470,7 +462,6 @@ const SET = {
 
 const inSet = (json = landscape(), set = SET) => new WorkspaceModel(json, set);
 
-/** What activating the element `id` of `m` offers, from the landscape. */
 const offered = (m, id) =>
     elementTargets(m, elementOf(m, id), "Landscape").map((target) =>
         target.kind === "workspace"

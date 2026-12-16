@@ -16,7 +16,6 @@ const { editKey, NUDGE_STEP, NUDGE_STEP_LARGE } = await importSrc(
     "engine/react-flow/edit-keys",
 );
 
-/** A key press by physical `code`, with `key` and the modifiers held. */
 const press = (code, key = "", modifiers = {}) => ({
     code,
     key,

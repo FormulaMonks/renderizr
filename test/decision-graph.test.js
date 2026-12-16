@@ -1,11 +1,6 @@
 /**
- * `src/model/decision-graph.ts`: the decision graph's layout, pure and without
- * a DOM. It puts the decisions in the menu's order, sorts each link's wording
- * into supersede, amend or reference, and merges the two sides of a link into
- * one edge from the newer decision to the older.
- *
- * Authors write links from one side or both, in whatever wording their ADR
- * tool uses, so every case here is one a real workspace sends.
+ * `src/model/decision-graph.ts`: the decision graph's layout, pure and without a
+ * DOM. Every case here is one a real workspace sends.
  */
 
 import assert from "node:assert/strict";
@@ -33,7 +28,6 @@ const decision = (id, date, links = [], status = "Accepted") => ({
     links: links.map(([to, description]) => ({ id: String(to), description })),
 });
 
-/** Each edge as `newer kind older`, by decision id, for readable failures. */
 const edgesOf = (layout) =>
     layout.edges.map(
         (edge) =>
@@ -181,8 +175,8 @@ test("a decision without links makes no edge", () => {
 /* ---------------- lanes */
 
 /**
- * Each lane as its column, its ends, its members and its linkers by decision
- * id, newest first, ordered by column and then from the top down.
+ * Each lane as its column, ends, members and linkers by decision id, newest
+ * first, by column and then from the top down.
  */
 const lanesOf = (layout) =>
     layout.lanes
@@ -195,7 +189,6 @@ const lanesOf = (layout) =>
             linkers: lane.linkers.map((row) => layout.rows[row].id),
         }));
 
-/** The decisions drawn as lone dots, newest first. */
 const loneOf = (layout) =>
     layout.rows
         .filter((__, row) => layout.laneOf[row] === null)
@@ -346,7 +339,6 @@ test("a second decision that amends the same older decision opens its own lane a
 });
 
 test("a decision that amends two older decisions continues the newer one's lane and joins the other's", () => {
-    // IEEPA's 41 amends 35 and 5; 35 is newer.
     const layout = layoutDecisionGraph([
         decision(5, "2024-01-01"),
         decision(35, "2024-02-01"),
@@ -418,7 +410,6 @@ const JOINED = [
     decision(7, "2024-07-01"),
 ];
 
-/** What a decision's edges light up, by decision id, for readable failures. */
 const lit = (layout, id) => {
     const idOf = (row) => layout.rows[row].id;
     const row = layout.rows.findIndex((decision) => decision.id === id);
@@ -434,7 +425,6 @@ test("a decision on a lane lights its own links and their ends, not the rest of 
     assert.deepEqual(lit(layoutDecisionGraph(JOINED), "3"), {
         // Farthest first, so the nearest draws on top where they overlap.
         links: ["6-3", "3-1", "4-3"],
-        // 2 and 5 join 3's lane, but they link to 1, not to 3.
         dots: ["1", "3", "4", "6"],
     });
 });
@@ -494,9 +484,8 @@ test("a decision in the middle of a long amend trunk lights only its direct link
 /* ---------------- the cap and the fallbacks */
 
 /**
- * 2 supersedes 1; 3 references 1; 4 references 3; 5 references 2; 6
- * references 4. With reference lanes, the lineage's lane runs up to 5, and 3
- * and 4 get lanes of their own: 5 columns in all.
+ * 2 supersedes 1; 3 references 1, 4 references 3, 5 references 2 and 6
+ * references 4. Reference lanes give 3 and 4 lanes of their own: 5 columns.
  */
 const CAPPED = [
     decision(1, "2024-01-01"),
@@ -720,7 +709,6 @@ test("our own decisions need 13 columns", () => {
     assert.deepEqual(lanesOf(layout), [
         lane(2, ["2"], ["34", "24", "13", "12", "11", "9", "7", "5", "3"]),
         lane(3, ["14", "4"], ["34", "24", "23", "17", "10", "9"]),
-        // 34 amends 9 and 4; 4 already has a lane, so 34 tops 9's.
         lane(4, ["34", "9"], ["17", "10"], "34"),
         lane(5, ["17"], ["34"]),
         lane(5, ["11"], ["12"]),
@@ -729,7 +717,6 @@ test("our own decisions need 13 columns", () => {
         lane(7, ["22"], ["34", "32", "26"]),
         lane(7, ["7"], ["19", "17", "8"]),
         lane(8, ["33"], ["34"]),
-        // 31 amends 24, which amends 13, so the three share a lane.
         lane(8, ["31", "24", "13"], []),
         // 29 amends 26, which amends 16. 30 amends 26 too, so it joins
         // the lane from a lane of its own; 31 references 29 and tops it.
@@ -757,7 +744,6 @@ test("our own decisions need no fallback at 13 columns", () => {
 
 /* ---------------- seeded synthetic sets */
 
-/** The prototype's sparse set: 1,000 decisions, 0.2 references each. */
 const SPARSE_1000 = syntheticDecisions(1000, 0.2, 13);
 
 test("the sparse 1,000-decision set is the prototype's, decision for decision", () => {
@@ -799,7 +785,6 @@ test("the sparse 1,000-decision set falls back to supersede and amend lanes at 1
     );
 });
 
-/** Sets, caps too small for even their supersede and amend lanes, columns. */
 const SCROLLING = [
     ["the sparse 1,000-decision set", SPARSE_1000, 11, 12],
     ["the sparse 300-decision set", syntheticDecisions(300, 0.2, 11), 8, 10],
@@ -977,7 +962,6 @@ const IEEPA_LIKE = Array.from({ length: 76 }, (__, index) => {
     return decision(id, day, links);
 });
 
-/** Every set the lane invariants hold for. */
 const LANE_SETS = [
     ["the joined set", JOINED],
     ["the capped set", CAPPED],

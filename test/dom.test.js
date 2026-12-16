@@ -1,12 +1,6 @@
 /**
- * The test DOM's own tests.
- *
- * Everything under `test/*-page.test.js`, `menu`, `router` and `navigation`
- * rests on `support/dom.js`, and a harness nobody checks is a place for a
- * false green to hide: a `querySelectorAll` that quietly returns nothing makes
- * "the menu rendered no stale entries" pass for the wrong reason. So the
- * pieces the suite leans on — parsing, serializing, selectors, bubbling,
- * `classList`, `dataset`, and the fake clock — are asserted directly here.
+ * The test DOM's own tests: a harness nobody checks is a place for a false
+ * green to hide, so the pieces the suite leans on are asserted here.
  */
 
 import assert from "node:assert/strict";
@@ -102,7 +96,6 @@ test("survives a stray closing tag", () => {
 });
 
 test("round-trips markdown-it's output", () => {
-    // The docs page splits a rendered section by walking these very elements.
     const rendered =
         '<h2 id="a-title" tabindex="-1">A title</h2>\n<p>Body <code>x &lt; y</code></p>\n<pre><code>1 &amp; 2\n</code></pre>';
     const host = parse(rendered);

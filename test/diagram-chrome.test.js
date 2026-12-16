@@ -1,7 +1,6 @@
 /**
- * The toolbar (`CurrentView`) and the view drawer (`DiagramNavigation`) read
- * view lists and titles from the typed workspace model in `src/model/` and
- * drive the engine through its contract.
+ * The toolbar (`CurrentView`) and the view drawer (`DiagramNavigation`) over
+ * the typed workspace model, driving the engine through its contract.
  */
 
 import assert from "node:assert/strict";
@@ -33,7 +32,6 @@ const model = new WorkspaceModel(
     ),
 );
 
-/** Just enough of a view switcher for the drawer to drive it. */
 function stubSwitcher() {
     let current = null;
     return {
@@ -44,10 +42,6 @@ function stubSwitcher() {
     };
 }
 
-/**
- * The engine's animation members as the toolbar sees them, recording every
- * call; `emit` plays the engine announcing a new state.
- */
 function stubAnimation(initial = { steps: 0, step: null, playing: false }) {
     const listeners = new Set();
     const calls = [];
@@ -73,10 +67,6 @@ function stubAnimation(initial = { steps: 0, step: null, playing: false }) {
     };
 }
 
-/**
- * The engine as the toolbar sees it: its animation members from `animation`,
- * and its setters and zoom, recording the scheme and labels it was given.
- */
 function stubEngine(animation = stubAnimation()) {
     const engine = {
         ...animation,
@@ -176,8 +166,6 @@ test("a documentation diagram's subtitle links back to the section and heading i
 test("a filtered view is shown once, though the switcher reports its base as current", () => {
     const element = document.createElement("nav");
     const calls = [];
-    // A switcher that reports a filtered view's base as current and echoes
-    // every change back into the drawer.
     const diagram = {
         changeView: (key) => {
             calls.push(key);
@@ -198,7 +186,6 @@ test("a filtered view is shown once, though the switcher reports its base as cur
 
 /* ------------------------------------------------------------- animation */
 
-/** A toolbar over `animation`, rendered for the dynamic Big Bank view. */
 function animatedToolbar(animation) {
     const element = document.createElement("section");
     const toolbar = new CurrentView(element, stubEngine(animation), model);
@@ -210,7 +197,6 @@ function animatedToolbar(animation) {
 
 const click = (button) => button.click();
 
-/** A view with six steps, showing all of them. */
 const SIX_STEPS = { steps: 6, step: null, playing: false };
 
 test("the toolbar hides the animation buttons when the view has no steps", () => {
@@ -291,7 +277,6 @@ test("a toolbar rendered again after clear repaints the animation buttons", () =
 /* ----------------------------------------------------------- color scheme */
 
 test("a toolbar rendered again after clear still follows the page theme", () => {
-    // No diagram-specific choice, so the diagram follows the page.
     window.localStorage.removeItem(DIAGRAM_THEME_STORAGE_KEY);
     window.localStorage.removeItem("structurizr_cooper:darkModeDiagrams");
     theme.setMode("light");
@@ -322,7 +307,6 @@ test("the toolbar's scheme and label buttons set the engine's state", () => {
     toolbar.render(model.findViewByKey("SignIn"));
     const button = (name) => element.querySelector(`.${name}`);
 
-    // Seeded from the reader's stored preferences before anything is drawn.
     assert.equal(engine.schemes.at(-1), "light");
     assert.deepEqual(engine.labels.at(-1), {
         descriptions: true,
@@ -354,10 +338,8 @@ test("the toolbar's scheme and label buttons set the engine's state", () => {
 
 /* ---------------------------------------------------------------- export */
 
-/** Let every promise the toolbar is waiting on settle. */
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-/** A promise and the functions that settle it. */
 function deferred() {
     let resolve;
     let reject;
@@ -368,10 +350,6 @@ function deferred() {
     return { promise, resolve, reject };
 }
 
-/**
- * A toolbar over `engine`, rendered for view `key`, saving through a stub
- * that records each file.
- */
 function exportToolbar(engine = stubEngine(), key = "SystemContext") {
     window.localStorage.clear();
     theme.setMode("light");
@@ -478,7 +456,6 @@ test("an export names the perspective the view draws under", async () => {
     control.show(["Security"], "Security");
     button("export-svg").click();
     await settle();
-    // A perspective the view doesn't carry draws as none, and names nothing.
     control.show(["Ownership"], "Security");
     button("export-svg").click();
     await settle();
@@ -560,10 +537,6 @@ test("a failed export says so in the toolbar until the next try or view", async 
 
 /* ------------------------------------------------- export in an artifact */
 
-/**
- * A toolbar saving the way the page does inside a Claude artifact whose
- * viewer grants `downloads` as `granted`, over a stubbed `window.claude`.
- */
 async function artifactToolbar(granted, key = "SystemContext") {
     window.claude = { use: () => Promise.resolve(granted) };
     try {

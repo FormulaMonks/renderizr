@@ -1,7 +1,6 @@
 /**
  * `src/engine/geometry/shapes/`: the outline, content area, side spans and
- * ray math of the 19 Structurizr shapes (spec 9.4). Pure geometry, so every
- * check here is arithmetic on the returned data.
+ * ray math of the 19 Structurizr shapes (spec 9.4).
  */
 
 import assert from "node:assert/strict";
@@ -38,7 +37,6 @@ const pointOnArc = ({ center, rx, ry }, angle) => ({
     y: center.y + ry * Math.sin(angle),
 });
 
-/** Whether `point` lies on `segment`, within `EPSILON`. */
 function onSegment(point, segment) {
     if (segment.kind === "line") {
         const { from, to } = segment;
@@ -263,7 +261,6 @@ const EXITS = [
     ["Cylinder", 450, 300, { x: 225, y: -10 }, { x: 225, y: 0 }],
     ["Bucket", 450, 300, { x: 225, y: 1000 }, { x: 225, y: 294 }],
     ["Pipe", 450, 300, { x: 1000, y: 150 }, { x: 450, y: 150 }],
-    // Person: the ray straight up leaves through the top of the head.
     ["Person", 400, 400, { x: 200, y: -100 }, { x: 200, y: 0 }],
     ["Robot", 400, 400, { x: 200, y: -100 }, { x: 200, y: 0 }],
 ];
@@ -291,7 +288,6 @@ const TOUCHES = [
     // The folder's tab runs from 10 to 160; past it the top is h/8 down.
     ["Folder", 450, 300, "top", 50, { x: 50, y: 0 }],
     ["Folder", 450, 300, "top", 300, { x: 300, y: 37.5 }],
-    // The component's blocks stick out left of its main body at w/12.
     ["Component", 450, 300, "left", 150, { x: 37.5, y: 150 }],
     ["Component", 450, 300, "left", 90, { x: 0, y: 90 }],
     ["Hexagon", 450, 300, "left", 150, { x: 0, y: 150 }],
@@ -436,10 +432,8 @@ test("geometry is plain JSON", () => {
 /* ---------------- the acceptance harness's outlines */
 
 /**
- * The acceptance set draws only some of the 19 shapes with edges, so the
- * harness's outline check (`edgeEndsOnOutlines`) meets the others only here:
- * every edge end `intersect` and `touch` work out, all round every shape,
- * lies on the outline the harness works out for it on its own.
+ * The acceptance set draws only some shapes with edges, so the harness's
+ * outline check (`edgeEndsOnOutlines`) meets the others only here.
  */
 for (const shape of SHAPES) {
     test(`every edge end on a ${shape} lies on the harness's outline for it`, () => {

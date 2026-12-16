@@ -1,12 +1,6 @@
 /**
- * `src/components/scroll-spy.ts` — which heading the sidebar highlights.
- *
- * Its rules only make sense in terms of a reader: the heading under the sticky
- * header is not the one being read, the last heading has to win at the bottom
- * of the document even though it never crosses the band, and a reader above
- * everything is on the first heading. None of that is observable in a
- * screenshot, and all of it is observable here — the intersection observer and
- * the geometry are both under the test's control.
+ * `src/components/scroll-spy.ts`: which heading the sidebar highlights, with the
+ * intersection observer and the geometry under the test's control.
  */
 
 import assert from "node:assert/strict";
@@ -24,7 +18,6 @@ beforeEach(() => {
     reported = [];
 });
 
-/** Three headings, stacked down a document taller than the viewport. */
 function headings(tops = [0, 400, 800]) {
     const article = document.createElement("article");
     document.body.appendChild(article);
@@ -74,8 +67,6 @@ test("a heading that scrolls out of the band hands over to the next", () => {
 
     dom.intersect([targets[1]]);
 
-    // The reader keeps going: the first two headings are now above the
-    // viewport, and the third has come into the band.
     targets[0].rect.top = -500;
     targets[1].rect.top = -100;
     dom.intersect([targets[1]], false);
@@ -98,8 +89,6 @@ test("nothing changes, nothing is reported", () => {
 });
 
 test("with the band empty, the last heading above it is current", () => {
-    // Between two headings: the observer sees nothing, and the reader is
-    // plainly still under the previous heading.
     const targets = headings([-500, -100, 900]);
     spyOn(targets);
 

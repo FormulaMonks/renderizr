@@ -1,8 +1,4 @@
-/**
- * `src/engine/layout/automatic.ts`: Dagre in compound mode behind one
- * function from a compound graph and settings to boxes and edges (spec 7.1,
- * ADR 4).
- */
+/** Tests `src/engine/layout/automatic.ts`: Dagre in compound mode behind one function (spec 7.1, ADR 4). */
 
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -182,9 +178,8 @@ test("an edge's label height adds to the gap between the ranks it joins", () => 
 });
 
 test("boundaries leave the gap between ranks at one rank separation", () => {
-    // Dagre nests each boundary level in empty ranks of its own and drops
-    // the ones nothing sits on. Dagre 1.1.8 dropped none, which tripled the
-    // gap at one level and quintupled it at two.
+    // Dagre nests each boundary level in empty ranks and drops the unused ones. Dagre 1.1.8
+    // dropped none, which tripled the gap at one level and quintupled it at two.
     for (const boundaries of [
         [{ id: "s" }],
         [{ id: "s" }, { id: "t", parent: "s" }],
@@ -331,7 +326,6 @@ test("only elements get boxes; a boundary's box is Dagre's to discard", () => {
 });
 
 test("elements of one boundary are kept together, apart from the rest", () => {
-    // c sits between a and b by rank, but belongs outside their boundary.
     const { boxes } = layOut(
         {
             nodes: [node("a", "inner"), node("b", "inner"), node("c")],
@@ -372,8 +366,7 @@ test("elements of one boundary are kept together, apart from the rest", () => {
 });
 
 test("a grouped view whose relationships run in cycles keeps every group on its ranks", () => {
-    // Ordering this view's ranks, Dagre's own ordering step closes a cycle
-    // between groups, drops the groups on it from a rank and throws
+    // Dagre's own ordering step closes a cycle between groups here and throws
     // `Cannot read properties of undefined (reading 'dummy')`.
     const workspace = JSON.parse(
         readFileSync(
@@ -421,7 +414,6 @@ test("an edge that ends at a boundary is left out instead of breaking Dagre", ()
 });
 
 test("vertices: true keeps Dagre's vertices, without the end points", () => {
-    // a → c skips a rank, so Dagre routes it around b through a vertex.
     const graph = {
         nodes: [node("a"), node("b"), node("c")],
         boundaries: [],
@@ -536,9 +528,8 @@ for (const { name, points, expected } of SIMPLIFY)
 /* ---------------------------------------------------------- dagre-order */
 
 /**
- * A stand-in for a ranked layout graph of `count` leaves with no edges, the
- * last on rank 2 and the rest on rank 1: big enough that spreading its ranks
- * into `Math.max` exceeds the engine's limit on arguments.
+ * A ranked layout graph of `count` edgeless leaves, the last on rank 2: big enough that
+ * spreading its ranks into `Math.max` exceeds the engine's limit on arguments.
  */
 const rankedLeaves = (count) => {
     const ids = Array.from({ length: count }, (_, i) => `n${i}`);
@@ -568,7 +559,6 @@ test("the ported ordering step reads the highest rank of any number of nodes", (
 
 /* ------------------------------------------------------------------ ranker */
 
-/** A graph of `count` elements in a chain, with no boundaries. */
 const chain = (count) => ({
     nodes: Array.from({ length: count }, (_, i) => node(String(i + 1))),
     boundaries: [],
@@ -610,13 +600,9 @@ test("a large view still keeps its elements apart and ranked along its edges", (
     }
 });
 
-/** The test fixtures that hold workspaces, each with its views' layouts. */
 const FIXTURES = join(REPO_ROOT, "test/__fixtures__");
 
-/**
- * Every committed workspace with views to lay out: the acceptance set and
- * every other workspace among the test fixtures. The workspaces the build refuses lay nothing out.
- */
+/** Every committed workspace with views to lay out; the workspaces the build refuses lay nothing out. */
 const LAID_OUT = [
     ...ACCEPTANCE_SET,
     ...readdirSync(FIXTURES)
@@ -633,10 +619,6 @@ const LAID_OUT = [
         ),
 ];
 
-/**
- * The graph the engine hands Dagre for a view, as far as the ranker reads
- * it: the elements and boundaries `expectedDrawing` says the view draws.
- */
 function rankedGraph(expected) {
     return {
         nodes: expected.elements.map(({ id, width, height }) => ({

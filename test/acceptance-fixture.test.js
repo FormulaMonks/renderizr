@@ -1,8 +1,6 @@
 /**
- * `test/__fixtures__/acceptance/export.js` and the fixture it writes (spec
- * 19.4): the committed `workspace.json` is the fixture's one layout source,
- * so a regeneration merges it rather than replacing it. A stub stands in for
- * Structurizr's tools here; the `structurizr` CI job runs the real ones.
+ * `test/__fixtures__/acceptance/export.js` (spec 19.4): a regeneration merges the
+ * committed `workspace.json`, the fixture's one layout source. A stub plays the tools.
  */
 
 import assert from "node:assert/strict";
@@ -65,7 +63,6 @@ if (command === "export") {
 `,
 );
 
-/** A folder holding a copy of the fixture's DSL, and its workspace if asked. */
 function folder(name, { withWorkspace }) {
     const dir = join(scratch, name);
     rmSync(dir, { recursive: true, force: true });
@@ -80,7 +77,6 @@ function folder(name, { withWorkspace }) {
     return dir;
 }
 
-/** Run `regenerate` on `dir` with the stub, and what the stub was asked. */
 async function run(dir) {
     process.env.STUB_LOG = dir;
     await regenerate(dir, `${process.execPath} ${STUB}`);
@@ -181,7 +177,6 @@ test("the committed workspace.json holds every stored-layout view's layout", () 
     // Queue stays unplaced on purpose (spec 7.2).
     assert.equal(placed(byKey.get("Containers")), 6);
     assert.equal(byKey.get("Containers").elements.length, 7);
-    // The web, API and database instances and the childless spare server.
     assert.equal(placed(byKey.get("Deployment")), 4);
 
     const landscape = byKey.get("Landscape");

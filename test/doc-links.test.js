@@ -1,10 +1,6 @@
 /**
- * `scripts/documentation/links.js` — how a link written between files on
- * GitHub becomes a link between pages of the rendered site, in the build.
- *
- * The documents are authored to be read on GitHub, so the two things they
- * get from GitHub for free — heading ids, and relative paths to sibling files
- * — are both reproduced here, and both are what these pin.
+ * `scripts/documentation/links.js`: a link written between files on GitHub
+ * becomes a link between pages of the rendered site.
  */
 
 import assert from "node:assert/strict";
@@ -74,7 +70,6 @@ test("a fragment rides along as the subsection to open", () => {
 });
 
 test("the directory in front of a section does not matter", () => {
-    // Decisions link into the docs as `../docs/01-context.md`.
     assert.equal(
         inDecisions("../docs/01-context.md#background"),
         "#/?page=docs&section=01-context&subsection=background",
@@ -231,7 +226,6 @@ test("the workspace scope resolves links as before", () => {
 
 /* -------------------------------------- decisions of documentation scopes */
 
-/** A documentation scope at `path` carrying `sections` and `decisions`. */
 const scopeOf = (path, sections = [], decisions = []) => ({
     type: path ? "Software System" : "Workspace",
     name: path || "Workspace",

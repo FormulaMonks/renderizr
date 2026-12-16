@@ -1,39 +1,19 @@
 /**
- * The rules an engine report is held to (spec 15.1 and 15.2): what
- * `resolveView` says should be drawn, and the geometry every drawing has to
- * obey. Each check takes a report (`src/engine/react-flow/report.ts`) and
- * returns the problems it found as sentences, empty when the rule holds, so
- * a failing acceptance view says what is wrong with it rather than only that
- * something is.
- *
- * Plain functions over numbers: `test/engine-checks.test.js` feeds them
- * hand-made reports, `test/acceptance.test.js` the ones real builds write.
- * Where geometry is needed (an element's outline), it is worked out here from
- * what the report says was drawn, never read from the engine, so a check
- * cannot pass only because the engine agrees with itself.
+ * The rules an engine report is held to (spec 15.1 and 15.2), each returning its problems as sentences.
+ * Geometry is worked out here, never read from the engine, so a check cannot pass on the engine's word.
  */
 
 import { importSrc } from "./ts.js";
 
 const { findElementStyle, resolveView } = await importSrc("model/index");
 
-/** How far, in model units, an edge end may sit from its element's outline. */
 export const OUTLINE_TOLERANCE = 1;
 
 /* ------------------------------------------------- what resolveView says */
 
 /**
- * The box upstream draws `shape` in, from the style's `width` and `height`:
- * it derives the height from the width for a Circle or Diamond (square) and
- * a Hexagon (regular, flat-topped), whatever the style says, and stored
- * layouts were made against that box. Style resolution squares Person and
- * Robot already.
- *
- * The engine applies the same rule in `shapeSize`
- * (`src/engine/geometry/shapes/index.ts`), which documents it as an
- * exception to spec 9.1. It is written out again here on purpose, as an
- * oracle independent of the engine: a check that read the box from
- * `shapeSize` would pass whatever size the engine drew.
+ * Repeats `shapeSize` on purpose, as an oracle independent of the engine:
+ * upstream derives a Circle, Diamond or Hexagon's height from its width.
  */
 function upstreamBox(shape, width, height) {
     if (shape === "Circle" || shape === "Diamond") {
@@ -46,14 +26,8 @@ function upstreamBox(shape, width, height) {
 }
 
 /**
- * What `resolveView` says the engine should draw for `key`: the elements
- * with their stored boxes (`placed` is false for an unplaced element), the
- * ids of the boundaries (elements with children in the view, groups and the
- * enterprise), what each boundary has directly inside it (`nesting`), and
- * the relationship id of every edge, once per time the view lists it.
- *
- * Relationships ending at a boundary are left out: the engine skips them
- * with a warning (spec 10.6).
+ * What `resolveView` says the engine should draw for `key`, without the
+ * relationships ending at a boundary, which the engine skips (spec 10.6).
  */
 export function expectedDrawing(model, key) {
     const view = resolveView(model, key);
@@ -93,15 +67,10 @@ export function expectedDrawing(model, key) {
     };
 }
 
-/**
- * Whether the view is laid out at render time, so that nothing about where
- * its elements go comes from the workspace. The one place that decides.
- */
 export const isAutomatic = (expected) => expected.layout === "automatic";
 
 /* ------------------------------------------------------------ the same ids */
 
-/** Each id in `left` that `right` has fewer of, as many times as it is short. */
 const shortfall = (left, right) => {
     const remaining = [...right];
     const missing = [];
@@ -113,7 +82,6 @@ const shortfall = (left, right) => {
     return missing;
 };
 
-/** Each id short on either side, named as a `kind`. */
 const differences = (kind, wanted, drawn) => [
     ...shortfall(wanted, drawn).map(
         (id) => `${kind} ${id} should be drawn and is not`,
@@ -123,7 +91,6 @@ const differences = (kind, wanted, drawn) => [
     ),
 ];
 
-/** The drawn element and edge ids are exactly the expected ones. */
 export const sameElementsAndEdgesAsResolved = (report, expected) => [
     ...differences(
         "element",
@@ -137,11 +104,7 @@ export const sameElementsAndEdgesAsResolved = (report, expected) => [
     ),
 ];
 
-/**
- * The drawn boundary ids are exactly the expected ones. Apart from the
- * elements and edges so that a view whose boundaries are not drawn yet still
- * has its elements and edges checked.
- */
+/** Apart from the elements and edges, so a view without boundaries yet still checks those. */
 export const sameBoundariesAsResolved = (report, expected) =>
     differences(
         "boundary",
@@ -151,11 +114,6 @@ export const sameBoundariesAsResolved = (report, expected) =>
 
 /* ----------------------------------------------------------- stored layout */
 
-/**
- * In a stored layout every element the author placed is drawn exactly at its
- * stored top-left and its style's size; unplaced elements and automatic
- * layouts are free to go anywhere.
- */
 export function storedElementsInPlace(report, expected) {
     if (isAutomatic(expected)) return [];
     const drawn = new Map(
@@ -188,10 +146,6 @@ const overlap = (a, b) =>
     a.y < b.y + b.height &&
     b.y < a.y + a.height;
 
-/**
- * In an automatic layout, no two elements share any area; touching is fine.
- * A stored layout is drawn where its author put it, overlaps and all.
- */
 export function noOverlappingElements(report, expected) {
     if (!isAutomatic(expected)) return [];
     const problems = [];
@@ -210,7 +164,6 @@ export function noOverlappingElements(report, expected) {
 
 /* -------------------------------------------------------------- boundaries */
 
-/** Slack for floating-point noise in derived boxes, in model units. */
 const INSIDE_TOLERANCE = 1e-6;
 
 const inside = (inner, outer) =>
@@ -220,11 +173,8 @@ const inside = (inner, outer) =>
     inner.y + inner.height <= outer.y + outer.height + INSIDE_TOLERANCE;
 
 /**
- * Every element and boundary sits inside every boundary drawn around it, the
- * nearest and all those around that. Which boundaries those are comes from
- * `expected.nesting` (what `resolveView` says), so the engine cannot pass by
- * leaving an element out of the children it reports; without it, from the
- * report's own `children`.
+ * Nesting comes from `expected.nesting`, so the engine cannot pass by leaving
+ * an element out of the children it reports.
  */
 export function elementsInsideBoundaries(report, expected) {
     const boxes = new Map(
@@ -261,15 +211,7 @@ export function elementsInsideBoundaries(report, expected) {
     return problems;
 }
 
-/**
- * In an automatic layout, no boundary overlaps a boundary neither inside nor
- * round it, or an element it is not drawn around; touching is fine. Dagre
- * never sizes a boundary (spec 7.1), so this is what holds the engine to
- * making room for them. A stored layout is drawn where its author put it,
- * overlaps and all. Which boundaries are round what comes from
- * `expected.nesting`, as in `elementsInsideBoundaries`; without it, from the
- * report's own `children`.
- */
+/** Dagre never sizes a boundary (spec 7.1), so this holds the engine to making room for them. */
 export function noOverlappingBoundaries(report, expected) {
     if (expected && !isAutomatic(expected)) return [];
     const nesting =
@@ -283,7 +225,6 @@ export function noOverlappingBoundaries(report, expected) {
     const parent = new Map();
     for (const [id, children] of Object.entries(nesting))
         for (const child of children) parent.set(child, id);
-    /** Whether boundary `outer` is drawn round `id`, at any depth. */
     const round = (outer, id) => {
         const seen = new Set();
         for (let p = parent.get(id); p && !seen.has(p); p = parent.get(p)) {
@@ -317,23 +258,12 @@ export function noOverlappingBoundaries(report, expected) {
 /* --------------------------------------------------------------- edge ends */
 
 /*
- * Each shape is outlined here as the filled regions upstream's renderer
- * (`createPerson`, `createCylinder` and the rest in the vendored
- * `structurizr-diagram.js`) draws it with, at the proportions it draws them,
- * stretched to the box the report gives. The silhouette is the edge of their
- * union. Nothing comes from the engine's shape modules, which work the same
- * silhouettes out another way (segments walked round the shape), so an edge
- * end the engine misplaces fails here even when its own geometry agrees.
- *
- * Every region is a closed polygon; curves are sampled finely enough that the
- * polygon is within 0.05 of the curve at any size the acceptance set draws.
- * Coordinates are local to the element until `elementOutline` moves them.
+ * Shapes are outlined as the filled regions the vendored `structurizr-diagram.js` draws,
+ * not from the engine's shape modules, so a misplaced edge end fails here.
  */
 
-/** How many points a whole ellipse is sampled at; a quarter corner gets a quarter. */
 const ELLIPSE_POINTS = 360;
 
-/** Points along the ellipse arc from angle `start` to `end` (radians, y down). */
 function arcPoints(cx, cy, rx, ry, start, end) {
     const steps = Math.max(
         2,
@@ -348,10 +278,6 @@ function arcPoints(cx, cy, rx, ry, start, end) {
 const ellipseRegion = (cx, cy, rx, ry) =>
     arcPoints(cx, cy, rx, ry, 0, 2 * Math.PI).slice(0, -1);
 
-/**
- * An SVG `<rect>` with corners of radius `r`, which SVG clamps to half the
- * shorter side.
- */
 function rectRegion(x, y, width, height, r = 0) {
     const radius = Math.max(0, Math.min(r, width / 2, height / 2));
     if (radius === 0) {
@@ -380,27 +306,13 @@ const polygonRegion = (...points) => points.map(([x, y]) => ({ x, y }));
 /** Upstream's lid and end caps are ellipses 60 deep. */
 const CAP = 30;
 
-/**
- * A cap's half-depth along a side of `length`: two caps must fit on it, so a
- * box shorter than 60 that way gets caps half its length deep each.
- */
 const capDepth = (length) => Math.min(CAP, length / 2);
 
-/**
- * Person and Robot are drawn in a square box (upstream derives the height
- * from the width); the body is the lower 60% of it.
- */
 const bodyTop = (height) => 0.4 * height;
 
 /**
- * The filled regions each shape is drawn with, in a `width` × `height` box at
- * the origin, from upstream's proportions. The windowed shapes and the mobile
- * devices are one frame each: their panels, buttons and displays lie inside
- * it. Their frame is the element's height (upstream overhangs it by the
- * stroke width), so no shape needs anything the box does not give.
- * Upstream's fixed corner radii, insets and cap depths overrun a small box, so
- * each one shrinks with the box (a 60 × 60 Robot's head keeps rounded corners
- * smaller than its side, a Folder's tab stays clear of the body's corner).
+ * Upstream's fixed radii, insets and cap depths overrun a small box, so each
+ * one here shrinks with the box.
  */
 const SHAPE_REGIONS = {
     Box: (w, h) => [rectRegion(0, 0, w, h, 1)],
@@ -432,9 +344,8 @@ const SHAPE_REGIONS = {
         ];
     },
     Bucket: (w, h) => {
-        // The lid's lower half is its inner rim, inside the body, so only
-        // the upper half is filled. The bottom is an arc of an ellipse 2·CAP tall whose chord, 0.8 of
-        // the width, joins the walls CAP above the box's bottom.
+        // The lid's lower half is its inner rim, inside the body, so only the upper half is filled;
+        // the bottom is an arc whose chord, 0.8 of the width, joins the walls CAP above the bottom.
         const cap = capDepth(h);
         const chord = h - cap;
         const cy = chord - 0.6 * 2 * cap;
@@ -532,11 +443,6 @@ const SHAPE_REGIONS = {
 /** The shapes the harness outlines; anything else is drawn as a Box. */
 export const OUTLINED_SHAPES = Object.keys(SHAPE_REGIONS);
 
-/**
- * The outline of `element`, from the shape and box the report gives: the
- * filled regions the shape is drawn with, each a closed polygon, whose union
- * is the shape. An unknown shape is a Box, as upstream draws it.
- */
 export function elementOutline({ shape, x, y, width, height }) {
     const regions = (SHAPE_REGIONS[shape] ?? SHAPE_REGIONS.Box)(width, height);
     return regions.map((region) =>
@@ -561,7 +467,6 @@ const distanceToSegment = (point, a, b) => {
     return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy));
 };
 
-/** Whether `point` is inside the closed polygon `region` (even-odd rule). */
 function insideRegion(point, region) {
     let inside = false;
     for (let i = 0, j = region.length - 1; i < region.length; j = i++) {
@@ -577,7 +482,6 @@ function insideRegion(point, region) {
     return inside;
 }
 
-/** How far `point` is outside `region`, negative when inside it. */
 function signedDistance(point, region) {
     let nearest = Number.POSITIVE_INFINITY;
     for (let i = 0; i < region.length; i++) {
@@ -589,12 +493,8 @@ function signedDistance(point, region) {
 }
 
 /**
- * How far `point` is from the edge of the union of `regions`, inside or out.
- * Outside every region it is the distance to the nearest; inside, the depth
- * into the region it is deepest in, so a side of one region hidden inside
- * another (the body's top under a Person's head) is not on the outline. That
- * depth can fall short of the true one only within a unit or so of where two
- * regions' sides cross, which is on the outline anyway.
+ * Inside, the depth into the deepest region, so a side hidden inside another
+ * region (the body's top under a Person's head) is not on the outline.
  */
 export function distanceToOutline(point, regions) {
     return Math.abs(
@@ -602,7 +502,6 @@ export function distanceToOutline(point, regions) {
     );
 }
 
-/** Every edge starts and ends on its elements' outlines, within 1 unit. */
 export function edgeEndsOnOutlines(report) {
     const elements = new Map(
         report.elements.map((element) => [element.id, element]),
@@ -631,11 +530,7 @@ const round = (value) => Math.round(value * 10) / 10;
 
 /* --------------------------------------------------------------- avoidance */
 
-/**
- * Whether the segment from `a` to `b` passes through the inside of `box`,
- * shrunk by the tolerance so that running along a side does not count
- * (Liang–Barsky clipping).
- */
+/** Liang–Barsky clipping against `box` shrunk by the tolerance, so running along a side does not count. */
 const crossesBox = (a, b, box) => {
     const left = box.x + OUTLINE_TOLERANCE;
     const right = box.x + box.width - OUTLINE_TOLERANCE;
@@ -663,10 +558,7 @@ const crossesBox = (a, b, box) => {
     return leave > enter;
 };
 
-/**
- * No edge without vertices crosses an element other than its own source and
- * target (spec 10.2). Boundaries are never obstacles.
- */
+/** Spec 10.2; boundaries are never obstacles. */
 export function avoidsElements(report) {
     const problems = [];
     for (const edge of report.edges) {
@@ -689,17 +581,11 @@ export function avoidsElements(report) {
 
 /* ------------------------------------------------------------- the console */
 
-/** The console lines that match none of the `known` warnings. */
 export const unexpectedLogs = (lines, known) =>
     lines.filter((line) => !known.some((pattern) => pattern.test(line)));
 
 /* ------------------------------------------------------------------ timing */
 
-/**
- * The view arrived within `limit` wall-clock milliseconds of being opened.
- * How `elapsed` is measured, and why not inside the page, is said at
- * `renderPage` (`test/support/browser.js`).
- */
 export const readyInTime = (elapsed, limit) =>
     elapsed <= limit
         ? []

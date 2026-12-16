@@ -1,9 +1,6 @@
 /**
- * Mermaid ERDs as the page draws them (spec: ERD entities): entities
- * collapsed and expanded, their rows' colors, their toggles in the Tab
- * order, their relationships' lines and ends, their export, and the
- * toolbar's button and label toggles on an ERD. The
- * build's half is in `scripts/mermaid/erd.test.js`.
+ * Mermaid ERDs as the page draws them (spec: ERD entities). The build's half
+ * is in `scripts/mermaid/erd.test.js`.
  */
 
 import assert from "node:assert/strict";
@@ -36,7 +33,6 @@ const { exportSvg } = await importSrc("engine/react-flow/export-svg");
 const LABELS = { descriptions: true, technologies: true };
 const EXPANDED = { ...LABELS, entitiesCollapsed: false };
 
-/** A fixture under `test/__fixtures__/`, read by the build the way `loadWorkspace` reads it. */
 function built(name) {
     const json = JSON.parse(
         readFileSync(
@@ -50,7 +46,6 @@ function built(name) {
 
 const FIXTURE = built("mermaid-erd.json");
 
-/** A model of one image view `erd` drawing `source`. */
 function modelOf(source, styles) {
     const json = mermaidWorkspace([mermaidView("erd", source)]);
     if (styles) json.views.configuration.styles = styles;
@@ -61,7 +56,6 @@ function modelOf(source, styles) {
 const graphOf = (model, labels = LABELS, key = "erd", scheme = "light") =>
     buildGraph(model, key, scheme, labels, estimateText);
 
-/** The drawn element for entity `id`. */
 const box = (graph, id) => graph.elements.find((e) => e.id === `mermaid:${id}`);
 
 const ATTRIBUTES = [
@@ -369,7 +363,6 @@ test("ranks sit far enough apart that no relationship doubles back between its c
     }
 });
 
-/** Every axis-aligned piece of `route`, as its fixed axis, value and span. */
 const runsOf = (route) =>
     route.slice(1).flatMap((b, i) => {
         const a = route[i];
@@ -520,7 +513,6 @@ test("with descriptions off the canvas draws no comment column", () => {
 const FLOWCHART = built("mermaid-flowchart.json");
 const BARE = "erDiagram\n    A ||--o{ B : has";
 
-/** The toolbar showing `key` of `model`, with an engine that records labels. */
 function toolbarOn(model, key) {
     const element = dom.document.createElement("section");
     const engine = {

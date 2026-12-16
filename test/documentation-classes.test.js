@@ -1,7 +1,6 @@
 /**
- * `src/model/documentation-classes.js`: the class names the build writes
- * into rendered documentation (ADR 31), one copy the build, the page's
- * runtime and the module CSS all agree on.
+ * `src/model/documentation-classes.js` (ADR 31): the one copy of the class
+ * names the build, the page's runtime and the module CSS agree on.
  */
 
 import assert from "node:assert/strict";
@@ -11,7 +10,6 @@ import { importSrc, srcTest as test } from "./support/ts.js";
 
 const SRC = new URL("../src/", import.meta.url);
 
-/** The text of every file under `src/` whose name ends in `suffix`. */
 async function sources(suffix) {
     const names = await readdir(SRC, { recursive: true });
     return Promise.all(

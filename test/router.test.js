@@ -1,14 +1,6 @@
 /**
- * `src/components/router.ts` — the whole of the site's navigation.
- *
- * Everything the reader can reach goes through it: the first render, the nav
- * links, a pasted URL, and the Back button. Its rules are subtle enough to be
- * worth writing down — a correction to where the reader already is replaces
- * the history entry, an actual navigation pushes one — and getting that wrong
- * is what made Back need two presses per link.
- *
- * The pages here are stand-ins that record what they were told to do. What is
- * under test is the router, not the pages; those have tests of their own.
+ * `src/components/router.ts`: the site's navigation. A correction to where the reader is
+ * replaces the history entry and a navigation pushes one, so Back takes one press.
  */
 
 import assert from "node:assert/strict";
@@ -21,7 +13,6 @@ const { default: Page } = await importSrc("pages/_page");
 
 const { document, window } = dom;
 
-/** A page that writes its own name and remembers how it was driven. */
 class RecordingPage extends Page {
     constructor(name, log) {
         super(null, name);
@@ -43,12 +34,7 @@ class RecordingPage extends Page {
 
 let host;
 let log;
-/**
- * `Router` subscribes to history and never unsubscribes, so a router built in
- * one test would keep navigating during the next one. The subscriptions are
- * captured here and dropped afterwards, which isolates the tests and records
- * the leak in the one place a fix would show up.
- */
+/** `Router` never unsubscribes from history, so the tests capture its subscriptions. */
 let unlisteners;
 const realListen = history.listen.bind(history);
 
@@ -185,21 +171,14 @@ test("Back and Forward both re-render, without pushing anything new", () => {
 test("a pasted link switches pages", () => {
     new Router(host, pages());
 
-    // What arrives when someone opens a link to a deep page: the hash is
-    // already correct and the router only has to catch up with it.
     window.location.hash = "#/?page=adrs";
 
     assert.equal(host.querySelector("h2").textContent, "adrs");
 });
 
 test("re-navigating to the page already open replaces rather than pushes", () => {
-    // The guard compares the search it is about to write with the one already
-    // in the URL. `URLSearchParams.toString()` has no leading "?" and
-    // `history.location.search` does, so this used to never match: navigating
-    // to the page you are on pushed a duplicate entry and cost an extra Back
-    // press. Nothing in the shipped UI reached it — the nav links push through
-    // history themselves and the router's own listener passes replace=true —
-    // which is why it went unnoticed.
+    // The guard compared `URLSearchParams.toString()`, which has no leading "?", with
+    // `history.location.search`, so navigating to the page on screen pushed a duplicate.
     const router = new Router(host, pages());
     router.navigateTo("docs");
     const depth = window.history.length;
@@ -275,14 +254,12 @@ test("an address in another workspace is the shell's to follow, not the router's
     const router = new Router(host, pages());
     log.length = 0;
 
-    // The shell enters Orders and then hands the router its pages.
     history.push({ pathname: "/orders/", search: "?page=adrs" });
     assert.deepEqual(log, [], "the router drew the landscape's page there");
 
     router.replacePages(pages());
     assert.deepEqual(log, ["clear:diagrams", "render:adrs"]);
 
-    // Within Orders the router follows the address again.
     log.length = 0;
     history.push({ search: "?page=docs" });
     assert.deepEqual(log, ["clear:adrs", "render:docs"]);

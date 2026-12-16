@@ -9,20 +9,17 @@ import { importSrc, srcTest as test } from "./support/ts.js";
 const { EditSession, ARRIVAL_MS, AUTOSAVE_MS, SAVE_ENDPOINT, TOKEN_HEADER } =
     await importSrc("components/edit-session");
 
-/**
- * A host whose timers wait to be run by hand and whose `fetch` answers from
- * `answers` in turn: `{ status, body }`, or an `Error` to throw. A promise in
- * place of an answer holds that request until it settles.
- */
-/** The time the stub host's clock always reads. */
 const SAVED_AT = Date.UTC(2026, 9, 7, 17, 30);
 
-/** Where saving stands, without when the file was last saved. */
 const statusOf = (edits) => {
     const { savedAt, ...status } = edits.status();
     return status;
 };
 
+/**
+ * A host whose timers run by hand and whose `fetch` answers from `answers` in turn:
+ * `{ status, body }`, an `Error` to throw, or a promise that holds the request.
+ */
 function stubHost(answers = []) {
     const requests = [];
     const timers = new Map();
@@ -339,7 +336,6 @@ test("a save keeps every view's history", async () => {
 
 /* ------------------------------------------------------------ live reload */
 
-/** A workspace from disk at `version`, where every view keeps what it had. */
 const arrival = (
     version,
     { hold = (_key, layout) => layout, touched = () => false } = {},
@@ -402,7 +398,6 @@ test("edits waiting when a workspace arrives lie over it by id, hold the autosav
     assert.equal(stub.timers.size, 0, "a change started the autosave again");
     assert.deepEqual(statusOf(edits), { state: "unsaved", waiting: true });
 
-    // Keep my changes: save them against the new version.
     assert.equal(await edits.save(), true);
     assert.deepEqual(edits.held(), []);
     assert.deepEqual(stub.requests.at(-1).body, {
@@ -444,7 +439,6 @@ test("a save refused as stale holds its edits, drawn again, until the author kee
     edits.record(change("A", "1", 10, 10));
     const saving = edits.save();
     await Promise.resolve();
-    // The workspace arrives while the save is on its way.
     edits.takeWorkspace(arrival("disk"));
     assert.equal(edits.layoutOf("A"), undefined);
     release();
@@ -524,7 +518,6 @@ test("Keep after a stale save waits for the workspace the server named, so it ne
         { status: 409, body: { error: "stale", version: "v9" } },
     ]);
     const edits = session(stub);
-    // A first change carries every element; the author moved only 1.
     edits.record({
         view: "A",
         before: { elements: { 1: { x: 0, y: 0 }, 2: { x: 0, y: 0 } } },

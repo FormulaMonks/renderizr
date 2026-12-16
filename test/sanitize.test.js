@@ -1,11 +1,6 @@
 /**
- * `scripts/documentation/sanitize.js`: the build sanitizes the raw HTML an
- * author writes in a section or decision (ADR 31). It keeps GitHub's
- * allowlist plus `video`, with `id` and `class`, and drops scripts, styles,
- * frames, event handlers and `javascript:` links. Renderizr's own markup
- * stays whole, whatever it carries.
- *
- * These are input -> HTML tests: raw HTML or Markdown in, markup out.
+ * `scripts/documentation/sanitize.js`: the build sanitizes an author's raw HTML to
+ * GitHub's allowlist plus `video` (ADR 31); Renderizr's own markup stays whole.
  */
 
 import assert from "node:assert/strict";
