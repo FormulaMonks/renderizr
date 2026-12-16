@@ -23,7 +23,7 @@ import {
     textSize,
 } from "../geometry/label";
 import { fallbackIcon } from "./fallback-icons";
-import type { ProviderStyle } from "./provider-style";
+import { authorTags, type ProviderStyle } from "./provider-style";
 
 /**
  * The width an icon-only element's text wraps in, padding included: wide
@@ -187,7 +187,7 @@ export function leafOf(
     const [first] = provider.catalogs;
     const own = ownElementStyle(
         model,
-        model.getAllTagsForElement(element),
+        authorTags(model.getAllTagsForElement(element)),
         scheme,
     );
     const icon = style.icon || fallbackIcon(element.type);

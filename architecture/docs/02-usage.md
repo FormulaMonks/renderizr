@@ -207,6 +207,7 @@ deployment onlineStore live "LiveOnAws" {
 - A deployment node takes its boundary style from a provider tag, such as `Amazon Web Services - Region`, or, with no provider tag, from a technology that names a boundary style, such as `Rack`.
 - A deployment node with a service tag that wraps one element draws as that element, a collapsed node, and the element's metadata line names the nodes it stands for.
 - An element with no icon draws a bundled fallback icon for its element type, and the build prints a notice that names it.
+- Your workspace's styles on your own tags win over the provider style's colors. Styles on Structurizr's built-in tags, such as `Element`, `Deployment Node` or `Relationship`, lose to them, as theme styles do.
 - A name Renderizr doesn't know, or the property on a view other than a deployment view, prints a warning, and the build goes on. [Provider style warnings](04-reference.md#provider-style-warnings) lists them.
 - A view without the property draws as before, and Structurizr opens every view as a plain deployment view.
 

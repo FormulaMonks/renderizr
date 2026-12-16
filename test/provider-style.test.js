@@ -483,7 +483,7 @@ test("the workspace's own style beats the catalog, attribute by attribute", () =
             vpcWorkspace("aws", [
                 { tag: VPC_TAG, stroke: "#111111", fromTheme: true },
                 { tag: VPC_TAG, background: "#EEEEEE", border: "Dotted" },
-                { tag: "Deployment Node", color: "#123456" },
+                { tag: VPC_TAG, color: "#123456" },
             ]),
         ),
         "4",
@@ -494,18 +494,48 @@ test("the workspace's own style beats the catalog, attribute by attribute", () =
     assert.equal(vpc.color, "#123456");
 });
 
-test("the workspace's own relationship style beats the catalog's edges", () => {
-    const [edge] = graphOf(
-        vpcWorkspace(
-            "aws",
-            [],
-            [
-                { tag: "Relationship", color: "#111111", fromTheme: true },
-                { tag: "Relationship", color: "#ABCDEF" },
-            ],
+test("a workspace style on a built-in tag ranks below the catalog", () => {
+    const vpc = boundary(
+        graphOf(
+            vpcWorkspace("aws", [
+                { tag: "Element", stroke: "#111111", border: "Dotted" },
+                { tag: "Deployment Node", color: "#123456" },
+            ]),
         ),
-    ).edges;
-    assert.equal(edge.color, "#ABCDEF");
+        "4",
+    );
+    assert.equal(vpc.stroke, "#8C4FFF", "Element's stroke loses");
+    assert.equal(vpc.border, "Solid", "Element's border loses");
+    assert.equal(vpc.color, "#232F3E", "Deployment Node's color loses");
+});
+
+test("a workspace style on an author's own tag beats the catalog", () => {
+    const workspace = vpcWorkspace("aws", [
+        { tag: "Production", stroke: "#123456" },
+    ]);
+    workspace.model.deploymentNodes[0].tags += ",Production";
+    assert.equal(boundary(graphOf(workspace), "4").stroke, "#123456");
+});
+
+test("the workspace's own relationship style beats the catalog's edges, on the author's own tags only", () => {
+    const styled = (styles) => {
+        const workspace = vpcWorkspace("aws", [], styles);
+        workspace.model.softwareSystems[0].containers[0].relationships[0].tags =
+            "Relationship,Sync";
+        return graphOf(workspace).edges[0];
+    };
+    assert.equal(
+        styled([{ tag: "Relationship", color: "#ABCDEF" }]).color,
+        "#232F3E",
+        "a style on the built-in Relationship tag loses",
+    );
+    assert.equal(
+        styled([
+            { tag: "Relationship", color: "#111111", fromTheme: true },
+            { tag: "Sync", color: "#ABCDEF" },
+        ]).color,
+        "#ABCDEF",
+    );
 });
 
 /* ----------------------------------------------------- views left alone */

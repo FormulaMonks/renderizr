@@ -550,6 +550,31 @@ function matchedStyle(
     return undefined;
 }
 
+/** The tags Structurizr gives elements and relationships of its own accord. */
+const BUILT_IN_TAGS = new Set([
+    "Element",
+    "Person",
+    "Software System",
+    "Container",
+    "Component",
+    "Deployment Node",
+    "Infrastructure Node",
+    "Software System Instance",
+    "Container Instance",
+    "Custom Element",
+    "Group",
+    "Relationship",
+    "Synchronous",
+    "Asynchronous",
+]);
+
+/**
+ * The tags of `tags` an author gave, whose workspace styles beat a catalog;
+ * styles on built-in tags rank below it, with the themes (ADR 34).
+ */
+export const authorTags = (tags: string[]) =>
+    tags.filter((tag) => !BUILT_IN_TAGS.has(tag));
+
 /**
  * The boundary style a deployment node draws in: the one it matches, else
  * the claiming catalog's fallback boundary style, else none.
@@ -615,7 +640,7 @@ export function providerBoundaryStyle(
         boundary.kind === "Element"
             ? ownElementStyle(
                   model,
-                  model.getAllTagsForElement(boundary.element),
+                  authorTags(model.getAllTagsForElement(boundary.element)),
                   scheme,
               )
             : {};
@@ -665,7 +690,7 @@ export function providerEdgeStyle<T extends RelationshipStyle>(
     };
     const own = ownRelationshipStyle(
         model,
-        model.getAllTagsForRelationship(relationship),
+        authorTags(model.getAllTagsForRelationship(relationship)),
         scheme,
     );
     return { ...style, ...ownWins(catalog, own) };

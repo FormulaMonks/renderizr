@@ -108,7 +108,7 @@ function workspace(style, styles = []) {
                             id: "13",
                             name: "Load balancer",
                             environment: "Live",
-                            tags: "Element,Infrastructure Node",
+                            tags: "Element,Infrastructure Node,Edge",
                         },
                     ],
                     children: [
@@ -192,10 +192,12 @@ test("the workspace's own text color beats the foreground", () => {
     const graph = graphOf(
         workspace("aws", [
             { tag: "Container Instance", color: "#111111", fromTheme: true },
-            { tag: "Infrastructure Node", color: "#ABCDEF" },
+            { tag: "Element", color: "#FEDCBA" },
+            { tag: "Edge", color: "#ABCDEF" },
         ]),
     );
     assert.equal(element(graph, "6").color, "#232F3E", "a theme's color loses");
+    assert.equal(element(graph, "12").color, "#232F3E", "a built-in tag loses");
     assert.equal(element(graph, "13").color, "#ABCDEF");
 });
 
