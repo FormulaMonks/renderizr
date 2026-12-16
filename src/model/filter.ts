@@ -21,18 +21,18 @@
  * check for a filtered view whose base is filtered added (spec 12, 13).
  */
 
+/** Filtered views' tag filters, and why a view cannot be drawn. */
+
 import { findOrderError } from "./animation";
 import type { ModelElement, ModelRelationship, ModelView } from "./types";
 import type { WorkspaceModel } from "./workspace";
 
-/** A filtered view's tag filter: Include keeps any match, Exclude drops it. */
 export type ViewFilter = {
     baseViewKey: string;
     mode: "Include" | "Exclude";
     tags: string[];
 };
 
-/** The tag filter a filtered view applies to its base. */
 export function filterOf(view: ModelView): ViewFilter {
     return {
         baseViewKey: view.baseViewKey ?? "",
@@ -41,28 +41,19 @@ export function filterOf(view: ModelView): ViewFilter {
     };
 }
 
-/**
- * Whether something carrying `tags` passes `filter` (spec 12): Include
- * keeps it when it carries at least one of the filter's tags, Exclude drops
- * it then. Both sides are compared trimmed.
- */
+/** Both sides compare trimmed (spec 12). */
 function passes(filter: ViewFilter, tags: string[]): boolean {
     const carried = new Set(tags.map((tag) => tag.trim()));
     const matches = filter.tags.some((tag) => carried.has(tag.trim()));
     return filter.mode === "Include" ? matches : !matches;
 }
 
-/** Whether an element passes, matched on all its tags, inherited ones included. */
 export const elementPasses = (
     model: WorkspaceModel,
     filter: ViewFilter,
     element: ModelElement,
 ) => passes(filter, model.getAllTagsForElement(element));
 
-/**
- * Whether a relationship passes, matched on all its tags: its own and those
- * of each relationship its `linkedRelationshipId` chain leads to.
- */
 export const relationshipPasses = (
     model: WorkspaceModel,
     filter: ViewFilter,
@@ -70,13 +61,8 @@ export const relationshipPasses = (
 ) => passes(filter, model.getAllTagsForRelationship(relationship));
 
 /**
- * Why the view under `key` cannot be drawn, or `undefined` when it can: a
- * Mermaid diagram the build couldn't read, a filtered view whose base is
- * itself filtered, or a dynamic view (or the dynamic base of a filtered
- * view) with an order that isn't an integer.
- * Checked by the build too, in `scripts/assets.js` (`validateWorkspace`),
- * with the same messages; `test/view-types.test.js` and
- * `test/animation.test.js` hold the two to them (spec 13).
+ * The build's `validateWorkspace` (`scripts/assets.js`) checks the same, with
+ * the same messages (spec 13).
  */
 export function findViewError(
     model: WorkspaceModel,
@@ -84,8 +70,7 @@ export function findViewError(
 ): string | undefined {
     const view = model.findViewByKey(key);
     if (!view) return undefined;
-    // The build printed the same text when it read the diagram's source
-    // (`scripts/mermaid/warnings.js`, `diagramError`).
+    // Matches what the build printed (`scripts/mermaid/warnings.js`).
     if (view.type === "Mermaid" && view.mermaid?.error) {
         return `Mermaid diagram "${view.key}": ${view.mermaid.error}.`;
     }

@@ -33,6 +33,8 @@
  * the enterprise boundary styled from their own tags alone.
  */
 
+/** Resolves the style of elements, relationships and boundaries from tags. */
+
 import { carriedPerspective } from "./perspectives";
 import { sortStyles, type WorkspaceModel } from "./workspace";
 import type {
@@ -129,10 +131,6 @@ function copyIfSpecified(
     }
 }
 
-/**
- * Lighten (positive) or darken (negative) a `#rrggbb` color by a percentage,
- * capped at 90%.
- */
 export function shadeColor(color: string, percentAsInteger: number): string {
     const percent =
         percentAsInteger === 0
@@ -156,7 +154,6 @@ export function shadeColor(color: string, percentAsInteger: number): string {
         .slice(1)}`;
 }
 
-/** The relative luminance of a `#rrggbb` or `#rgb` color, or null for any other form. */
 function luminance(color: string): number | null {
     const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(color.trim())?.[1];
     if (!hex) return null;
@@ -173,10 +170,6 @@ function luminance(color: string): number | null {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/**
- * The WCAG contrast ratio between two colors, from 1 to 21, or null when
- * either is in a form other than `#rrggbb` or `#rgb`.
- */
 export function contrastRatio(a: string, b: string): number | null {
     const la = luminance(a);
     const lb = luminance(b);
@@ -187,10 +180,6 @@ export function contrastRatio(a: string, b: string): number | null {
 /** WCAG's least contrast for large text, which a boundary's name is. */
 const READABLE_CONTRAST = 3;
 
-/**
- * Whether `color` reads on `background`. Colors the ratio can't measure
- * read unless they are the same.
- */
 const readsOn = (color: string, background: string) =>
     (contrastRatio(color, background) ?? (color === background ? 1 : 21)) >=
     READABLE_CONTRAST;
@@ -198,7 +187,7 @@ const readsOn = (color: string, background: string) =>
 const inScheme = (style: StyleDefinition, scheme: ColorScheme) =>
     style.colorScheme === undefined || style.colorScheme === scheme;
 
-/** Theme styles first, then the workspace's own, as one cascade. */
+/** Themes first, so the workspace's own styles win. */
 function definitions(
     model: WorkspaceModel,
     kind: "elements" | "relationships",
@@ -210,7 +199,6 @@ function definitions(
     ];
 }
 
-/** One merged definition per tag, for the given color scheme. */
 function stylesByTag(
     styles: StyleDefinition[],
     scheme: ColorScheme,
@@ -226,7 +214,6 @@ function stylesByTag(
     return map;
 }
 
-/** The `Perspective:<name>` style that applies to a perspective's value. */
 function perspectiveStyle(
     styles: StyleDefinition[],
     scheme: ColorScheme,
@@ -256,9 +243,8 @@ function perspectiveStyle(
 }
 
 /**
- * The perspective an element or relationship carries under `name`, for its
- * style: a dynamic one (with a `url`) is carried, but its value comes from
- * polling, which Renderizr leaves out, so no value style matches it.
+ * A dynamic perspective's value comes from polling, which Renderizr leaves
+ * out, so no value style matches it.
  */
 function findPerspective(
     model: WorkspaceModel,
@@ -269,12 +255,6 @@ function findPerspective(
     return perspective?.url ? { name: perspective.name } : perspective;
 }
 
-/**
- * Resolve an element's style: scheme defaults, then each of its tags in
- * order, themes before the workspace, `colorScheme`-scoped styles only in
- * their scheme. With `perspective`, a matching `Perspective:<name>` style
- * overrides background, color and stroke.
- */
 export function findElementStyle(
     model: WorkspaceModel,
     element: Partial<ModelElement>,
@@ -297,9 +277,8 @@ export function findElementStyle(
 }
 
 /**
- * `findElementStyle` with the tags listed before the element's own given by
- * the caller: a group or the enterprise boundary lists none, so its style
- * names only the tags it was resolved from.
+ * A group or the enterprise boundary implies no tags, so its style names only
+ * the tags it was resolved from.
  */
 function resolveElementStyle(
     model: WorkspaceModel,
@@ -391,11 +370,6 @@ function resolveElementStyle(
     return style as ElementStyle;
 }
 
-/**
- * Resolve a relationship's style: scheme defaults, then each of its tags
- * (linked relationships' first), themes before the workspace. With
- * `perspective`, a matching `Perspective:<name>` style overrides the color.
- */
 export function findRelationshipStyle(
     model: WorkspaceModel,
     relationship: Partial<ModelRelationship>,
@@ -444,7 +418,6 @@ export function findRelationshipStyle(
 
 /* -------------------------------------------------------------- boundaries */
 
-/** Only the attributes `tags` set explicitly, merged in tag order. */
 function explicitAttributes(
     model: WorkspaceModel,
     tags: string[],
@@ -483,10 +456,8 @@ function explicitOf(
 }
 
 /**
- * The element style attributes the workspace's `tags` styles set
- * explicitly, themes included, merged in tag order and with no defaults: the
- * layer a Mermaid diagram puts between its own defaults and its source's
- * styling (spec: Styling).
+ * No defaults: the layer a Mermaid diagram puts between its own defaults and
+ * its source's styling (spec: Styling).
  */
 export const explicitElementStyle = (
     model: WorkspaceModel,
@@ -495,7 +466,6 @@ export const explicitElementStyle = (
     themes: Theme[] = [],
 ): Partial<ElementStyle> => explicitAttributes(model, tags, scheme, themes);
 
-/** `explicitElementStyle` for relationship styles. */
 export const explicitRelationshipStyle = (
     model: WorkspaceModel,
     tags: string[],
@@ -512,17 +482,8 @@ export const explicitRelationshipStyle = (
     ) as Partial<RelationshipStyle>;
 
 /**
- * How an element drawn as a boundary is styled (spec 8, ported from
- * upstream's `createBoundary`). A software system or container starts from
- * its own resolved style, overridden field by field by `Boundary` and
- * `Boundary:<type>`: its fill is the canvas background unless a boundary
- * style sets one, its stroke is the element's resolved stroke unless a
- * boundary style sets one, and text that doesn't read on the fill (under 3:1,
- * such as a theme's dark text on the dark canvas) falls back to the stroke,
- * or to the scheme's text color when the stroke doesn't read either. A color
- * a boundary style sets stays as set. A deployment node keeps its own style.
- * The engine draws whatever
- * shape it names as a rectangle (spec 8).
+ * Text that doesn't read on the fill, such as a theme's dark text on the dark
+ * canvas, falls back to the stroke, then the scheme's color (spec 8).
  */
 export function findBoundaryStyle(
     model: WorkspaceModel,
@@ -564,11 +525,7 @@ export function findBoundaryStyle(
     };
 }
 
-/**
- * How a group is styled: `Group` and `Group:<full path>` alone, so a nested
- * group inherits nothing from the groups around it and nothing comes from
- * `Element` (spec 8). Dotted unless a style says otherwise.
- */
+/** A nested group inherits nothing from the groups around it (spec 8). */
 export function findGroupStyle(
     model: WorkspaceModel,
     path: string,
@@ -584,10 +541,6 @@ export function findGroupStyle(
     );
 }
 
-/**
- * How a group drawn from `tags` alone is styled, as `findGroupStyle` styles
- * one from its path: a Mermaid subgraph takes `Group` and `Mermaid`.
- */
 export function findTaggedGroupStyle(
     model: WorkspaceModel,
     tags: string[],
@@ -603,11 +556,7 @@ export function findTaggedGroupStyle(
     );
 }
 
-/**
- * How the enterprise boundary is styled: `Boundary` and
- * `Boundary:Enterprise` alone, nothing from `Element` or `Group` (spec 8).
- * Dotted unless a style says otherwise, as upstream draws it.
- */
+/** Styled as a group so it draws dotted, as upstream draws it (spec 8). */
 export function findEnterpriseStyle(
     model: WorkspaceModel,
     scheme: ColorScheme = "Light",

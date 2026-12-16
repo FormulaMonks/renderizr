@@ -1,16 +1,12 @@
 /**
- * The canvas (glossary, spec 14): the area a view's `dimensions` set, which
- * frames an export and which edit mode draws behind the view. A view without
- * `dimensions` gets the frame Structurizr Local would give it.
+ * The canvas (spec 14): the area that frames an export and that edit mode
+ * draws behind the view, sized as Structurizr Local sizes it.
  */
 
 import type { Dimensions, EditedLayout } from "./edited-layout";
 import type { ModelView } from "./types";
 
-/**
- * Structurizr's paper sizes in pixels, as its `PaperSize` enum defines them
- * (`structurizr-core`, `com.structurizr.view.PaperSize`).
- */
+/** In pixels, from `com.structurizr.view.PaperSize`. */
 export const PAPER_SIZES: Readonly<Record<string, Dimensions>> = {
     A6_Portrait: { width: 1240, height: 1748 },
     A6_Landscape: { width: 1748, height: 1240 },
@@ -35,10 +31,9 @@ export const PAPER_SIZES: Readonly<Record<string, Dimensions>> = {
     Slide_16_10: { width: 3508, height: 2193 },
 };
 
-/** The side of the canvas of a view with neither dimensions nor paper size. */
 export const DEFAULT_CANVAS_SIDE = 2000;
 
-/** A side shorter than this shows as `DEFAULT_CANVAS_SIDE`, as in Structurizr Local. */
+/** A shorter side shows as `DEFAULT_CANVAS_SIDE`, as in Structurizr Local. */
 export const MIN_CANVAS_SIDE = 500;
 
 const isDimensions = (value: unknown): value is Dimensions =>
@@ -50,11 +45,7 @@ const isDimensions = (value: unknown): value is Dimensions =>
 const side = (value: number) =>
     value < MIN_CANVAS_SIDE ? DEFAULT_CANVAS_SIDE : Math.trunc(value);
 
-/**
- * The canvas `view` stores, with its `edited` layout laid over it: its
- * `dimensions`, else its paper size, with any side under 500 as 2000.
- * `undefined` when it stores neither, which an export frames with Auto.
- */
+/** `undefined` without dimensions or a paper size: an export frames Auto. */
 export function storedCanvasOf(
     view: ModelView,
     edited?: EditedLayout,
@@ -69,11 +60,6 @@ export function storedCanvasOf(
     return { width: side(dimensions.width), height: side(dimensions.height) };
 }
 
-/**
- * The canvas `view` shows, with its `edited` layout laid over it: its
- * `dimensions`, else its paper size, else 2000 × 2000, and any side under
- * 500 as 2000.
- */
 export function canvasOf(view: ModelView, edited?: EditedLayout): Dimensions {
     return (
         storedCanvasOf(view, edited) ?? {

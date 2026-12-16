@@ -1,15 +1,10 @@
 /**
- * The one slug rule (ADR 30) that names every element in an address: a
- * documentation scope's segments and a workspace trail's. Plain JavaScript,
- * so the page and the set loader (`scripts/workspace-set.js`) share this one
- * copy; `slug.d.ts` types it for the page.
+ * The one slug rule (ADR 30). Plain JavaScript, so the page and the set
+ * loader (`scripts/workspace-set.js`) share one copy.
  */
 
 /**
- * The slug of `name`: normalized to NFKD, combining marks dropped,
- * lowercased, every run of characters other than Unicode letters and numbers
- * turned into `-`, and `-` trimmed from both ends. The letters of every
- * script stay (`Straße` gives `straße`, `日本` stays `日本`).
+ * The letters of every script stay: `Straße` gives `straße`.
  *
  * @param {unknown} name
  * @returns {string}
@@ -23,9 +18,7 @@ export const slugOf = (name) =>
         .replace(/^-+|-+$/g, "");
 
 /**
- * The slugs of `names`, siblings in model order: each one's slug, with the
- * later of two that slug the same taking `-2`, the next `-3`, and a suffix
- * never landing on a slug an earlier sibling holds.
+ * A suffix never lands on a slug an earlier sibling holds.
  *
  * @param {readonly unknown[]} names
  * @returns {string[]}
