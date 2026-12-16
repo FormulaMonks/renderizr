@@ -53,12 +53,19 @@ type Catalog = {
 
 /* ---------- AWS ---------- */
 
+/** The AWS Cloud group: the foreground's border, so it reads on dark too. */
 const AWS_CLOUD: BoundaryStyle = { stroke: "foreground", border: "Solid" };
+/** An AWS Region group. */
 const AWS_REGION: BoundaryStyle = { stroke: "#00A4A6", border: "Dashed" };
+/** An availability zone, which no AWS theme tags. */
 const AWS_ZONE: BoundaryStyle = { stroke: "#00A4A6", border: "Dashed" };
+/** An AWS VPC group. */
 const AWS_VPC: BoundaryStyle = { stroke: "#8C4FFF", border: "Solid" };
+/** An AWS public subnet group. */
 const AWS_PUBLIC: BoundaryStyle = { stroke: "#7AA116", border: "Solid" };
+/** An AWS private subnet group. */
 const AWS_PRIVATE: BoundaryStyle = { stroke: "#00A4A6", border: "Solid" };
+/** An AWS Auto Scaling group. */
 const AWS_SCALING: BoundaryStyle = { stroke: "#ED7100", border: "Dashed" };
 
 /**
@@ -114,7 +121,9 @@ const zone = (light: string, hue: string): BoundaryStyle => ({
     fill: { Light: light, Dark: mix(DARK_CANVAS, hue, DARK_TINT) },
 });
 
+/** Google's gray zone, for the Google Cloud boundary and a project. */
 const GC_PROJECT = zone("#F6F6F6", "#9E9E9E");
+/** Google's blue logical grouping, which a VPC network draws as too. */
 const GC_LOGICAL = zone("#E3F2FD", "#2196F3");
 
 /**
@@ -172,7 +181,9 @@ const azureGroup = (
     }),
 });
 
+/** An Azure availability set or scale set: dashed in Azure blue. */
 const AZ_SCALE = azureGroup("#0078D4", "Dashed");
+/** An Azure panel, such as an AKS cluster: gray border, pale blue fill. */
 const AZ_PANEL = azureGroup("#D8D8D8", "Solid", "#ECF3FB");
 
 /**
@@ -204,7 +215,9 @@ const AZURE: Catalog = {
 
 /* ---------- Oracle Cloud Infrastructure ---------- */
 
+/** Oracle's Neutral 3, the border of its location and scope groups. */
 const OCI_NEUTRAL_3 = "#9E9892";
+/** Oracle's Sienna, the border and name of its network groups. */
 const OCI_SIENNA = "#AE562C";
 
 /**
@@ -241,8 +254,11 @@ const OCI_LOCATION = ociGroup(OCI_NEUTRAL_3, "Solid", {
     dark: 0.15,
     rounded: true,
 });
+/** An OCI VCN or subnet: dashed Sienna with a Sienna name. */
 const OCI_NETWORK = ociGroup(OCI_SIENNA, "Dashed", { sienna: true });
+/** An OCI tenancy or compartment: dashed Neutral 3, no fill. */
 const OCI_SCOPE = ociGroup(OCI_NEUTRAL_3, "Dashed", {});
+/** Oracle's "other group", for anything its catalog doesn't name. */
 const OCI_OTHER = ociGroup(OCI_NEUTRAL_3, "Dashed", {
     light: "#FCFBFA",
     dark: 0.08,
@@ -297,6 +313,7 @@ const ORACLE_CLOUD: Catalog = {
 /** The Kubernetes logo's blue, which every community icon is drawn in. */
 const K8S_BLUE = "#326CE5";
 
+/** A Kubernetes node or control plane: a rounded gray frame. */
 const K8S_NODE: BoundaryStyle = {
     stroke: "#9E9E9E",
     border: "Solid",
@@ -322,7 +339,9 @@ const KUBERNETES: Catalog = {
 
 /* ---------- Red Hat OpenShift ---------- */
 
+/** The canvas Red Hat's translucent zones are mixed over on light. */
 const RH_CANVAS = "#FFFFFF";
+/** Red Hat's zone hue, at a tenth for the fill and a fifth for the border. */
 const RH_ZONE_HUE = "#4CB6D6";
 
 /**
@@ -340,6 +359,7 @@ const redHatGroup = (
         dark.fill && { fill: { Light: light.fill, Dark: dark.fill } }),
 });
 
+/** A Red Hat zone, worker node or other grouping. */
 const RH_ZONE = redHatGroup(
     {
         fill: mix(RH_CANVAS, RH_ZONE_HUE, 0.1),
@@ -350,6 +370,7 @@ const RH_ZONE = redHatGroup(
         stroke: mix(DARK_CANVAS, RH_ZONE_HUE, 0.35),
     },
 );
+/** Red Hat's PLATFORM box for a cluster: gray, no border of its own. */
 const RH_PLATFORM = redHatGroup(
     { fill: "#E6E6E6", stroke: "#E6E6E6" },
     {
@@ -357,7 +378,9 @@ const RH_PLATFORM = redHatGroup(
         stroke: mix(DARK_CANVAS, "#E6E6E6", 0.15),
     },
 );
+/** A Red Hat project or namespace, bordered as one Red Hat diagram does. */
 const RH_PROJECT = redHatGroup({ stroke: "#1D4174" }, { stroke: "#5B84C4" });
+/** A Red Hat cloud or data center. */
 const RH_LOCATION = redHatGroup({ stroke: "#AAAAAA" }, { stroke: "#6A6A6A" });
 /** Red Hat's Detail level: physical boxes solid, virtualized dashed. */
 const RH_PHYSICAL = { stroke: "#CFCFCF", dark: "#4A4A4A" };
@@ -412,8 +435,11 @@ const SH_GRAY = "#7D8998";
 /** mingrammer `diagrams`' neutral cluster border and its depth fills. */
 const SH_NEUTRAL = "#ADB5BD";
 
+/** A self-hosted site, after AWS's corporate data center group. */
 const SH_SITE: BoundaryStyle = { stroke: SH_GRAY, border: "Solid" };
+/** A self-hosted network zone, after AWS's generic group. */
 const SH_ZONE: BoundaryStyle = { stroke: SH_GRAY, border: "Dashed" };
+/** A self-hosted rack or other hardware, after a mingrammer cluster. */
 const SH_HARDWARE: BoundaryStyle = {
     stroke: SH_NEUTRAL,
     border: "Solid",
@@ -451,6 +477,7 @@ const SELF_HOSTED: Catalog = {
     foreground: { Light: "#232F3E", Dark: "#E6E6E6" },
 };
 
+/** Every catalog, by the provider style name a view asks for. */
 const CATALOGS: Record<string, Catalog> = {
     aws: AWS,
     "google-cloud": GOOGLE_CLOUD,
