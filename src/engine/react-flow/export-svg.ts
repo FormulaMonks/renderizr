@@ -36,6 +36,7 @@ import {
     fitLabel,
     ICON_LAYOUTS,
     ICON_SIZE,
+    ICON_TOP_GAP,
     LINE_HEIGHT,
     METADATA_SCALE,
     NAME_GAP,
@@ -50,7 +51,7 @@ import { borderDashes, paintPart } from "../geometry/paint";
 import { escapeXml } from "../geometry/xml";
 import { PRESENCE_OPACITY, type StepState } from "./animation";
 import type { BoundaryBox, EdgeLine, ElementBox, Graph } from "./graph";
-import { wrapLeafLines } from "./leaf";
+import { breakOverlong, wrapLeafLines } from "./leaf";
 import { ICON_TILE } from "./scheme-icon";
 import { type SequenceShape, sequenceGroups } from "./sequence-graph";
 
@@ -197,18 +198,7 @@ function wrap(
         bold,
         measure,
     );
-    return lines.flatMap((line) => {
-        if (measure(line, fontSize, bold) <= width) return [line];
-        const pieces: string[] = [];
-        let piece = "";
-        for (const char of line) {
-            if (piece && measure(piece + char, fontSize, bold) > width) {
-                pieces.push(piece);
-                piece = char.trimStart();
-            } else piece += char;
-        }
-        return [...pieces, piece];
-    });
+    return breakOverlong(lines, width, fontSize, bold, measure);
 }
 
 /**
@@ -439,7 +429,10 @@ function elementLabel(element: ElementBox, text: TextSetting): string {
         const before = showIcon && !layout.after ? layout.height : 0;
         const after = iconLast && !indicators ? layout.height : 0;
         const stack = before + textHeight + after;
-        const stackTop = main.y + (main.height - stack) / 2;
+        // An icon-only element's icon stays where edges end on it (ADR 34).
+        const stackTop = element.iconOnly
+            ? main.y + ICON_TOP_GAP
+            : main.y + (main.height - stack) / 2;
         if (before)
             parts.push(
                 iconImage(

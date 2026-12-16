@@ -123,6 +123,7 @@ import {
     fitLabel,
     ICON_LAYOUTS,
     ICON_SIZE,
+    ICON_TOP_GAP,
     LINE_HEIGHT,
     labelText,
     METADATA_SCALE,
@@ -461,6 +462,7 @@ type ElementLabelProps = Pick<
     | "fontWeight"
     | "color"
     | "targets"
+    | "iconOnly"
 >;
 
 type FixedPartsProps = {
@@ -560,6 +562,7 @@ function ElementLabel({
     fontWeight,
     color,
     targets,
+    iconOnly,
 }: ElementLabelProps) {
     const layout = ICON_LAYOUTS[iconPosition];
     const indicators = targets.length > 0;
@@ -688,7 +691,10 @@ function ElementLabel({
                     width: "100%",
                     display: "flex",
                     flexDirection: beside ? "row" : "column",
-                    justifyContent: "center",
+                    // An icon-only element's icon stays where edges end on
+                    // it, whatever its text measures (ADR 34).
+                    justifyContent: iconOnly ? "flex-start" : "center",
+                    paddingTop: iconOnly ? ICON_TOP_GAP : undefined,
                     alignItems: "center",
                 }}
             >

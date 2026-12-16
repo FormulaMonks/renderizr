@@ -77,6 +77,47 @@ export function wrapLeafLines(
     return lines;
 }
 
+/**
+ * `lines` with each line wider than `width` broken between characters, as
+ * CSS `overflow-wrap: break-word` breaks a word too long for its column.
+ */
+export function breakOverlong(
+    lines: string[],
+    width: number,
+    fontSize: number,
+    bold: boolean,
+    measure: MeasureText,
+): string[] {
+    return lines.flatMap((line) => {
+        if (measure(line, fontSize, bold) <= width) return [line];
+        const pieces: string[] = [];
+        let piece = "";
+        for (const char of line) {
+            if (piece && measure(piece + char, fontSize, bold) > width) {
+                pieces.push(piece);
+                piece = char.trimStart();
+            } else piece += char;
+        }
+        return [...pieces, piece];
+    });
+}
+
+/** The lines the page breaks an icon-only element's name or description into. */
+const leafLines = (
+    text: string,
+    width: number,
+    fontSize: number,
+    bold: boolean,
+    measure: MeasureText,
+) =>
+    breakOverlong(
+        wrapLeafLines(text, width, fontSize, bold, measure),
+        width,
+        fontSize,
+        bold,
+        measure,
+    );
+
 /** An icon-only element's text column, and the height of its lines. */
 function leafText(
     text: { name: string; metadata: string },
@@ -86,9 +127,9 @@ function leafText(
 ) {
     const nameSize = textSize(fontSize * NAME_SCALE);
     const metadataSize = textSize(fontSize * METADATA_SCALE);
-    const name = wrapLeafLines(text.name, width, nameSize, true, measure);
+    const name = leafLines(text.name, width, nameSize, true, measure);
     const metadata = text.metadata
-        ? wrapLeafLines(text.metadata, width, metadataSize, false, measure)
+        ? leafLines(text.metadata, width, metadataSize, false, measure)
         : [];
     const height =
         name.length * nameSize * LINE_HEIGHT +

@@ -265,6 +265,24 @@ test("a hyphen before a digit, or at a word's start, is no break", () => {
     assert.deepEqual(narrow("a-b c"), ["a-", "b", "c"]);
 });
 
+test("a name with a word wider than the column counts the lines it breaks into", () => {
+    const measure = estimateText;
+    const one = leafSize({ name: "store", metadata: "", icon: true }, measure);
+    const long = leafSize(
+        { name: "store.example.com.long-domain", metadata: "", icon: true },
+        measure,
+    );
+    const word = leafSize(
+        { name: "store.example.commerce", metadata: "", icon: true },
+        measure,
+    );
+    assert.ok(
+        word.height > one.height,
+        `a word wider than the column breaks onto two lines: ${word.height} vs ${one.height}`,
+    );
+    assert.ok(long.height >= word.height);
+});
+
 test("a kebab-case name's box holds every line it wraps to, and its icon", () => {
     const measure = estimateText;
     const long = leafSize(
@@ -450,4 +468,37 @@ test("the export breaks an icon-only name after its hyphens, as the page does", 
         ),
     );
     for (const line of lines.slice(0, -1)) assert.match(line, /-$/);
+});
+
+test("the export draws an icon-only element's icon where its edges end, whatever its text measures", async () => {
+    const { exportSvg } = await importSrc("engine/react-flow/export-svg");
+    const { exportFrame } = await importSrc("engine/geometry/canvas");
+    const graph = graphOf(workspace("aws"));
+    // A font that measures every line narrower than the estimate the box
+    // was sized by, as a browser's often does.
+    const narrow = (text, size, bold) => estimateText(text, size, bold) / 2;
+    const { svg } = exportSvg({
+        graph,
+        frame: exportFrame(undefined, graph.bounds),
+        titleBlock: { view: "Live", description: "", user: "", modified: "" },
+        text: {
+            measure: narrow,
+            ascent: 0.9,
+            descent: 0.22,
+            family: "Helvetica, Arial, sans-serif",
+            fontFaces: "",
+        },
+    });
+    for (const id of ["6", "13", "14"]) {
+        const box = element(graph, id);
+        const drawn = svg.match(
+            new RegExp(`data-element-id="${id}"[\\s\\S]*?<image ([^>]*)>`),
+        );
+        assert.ok(drawn, `element ${id} draws its icon`);
+        const y = Number(drawn[1].match(/\by="([^"]+)"/)[1]);
+        assert.ok(
+            Math.abs(y - (box.y + iconRect(box).y)) < 0.01,
+            `element ${id}: icon at ${y}, edges end at ${box.y + iconRect(box).y}`,
+        );
+    }
 });
