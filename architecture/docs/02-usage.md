@@ -152,7 +152,7 @@ themes/
 
 ### Hosted themes
 
-Renderizr hosts ten themes at each release tag, served by jsDelivr. Name them by URL, with the tag of the release you want. The table below links each theme's source on GitHub:
+Renderizr hosts twelve themes at each release tag, served by jsDelivr. Name them by URL, with the tag of the release you want. The table below links each theme's source on GitHub:
 
 <!-- Every release tag in this section is an example, written once. Leave them as they are on every release: the one theme version a release bumps is `VERSION` in architecture/workspace.dsl. -->
 
@@ -160,18 +160,20 @@ Renderizr hosts ten themes at each release tag, served by jsDelivr. Name them by
 themes "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/default.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/shapes.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/status.json"
 ```
 
-| Theme                                                                                     | Styles                                                                                                                                   |
-| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| [`default.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/default.json) | Structurizr's default theme: the C4 blues for people, software systems, containers and components                                        |
-| [`shapes.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/shapes.json)   | Shapes by tag: `Database`, `Function`, `WebApp`, `MobileApp`, `Agent`, and `Broker`, `Bus`, `EventBus`, `MessageBroker` and `MessageBus` |
-| [`status.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/status.json)   | Colors and borders by tag, for elements and relationships: `New`, `Deprecated`, `Inactive` and `External`                                |
-| [`red.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/red.json)         | The default theme's people, software systems, containers, components and boundaries in red                                               |
-| [`yellow.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/yellow.json)   | The same tags in yellow                                                                                                                  |
-| [`green.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/green.json)     | The same tags in green                                                                                                                   |
-| [`purple.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/purple.json)   | The same tags in purple                                                                                                                  |
-| [`orange.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/orange.json)   | The same tags in orange                                                                                                                  |
-| [`magenta.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/magenta.json) | The same tags in magenta                                                                                                                 |
-| [`gray.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/gray.json)       | The same tags in gray                                                                                                                    |
+| Theme                                                                                             | Styles                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [`default.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/default.json)         | Structurizr's default theme: the C4 blues for people, software systems, containers and components                                        |
+| [`shapes.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/shapes.json)           | Shapes by tag: `Database`, `Function`, `WebApp`, `MobileApp`, `Agent`, and `Broker`, `Bus`, `EventBus`, `MessageBroker` and `MessageBus` |
+| [`status.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/status.json)           | Colors and borders by tag, for elements and relationships: `New`, `Deprecated`, `Inactive` and `External`                                |
+| [`red.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/red.json)                 | The default theme's people, software systems, containers, components and boundaries in red                                               |
+| [`yellow.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/yellow.json)           | The same tags in yellow                                                                                                                  |
+| [`green.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/green.json)             | The same tags in green                                                                                                                   |
+| [`purple.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/purple.json)           | The same tags in purple                                                                                                                  |
+| [`orange.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/orange.json)           | The same tags in orange                                                                                                                  |
+| [`magenta.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/magenta.json)         | The same tags in magenta                                                                                                                 |
+| [`gray.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/gray.json)               | The same tags in gray                                                                                                                    |
+| [`openshift.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/openshift.json)     | Red Hat icons for the `OpenShift - ` tags of the [OpenShift provider style](#provider-styles)                                            |
+| [`self-hosted.json`](https://github.com/FormulaMonks/renderizr/blob/main/themes/self-hosted.json) | Tabler icons for the `Self-hosted - ` tags of the [self-hosted provider style](#provider-styles)                                         |
 
 - A release tag never moves, so Structurizr draws the workspace the same way until you name a later tag.
 - The build reads the copy of each hosted theme in its own package, whatever release tag the URL names, so it needs no network for them. A branch such as `@main`, or a version range such as `@v3`, downloads like any other theme.
@@ -186,6 +188,29 @@ themes "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/default
 ```
 
 Each color draws its text at a contrast of at least 4.5:1 on its fill, and its boundaries at 4.5:1 on the canvas of each color scheme, with lighter boundaries in the dark scheme. `red.json`, `yellow.json` and `green.json` keep the fills of Scaffoldizr's red, yellow and green themes, and switch to black text where white text reads under 4.5:1. `gray.json` shares its hue with the `External` tag of `status.json`, which stays a lighter gray.
+
+## Provider styles
+
+A deployment view can draw the way an infrastructure platform draws its own architecture diagrams: each element as a large icon with its name below, and each deployment node as a boundary in the look of the region, network, zone, cluster or rack it stands for. Ask for a provider style with the view property `renderizr.style`:
+
+```structurizr
+deployment onlineStore live "LiveOnAws" {
+    include *
+    autoLayout lr
+    properties {
+        renderizr.style "aws, kubernetes"
+    }
+}
+```
+
+- The names are `aws`, `google-cloud`, `azure`, `oracle-cloud`, `kubernetes`, `openshift` and `self-hosted`. A list gives each deployment node the boundary style of the first listed provider style whose prefix one of its tags carries, and the first listed provider style draws the text, the lines and the edges.
+- A deployment node takes its boundary style from a provider tag, such as `Amazon Web Services - Region`, or, with no provider tag, from a technology that names a boundary style, such as `Rack`.
+- A deployment node with a service tag that wraps one element draws as that element, a collapsed node, and the element's metadata line names the nodes it stands for.
+- An element with no icon draws a bundled fallback icon for its element type, and the build prints a notice that names it.
+- A name Renderizr doesn't know, or the property on a view other than a deployment view, prints a warning, and the build goes on. [Provider style warnings](04-reference.md#provider-style-warnings) lists them.
+- A view without the property draws as before, and Structurizr opens every view as a plain deployment view.
+
+[Provider styles](https://github.com/FormulaMonks/renderizr/blob/main/docs/provider-styles.md) lists every provider's prefixes, boundary styles and their looks, what collapses, the hosted OpenShift and self-hosted themes and where each look comes from.
 
 ## Default output
 
