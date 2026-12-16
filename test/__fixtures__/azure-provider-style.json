@@ -1,0 +1,1144 @@
+{
+    "configuration": {},
+    "description": "Prototype (#400): deployment views in Microsoft Azure's style.",
+    "documentation": {},
+    "id": 0,
+    "model": {
+        "deploymentNodes": [
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "children": [
+                                                    {
+                                                        "children": [
+                                                            {
+                                                                "containerInstances": [
+                                                                    {
+                                                                        "containerId": "3",
+                                                                        "deploymentGroups": [
+                                                                            "Default"
+                                                                        ],
+                                                                        "environment": "Live",
+                                                                        "id": "29",
+                                                                        "instanceId": 1,
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "liveWeb"
+                                                                        },
+                                                                        "relationships": [
+                                                                            {
+                                                                                "description": "Places orders with",
+                                                                                "destinationId": "31",
+                                                                                "id": "32",
+                                                                                "linkedRelationshipId": "13",
+                                                                                "sourceId": "29",
+                                                                                "technology": "HTTPS"
+                                                                            },
+                                                                            {
+                                                                                "description": "Loads images from",
+                                                                                "destinationId": "38",
+                                                                                "id": "39",
+                                                                                "linkedRelationshipId": "14",
+                                                                                "sourceId": "29",
+                                                                                "technology": "HTTPS"
+                                                                            }
+                                                                        ],
+                                                                        "tags": "Container Instance"
+                                                                    }
+                                                                ],
+                                                                "environment": "Live",
+                                                                "id": "28",
+                                                                "instances": "1",
+                                                                "name": "App Service",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "614d1171-91ca-488f-afb3-752a51032ae2"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Microsoft Azure - App Services"
+                                                            },
+                                                            {
+                                                                "containerInstances": [
+                                                                    {
+                                                                        "containerId": "4",
+                                                                        "deploymentGroups": [
+                                                                            "Default"
+                                                                        ],
+                                                                        "environment": "Live",
+                                                                        "id": "31",
+                                                                        "instanceId": 1,
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "liveApi"
+                                                                        },
+                                                                        "relationships": [
+                                                                            {
+                                                                                "description": "Reads from and writes to",
+                                                                                "destinationId": "35",
+                                                                                "id": "36",
+                                                                                "linkedRelationshipId": "16",
+                                                                                "sourceId": "31",
+                                                                                "technology": "SQL"
+                                                                            }
+                                                                        ],
+                                                                        "tags": "Container Instance"
+                                                                    }
+                                                                ],
+                                                                "environment": "Live",
+                                                                "id": "30",
+                                                                "instances": "1",
+                                                                "name": "App Service ",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "75a52f6f-b8f9-4029-8406-a0bb72a81f09"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Microsoft Azure - App Services"
+                                                            }
+                                                        ],
+                                                        "environment": "Live",
+                                                        "id": "27",
+                                                        "instances": "1",
+                                                        "name": "snet-app",
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "7770c56f-e525-4e1c-8760-9a2efa4d8697"
+                                                        },
+                                                        "tags": "Element,Deployment Node,Microsoft Azure - Subnet"
+                                                    },
+                                                    {
+                                                        "children": [
+                                                            {
+                                                                "containerInstances": [
+                                                                    {
+                                                                        "containerId": "6",
+                                                                        "deploymentGroups": [
+                                                                            "Default"
+                                                                        ],
+                                                                        "environment": "Live",
+                                                                        "id": "35",
+                                                                        "instanceId": 1,
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "liveDb"
+                                                                        },
+                                                                        "tags": "Container Instance"
+                                                                    }
+                                                                ],
+                                                                "environment": "Live",
+                                                                "id": "34",
+                                                                "instances": "1",
+                                                                "name": "SQL Database",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "07330d3f-2e51-400a-bbd6-ea3034d3486f"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Microsoft Azure - SQL Database"
+                                                            }
+                                                        ],
+                                                        "environment": "Live",
+                                                        "id": "33",
+                                                        "instances": "1",
+                                                        "name": "snet-data",
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "34b7ca95-deb0-4bd5-a1fe-97492c33ad17"
+                                                        },
+                                                        "tags": "Element,Deployment Node,Microsoft Azure - Subnet"
+                                                    }
+                                                ],
+                                                "environment": "Live",
+                                                "id": "26",
+                                                "instances": "1",
+                                                "name": "vnet-store",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "dffc5848-80ed-47f6-be70-b08e8ed753e1"
+                                                },
+                                                "tags": "Element,Deployment Node,Microsoft Azure - Virtual Networks"
+                                            },
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "8",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Live",
+                                                        "id": "38",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "04f20b72-edaa-4b94-8072-faf6ab9b84f1"
+                                                        },
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Live",
+                                                "id": "37",
+                                                "instances": "1",
+                                                "name": "Storage account",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "2f945125-9310-42c9-9dea-8e98423bbef3"
+                                                },
+                                                "tags": "Element,Deployment Node,Microsoft Azure - Storage Accounts"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "25",
+                                        "instances": "1",
+                                        "name": "East US 2",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "9ef7aaba-f3ee-456b-99c9-e5e22a39eb37"
+                                        },
+                                        "tags": "Element,Deployment Node,Microsoft Azure - Region"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "24",
+                                "instances": "1",
+                                "name": "rg-store-prod",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "8df10482-328d-40c0-9745-57ad5636ab70"
+                                },
+                                "tags": "Element,Deployment Node,Microsoft Azure - Resource Groups"
+                            }
+                        ],
+                        "environment": "Live",
+                        "id": "21",
+                        "infrastructureNodes": [
+                            {
+                                "environment": "Live",
+                                "id": "22",
+                                "name": "Azure DNS",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "dns"
+                                },
+                                "relationships": [
+                                    {
+                                        "description": "Resolves to",
+                                        "destinationId": "23",
+                                        "id": "40",
+                                        "sourceId": "22",
+                                        "tags": "Relationship"
+                                    }
+                                ],
+                                "tags": "Element,Infrastructure Node,Microsoft Azure - DNS Zones"
+                            },
+                            {
+                                "environment": "Live",
+                                "id": "23",
+                                "name": "Front Door",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "fd"
+                                },
+                                "relationships": [
+                                    {
+                                        "description": "Forwards to",
+                                        "destinationId": "29",
+                                        "id": "41",
+                                        "sourceId": "23",
+                                        "tags": "Relationship",
+                                        "technology": "HTTPS"
+                                    }
+                                ],
+                                "tags": "Element,Infrastructure Node,Microsoft Azure - Front Door and CDN Profiles"
+                            }
+                        ],
+                        "instances": "1",
+                        "name": "Production",
+                        "properties": {
+                            "structurizr.dsl.identifier": "2f9cce0a-b075-4268-9a0f-f81f21203410"
+                        },
+                        "tags": "Element,Deployment Node,Microsoft Azure - Subscriptions"
+                    }
+                ],
+                "environment": "Live",
+                "id": "20",
+                "instances": "1",
+                "name": "Microsoft Azure",
+                "properties": {
+                    "structurizr.dsl.identifier": "6bc74e2f-903f-4cd3-9720-88a5b51a3451"
+                },
+                "tags": "Element,Deployment Node,Microsoft Azure - Microsoft Azure"
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "children": [
+                                                    {
+                                                        "children": [
+                                                            {
+                                                                "children": [
+                                                                    {
+                                                                        "containerInstances": [
+                                                                            {
+                                                                                "containerId": "3",
+                                                                                "deploymentGroups": [
+                                                                                    "Default"
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "50",
+                                                                                "instanceId": 1,
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "nWeb"
+                                                                                },
+                                                                                "relationships": [
+                                                                                    {
+                                                                                        "description": "Places orders with",
+                                                                                        "destinationId": "51",
+                                                                                        "id": "52",
+                                                                                        "linkedRelationshipId": "13",
+                                                                                        "sourceId": "50",
+                                                                                        "technology": "HTTPS"
+                                                                                    },
+                                                                                    {
+                                                                                        "description": "Reads sessions from",
+                                                                                        "destinationId": "65",
+                                                                                        "id": "66",
+                                                                                        "linkedRelationshipId": "15",
+                                                                                        "sourceId": "50",
+                                                                                        "technology": "RESP"
+                                                                                    }
+                                                                                ],
+                                                                                "tags": "Container Instance"
+                                                                            },
+                                                                            {
+                                                                                "containerId": "4",
+                                                                                "deploymentGroups": [
+                                                                                    "Default"
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "51",
+                                                                                "instanceId": 1,
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "nApi"
+                                                                                },
+                                                                                "relationships": [
+                                                                                    {
+                                                                                        "description": "Reads from and writes to",
+                                                                                        "destinationId": "60",
+                                                                                        "id": "61",
+                                                                                        "linkedRelationshipId": "16",
+                                                                                        "sourceId": "51",
+                                                                                        "technology": "SQL"
+                                                                                    },
+                                                                                    {
+                                                                                        "description": "Publishes to",
+                                                                                        "destinationId": "68",
+                                                                                        "id": "69",
+                                                                                        "linkedRelationshipId": "17",
+                                                                                        "sourceId": "51"
+                                                                                    }
+                                                                                ],
+                                                                                "tags": "Container Instance"
+                                                                            }
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "49",
+                                                                        "instances": "1",
+                                                                        "name": "aks-store",
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "c6cc688c-dbbc-44cf-93ff-2d769c2c5df6"
+                                                                        },
+                                                                        "tags": "Element,Deployment Node,Microsoft Azure - Kubernetes Services"
+                                                                    }
+                                                                ],
+                                                                "environment": "Nested",
+                                                                "id": "48",
+                                                                "instances": "1",
+                                                                "name": "snet-aks",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "a16c3a0b-2ada-4643-a15f-882ef1505546"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Microsoft Azure - Subnet"
+                                                            },
+                                                            {
+                                                                "children": [
+                                                                    {
+                                                                        "children": [
+                                                                            {
+                                                                                "children": [
+                                                                                    {
+                                                                                        "containerInstances": [
+                                                                                            {
+                                                                                                "containerId": "5",
+                                                                                                "deploymentGroups": [
+                                                                                                    "Default"
+                                                                                                ],
+                                                                                                "environment": "Nested",
+                                                                                                "id": "57",
+                                                                                                "instanceId": 1,
+                                                                                                "properties": {
+                                                                                                    "structurizr.dsl.identifier": "e165709e-95e1-40b1-883b-8ef8b67ad741"
+                                                                                                },
+                                                                                                "relationships": [
+                                                                                                    {
+                                                                                                        "description": "Subscribes to",
+                                                                                                        "destinationId": "68",
+                                                                                                        "id": "70",
+                                                                                                        "linkedRelationshipId": "18",
+                                                                                                        "sourceId": "57"
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "description": "Books invoices in",
+                                                                                                        "destinationId": "72",
+                                                                                                        "id": "73",
+                                                                                                        "linkedRelationshipId": "19",
+                                                                                                        "sourceId": "57",
+                                                                                                        "technology": "HTTPS"
+                                                                                                    }
+                                                                                                ],
+                                                                                                "tags": "Container Instance"
+                                                                                            }
+                                                                                        ],
+                                                                                        "environment": "Nested",
+                                                                                        "id": "56",
+                                                                                        "instances": "1",
+                                                                                        "name": "Virtual machine",
+                                                                                        "properties": {
+                                                                                            "structurizr.dsl.identifier": "f4129f63-4543-441c-9b8a-c019593e26ba"
+                                                                                        },
+                                                                                        "tags": "Element,Deployment Node,Microsoft Azure - Virtual Machine"
+                                                                                    }
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "55",
+                                                                                "instances": "1",
+                                                                                "name": "vmss-workers",
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "c61d8760-a3bf-4212-b3f6-7bddc0f8132d"
+                                                                                },
+                                                                                "tags": "Element,Deployment Node,Microsoft Azure - VM Scale Sets"
+                                                                            }
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "54",
+                                                                        "instances": "1",
+                                                                        "name": "Zone 1",
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "cd989c7f-c51e-47cd-8a3b-14e49886b972"
+                                                                        },
+                                                                        "tags": "Element,Deployment Node,Microsoft Azure - Availability Zone"
+                                                                    },
+                                                                    {
+                                                                        "children": [
+                                                                            {
+                                                                                "containerInstances": [
+                                                                                    {
+                                                                                        "containerId": "6",
+                                                                                        "deploymentGroups": [
+                                                                                            "Default"
+                                                                                        ],
+                                                                                        "environment": "Nested",
+                                                                                        "id": "60",
+                                                                                        "instanceId": 1,
+                                                                                        "properties": {
+                                                                                            "structurizr.dsl.identifier": "ac440e0c-1aa8-4ddf-b7fe-474dd6fd46a5"
+                                                                                        },
+                                                                                        "tags": "Container Instance"
+                                                                                    }
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "59",
+                                                                                "instances": "1",
+                                                                                "name": "SQL Database",
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "ee2d4577-ecae-4610-8371-839b31150f80"
+                                                                                },
+                                                                                "tags": "Element,Deployment Node,Microsoft Azure - SQL Database"
+                                                                            }
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "58",
+                                                                        "instances": "1",
+                                                                        "name": "Zone 2",
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "18893cc7-7618-4fe6-959a-671b7ae7560a"
+                                                                        },
+                                                                        "tags": "Element,Deployment Node,Microsoft Azure - Availability Zone"
+                                                                    }
+                                                                ],
+                                                                "environment": "Nested",
+                                                                "id": "53",
+                                                                "instances": "1",
+                                                                "name": "snet-workers",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "bda85c0d-1f07-4943-9807-f85bb113c59d"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Microsoft Azure - Subnet"
+                                                            },
+                                                            {
+                                                                "children": [
+                                                                    {
+                                                                        "children": [
+                                                                            {
+                                                                                "containerInstances": [
+                                                                                    {
+                                                                                        "containerId": "7",
+                                                                                        "deploymentGroups": [
+                                                                                            "Default"
+                                                                                        ],
+                                                                                        "environment": "Nested",
+                                                                                        "id": "65",
+                                                                                        "instanceId": 1,
+                                                                                        "properties": {
+                                                                                            "structurizr.dsl.identifier": "d6dd114b-00c1-417f-92af-b047a9e105b1"
+                                                                                        },
+                                                                                        "tags": "Container Instance"
+                                                                                    }
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "64",
+                                                                                "instances": "1",
+                                                                                "name": "Azure Cache for Redis",
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "b6b9da96-e5b5-4fef-869c-879d4174628e"
+                                                                                },
+                                                                                "tags": "Element,Deployment Node,Microsoft Azure - Cache Redis"
+                                                                            }
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "63",
+                                                                        "instances": "1",
+                                                                        "name": "avail-cache",
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "87756566-5176-4276-857d-7fd25ed7cee3"
+                                                                        },
+                                                                        "tags": "Element,Deployment Node,Microsoft Azure - Availability Sets"
+                                                                    }
+                                                                ],
+                                                                "environment": "Nested",
+                                                                "id": "62",
+                                                                "instances": "1",
+                                                                "name": "snet-cache",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "d3c62671-1f58-4eea-a99b-92949efd20be"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Microsoft Azure - Subnet"
+                                                            }
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "47",
+                                                        "instances": "1",
+                                                        "name": "vnet-store",
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "a4df56fd-ec15-4272-a6d0-1158833aa690"
+                                                        },
+                                                        "tags": "Element,Deployment Node,Microsoft Azure - Virtual Networks"
+                                                    },
+                                                    {
+                                                        "containerInstances": [
+                                                            {
+                                                                "containerId": "9",
+                                                                "deploymentGroups": [
+                                                                    "Default"
+                                                                ],
+                                                                "environment": "Nested",
+                                                                "id": "68",
+                                                                "instanceId": 1,
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "23bd5640-536c-4df1-bad0-82aea4737e2d"
+                                                                },
+                                                                "tags": "Container Instance"
+                                                            }
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "67",
+                                                        "instances": "1",
+                                                        "name": "Service Bus",
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "9476c98c-28c5-4403-b110-7e5639372ba6"
+                                                        },
+                                                        "tags": "Element,Deployment Node,Microsoft Azure - Azure Service Bus"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "46",
+                                                "instances": "1",
+                                                "name": "East US 2",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "4246fb87-21d1-4822-a0f1-59b665e40df3"
+                                                },
+                                                "tags": "Element,Deployment Node,Microsoft Azure - Region"
+                                            }
+                                        ],
+                                        "environment": "Nested",
+                                        "id": "45",
+                                        "instances": "1",
+                                        "name": "rg-store-prod",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "8fc4489f-1784-4d81-8c43-ef482cbb78a9"
+                                        },
+                                        "tags": "Element,Deployment Node,Microsoft Azure - Resource Groups"
+                                    }
+                                ],
+                                "environment": "Nested",
+                                "id": "44",
+                                "instances": "1",
+                                "name": "Production",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "c6dc6844-cd1a-4b71-bfb8-1b1165907aed"
+                                },
+                                "tags": "Element,Deployment Node,Microsoft Azure - Subscriptions"
+                            }
+                        ],
+                        "environment": "Nested",
+                        "id": "43",
+                        "instances": "1",
+                        "name": "Contoso",
+                        "properties": {
+                            "structurizr.dsl.identifier": "42818cd0-7102-479b-af94-44393eff66d8"
+                        },
+                        "tags": "Element,Deployment Node,Microsoft Azure - Management Groups"
+                    }
+                ],
+                "environment": "Nested",
+                "id": "42",
+                "instances": "1",
+                "name": "Microsoft Azure",
+                "properties": {
+                    "structurizr.dsl.identifier": "11eb6bf7-6bf6-4014-9326-e2e42736829a"
+                },
+                "tags": "Element,Deployment Node,Microsoft Azure - Microsoft Azure"
+            },
+            {
+                "containerInstances": [
+                    {
+                        "containerId": "10",
+                        "deploymentGroups": ["Default"],
+                        "environment": "Nested",
+                        "id": "72",
+                        "instanceId": 1,
+                        "properties": {
+                            "structurizr.dsl.identifier": "7ffb6c98-bc3f-472c-a9e5-e4c9c09610bc"
+                        },
+                        "tags": "Container Instance"
+                    }
+                ],
+                "environment": "Nested",
+                "id": "71",
+                "instances": "1",
+                "name": "Head office",
+                "properties": {
+                    "structurizr.dsl.identifier": "becd32f5-8a7c-4c06-aa68-e626f811496a"
+                },
+                "tags": "Element,Deployment Node,Microsoft Azure - On-Premises"
+            }
+        ],
+        "people": [
+            {
+                "id": "1",
+                "name": "Customer",
+                "properties": {
+                    "structurizr.dsl.identifier": "user"
+                },
+                "relationships": [
+                    {
+                        "description": "Browses",
+                        "destinationId": "3",
+                        "id": "11",
+                        "sourceId": "1",
+                        "tags": "Relationship",
+                        "technology": "HTTPS"
+                    },
+                    {
+                        "description": "Browses",
+                        "destinationId": "2",
+                        "id": "12",
+                        "linkedRelationshipId": "11",
+                        "sourceId": "1",
+                        "technology": "HTTPS"
+                    }
+                ],
+                "tags": "Element,Person"
+            }
+        ],
+        "softwareSystems": [
+            {
+                "containers": [
+                    {
+                        "description": "Serves the shop.",
+                        "documentation": {},
+                        "id": "3",
+                        "name": "Storefront",
+                        "properties": {
+                            "structurizr.dsl.identifier": "web"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Places orders with",
+                                "destinationId": "4",
+                                "id": "13",
+                                "sourceId": "3",
+                                "tags": "Relationship",
+                                "technology": "HTTPS"
+                            },
+                            {
+                                "description": "Loads images from",
+                                "destinationId": "8",
+                                "id": "14",
+                                "sourceId": "3",
+                                "tags": "Relationship",
+                                "technology": "HTTPS"
+                            },
+                            {
+                                "description": "Reads sessions from",
+                                "destinationId": "7",
+                                "id": "15",
+                                "sourceId": "3",
+                                "tags": "Relationship",
+                                "technology": "RESP"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Node.js"
+                    },
+                    {
+                        "description": "Takes orders.",
+                        "documentation": {},
+                        "id": "4",
+                        "name": "Orders API",
+                        "properties": {
+                            "structurizr.dsl.identifier": "api"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Reads from and writes to",
+                                "destinationId": "6",
+                                "id": "16",
+                                "sourceId": "4",
+                                "tags": "Relationship",
+                                "technology": "SQL"
+                            },
+                            {
+                                "description": "Publishes to",
+                                "destinationId": "9",
+                                "id": "17",
+                                "sourceId": "4",
+                                "tags": "Relationship"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "C#"
+                    },
+                    {
+                        "description": "Ships orders.",
+                        "documentation": {},
+                        "id": "5",
+                        "name": "Fulfilment Worker",
+                        "properties": {
+                            "structurizr.dsl.identifier": "worker"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Subscribes to",
+                                "destinationId": "9",
+                                "id": "18",
+                                "sourceId": "5",
+                                "tags": "Relationship"
+                            },
+                            {
+                                "description": "Books invoices in",
+                                "destinationId": "10",
+                                "id": "19",
+                                "sourceId": "5",
+                                "tags": "Relationship",
+                                "technology": "HTTPS"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Python"
+                    },
+                    {
+                        "description": "Stores orders.",
+                        "documentation": {},
+                        "id": "6",
+                        "name": "Orders Database",
+                        "properties": {
+                            "structurizr.dsl.identifier": "db"
+                        },
+                        "tags": "Element,Container,Database",
+                        "technology": "Azure SQL"
+                    },
+                    {
+                        "description": "Keeps sessions.",
+                        "documentation": {},
+                        "id": "7",
+                        "name": "Session Cache",
+                        "properties": {
+                            "structurizr.dsl.identifier": "cache"
+                        },
+                        "tags": "Element,Container,Database",
+                        "technology": "Redis"
+                    },
+                    {
+                        "description": "Holds images.",
+                        "documentation": {},
+                        "id": "8",
+                        "name": "Product Images",
+                        "properties": {
+                            "structurizr.dsl.identifier": "files"
+                        },
+                        "tags": "Element,Container,Database"
+                    },
+                    {
+                        "description": "Carries order events.",
+                        "documentation": {},
+                        "id": "9",
+                        "name": "Order Events",
+                        "properties": {
+                            "structurizr.dsl.identifier": "topic"
+                        },
+                        "tags": "Element,Container,Queue"
+                    },
+                    {
+                        "description": "Books invoices.",
+                        "documentation": {},
+                        "id": "10",
+                        "name": "ERP",
+                        "properties": {
+                            "structurizr.dsl.identifier": "erp"
+                        },
+                        "tags": "Element,Container,Application",
+                        "technology": "SAP"
+                    }
+                ],
+                "documentation": {},
+                "id": "2",
+                "name": "Online Store",
+                "properties": {
+                    "structurizr.dsl.identifier": "x"
+                },
+                "tags": "Element,Software System"
+            }
+        ]
+    },
+    "name": "Microsoft Azure provider style",
+    "properties": {
+        "structurizr.inspection.error": "86",
+        "structurizr.dsl": "d29ya3NwYWNlICJNaWNyb3NvZnQgQXp1cmUgcHJvdmlkZXIgc3R5bGUiICJQcm90b3R5cGUgKCM0MDApOiBkZXBsb3ltZW50IHZpZXdzIGluIE1pY3Jvc29mdCBBenVyZSdzIHN0eWxlLiIgewoKICAgIG1vZGVsIHsKICAgICAgICB1c2VyID0gcGVyc29uICJDdXN0b21lciIKICAgICAgICB4ID0gc29mdHdhcmVTeXN0ZW0gIk9ubGluZSBTdG9yZSIgewogICAgICAgICAgICB3ZWIgPSBjb250YWluZXIgIlN0b3JlZnJvbnQiICJTZXJ2ZXMgdGhlIHNob3AuIiAiTm9kZS5qcyIgIkFwcGxpY2F0aW9uIgogICAgICAgICAgICBhcGkgPSBjb250YWluZXIgIk9yZGVycyBBUEkiICJUYWtlcyBvcmRlcnMuIiAiQyMiICJBcHBsaWNhdGlvbiIKICAgICAgICAgICAgd29ya2VyID0gY29udGFpbmVyICJGdWxmaWxtZW50IFdvcmtlciIgIlNoaXBzIG9yZGVycy4iICJQeXRob24iICJBcHBsaWNhdGlvbiIKICAgICAgICAgICAgZGIgPSBjb250YWluZXIgIk9yZGVycyBEYXRhYmFzZSIgIlN0b3JlcyBvcmRlcnMuIiAiQXp1cmUgU1FMIiAiRGF0YWJhc2UiCiAgICAgICAgICAgIGNhY2hlID0gY29udGFpbmVyICJTZXNzaW9uIENhY2hlIiAiS2VlcHMgc2Vzc2lvbnMuIiAiUmVkaXMiICJEYXRhYmFzZSIKICAgICAgICAgICAgZmlsZXMgPSBjb250YWluZXIgIlByb2R1Y3QgSW1hZ2VzIiAiSG9sZHMgaW1hZ2VzLiIgIiIgIkRhdGFiYXNlIgogICAgICAgICAgICB0b3BpYyA9IGNvbnRhaW5lciAiT3JkZXIgRXZlbnRzIiAiQ2FycmllcyBvcmRlciBldmVudHMuIiAiIiAiUXVldWUiCiAgICAgICAgICAgIGVycCA9IGNvbnRhaW5lciAiRVJQIiAiQm9va3MgaW52b2ljZXMuIiAiU0FQIiAiQXBwbGljYXRpb24iCiAgICAgICAgfQogICAgICAgIHVzZXIgLT4gd2ViICJCcm93c2VzIiAiSFRUUFMiCiAgICAgICAgd2ViIC0+IGFwaSAiUGxhY2VzIG9yZGVycyB3aXRoIiAiSFRUUFMiCiAgICAgICAgd2ViIC0+IGZpbGVzICJMb2FkcyBpbWFnZXMgZnJvbSIgIkhUVFBTIgogICAgICAgIHdlYiAtPiBjYWNoZSAiUmVhZHMgc2Vzc2lvbnMgZnJvbSIgIlJFU1AiCiAgICAgICAgYXBpIC0+IGRiICJSZWFkcyBmcm9tIGFuZCB3cml0ZXMgdG8iICJTUUwiCiAgICAgICAgYXBpIC0+IHRvcGljICJQdWJsaXNoZXMgdG8iCiAgICAgICAgd29ya2VyIC0+IHRvcGljICJTdWJzY3JpYmVzIHRvIgogICAgICAgIHdvcmtlciAtPiBlcnAgIkJvb2tzIGludm9pY2VzIGluIiAiSFRUUFMiCgogICAgICAgIGxpdmUgPSBkZXBsb3ltZW50RW52aXJvbm1lbnQgIkxpdmUiIHsKICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIk1pY3Jvc29mdCBBenVyZSIgIiIgIiIgIk1pY3Jvc29mdCBBenVyZSAtIE1pY3Jvc29mdCBBenVyZSIgewogICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIlByb2R1Y3Rpb24iICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBTdWJzY3JpcHRpb25zIiB7CiAgICAgICAgICAgICAgICAgICAgZG5zID0gaW5mcmFzdHJ1Y3R1cmVOb2RlICJBenVyZSBETlMiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBETlMgWm9uZXMiCiAgICAgICAgICAgICAgICAgICAgZmQgPSBpbmZyYXN0cnVjdHVyZU5vZGUgIkZyb250IERvb3IiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBGcm9udCBEb29yIGFuZCBDRE4gUHJvZmlsZXMiCiAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInJnLXN0b3JlLXByb2QiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBSZXNvdXJjZSBHcm91cHMiIHsKICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkVhc3QgVVMgMiIgIiIgIiIgIk1pY3Jvc29mdCBBenVyZSAtIFJlZ2lvbiIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInZuZXQtc3RvcmUiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBWaXJ0dWFsIE5ldHdvcmtzIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInNuZXQtYXBwIiAiIiAiIiAiTWljcm9zb2Z0IEF6dXJlIC0gU3VibmV0IiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJBcHAgU2VydmljZSIgIiIgIiIgIk1pY3Jvc29mdCBBenVyZSAtIEFwcCBTZXJ2aWNlcyIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbGl2ZVdlYiA9IGNvbnRhaW5lckluc3RhbmNlIHdlYgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJBcHAgU2VydmljZSAiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBBcHAgU2VydmljZXMiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGxpdmVBcGkgPSBjb250YWluZXJJbnN0YW5jZSBhcGkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAic25ldC1kYXRhIiAiIiAiIiAiTWljcm9zb2Z0IEF6dXJlIC0gU3VibmV0IiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJTUUwgRGF0YWJhc2UiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBTUUwgRGF0YWJhc2UiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGxpdmVEYiA9IGNvbnRhaW5lckluc3RhbmNlIGRiCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiU3RvcmFnZSBhY2NvdW50IiAiIiAiIiAiTWljcm9zb2Z0IEF6dXJlIC0gU3RvcmFnZSBBY2NvdW50cyIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGNvbnRhaW5lckluc3RhbmNlIGZpbGVzCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgZG5zIC0+IGZkICJSZXNvbHZlcyB0byIKICAgICAgICAgICAgZmQgLT4gbGl2ZVdlYiAiRm9yd2FyZHMgdG8iICJIVFRQUyIKICAgICAgICB9CgogICAgICAgIG5lc3RlZCA9IGRlcGxveW1lbnRFbnZpcm9ubWVudCAiTmVzdGVkIiB7CiAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJNaWNyb3NvZnQgQXp1cmUiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBNaWNyb3NvZnQgQXp1cmUiIHsKICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJDb250b3NvIiAiIiAiIiAiTWljcm9zb2Z0IEF6dXJlIC0gTWFuYWdlbWVudCBHcm91cHMiIHsKICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiUHJvZHVjdGlvbiIgIiIgIiIgIk1pY3Jvc29mdCBBenVyZSAtIFN1YnNjcmlwdGlvbnMiIHsKICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInJnLXN0b3JlLXByb2QiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBSZXNvdXJjZSBHcm91cHMiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJFYXN0IFVTIDIiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBSZWdpb24iIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAidm5ldC1zdG9yZSIgIiIgIiIgIk1pY3Jvc29mdCBBenVyZSAtIFZpcnR1YWwgTmV0d29ya3MiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInNuZXQtYWtzIiAiIiAiIiAiTWljcm9zb2Z0IEF6dXJlIC0gU3VibmV0IiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiYWtzLXN0b3JlIiAiIiAiIiAiTWljcm9zb2Z0IEF6dXJlIC0gS3ViZXJuZXRlcyBTZXJ2aWNlcyIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIG5XZWIgPSBjb250YWluZXJJbnN0YW5jZSB3ZWIKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBuQXBpID0gY29udGFpbmVySW5zdGFuY2UgYXBpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInNuZXQtd29ya2VycyIgIiIgIiIgIk1pY3Jvc29mdCBBenVyZSAtIFN1Ym5ldCIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIlpvbmUgMSIgIiIgIiIgIk1pY3Jvc29mdCBBenVyZSAtIEF2YWlsYWJpbGl0eSBab25lIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInZtc3Mtd29ya2VycyIgIiIgIiIgIk1pY3Jvc29mdCBBenVyZSAtIFZNIFNjYWxlIFNldHMiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIlZpcnR1YWwgbWFjaGluZSIgIiIgIiIgIk1pY3Jvc29mdCBBenVyZSAtIFZpcnR1YWwgTWFjaGluZSIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2Ugd29ya2VyCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiWm9uZSAyIiAiIiAiIiAiTWljcm9zb2Z0IEF6dXJlIC0gQXZhaWxhYmlsaXR5IFpvbmUiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiU1FMIERhdGFiYXNlIiAiIiAiIiAiTWljcm9zb2Z0IEF6dXJlIC0gU1FMIERhdGFiYXNlIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGNvbnRhaW5lckluc3RhbmNlIGRiCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJzbmV0LWNhY2hlIiAiIiAiIiAiTWljcm9zb2Z0IEF6dXJlIC0gU3VibmV0IiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiYXZhaWwtY2FjaGUiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBBdmFpbGFiaWxpdHkgU2V0cyIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJBenVyZSBDYWNoZSBmb3IgUmVkaXMiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBDYWNoZSBSZWRpcyIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBjYWNoZQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiU2VydmljZSBCdXMiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBBenVyZSBTZXJ2aWNlIEJ1cyIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSB0b3BpYwogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiSGVhZCBvZmZpY2UiICIiICIiICJNaWNyb3NvZnQgQXp1cmUgLSBPbi1QcmVtaXNlcyIgewogICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgZXJwCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgdmlld3MgewogICAgICAgIGRlcGxveW1lbnQgeCBsaXZlICJBenVyZURlcGxveW1lbnQiICJBIHNpbXBsZSBNaWNyb3NvZnQgQXp1cmUgZGVwbG95bWVudC4iIHsKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgICAgIGF1dG9MYXlvdXQgbHIKICAgICAgICAgICAgcHJvcGVydGllcyB7CiAgICAgICAgICAgICAgICByZW5kZXJpenIuc3R5bGUgYXp1cmUKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICBkZXBsb3ltZW50IHggbmVzdGVkICJBenVyZU5lc3RlZCIgIkV2ZXJ5IE1pY3Jvc29mdCBBenVyZSBncm91cCBraW5kLCBuZXN0ZWQuIiB7CiAgICAgICAgICAgIGluY2x1ZGUgKgogICAgICAgICAgICBhdXRvTGF5b3V0IGxyCiAgICAgICAgICAgIHByb3BlcnRpZXMgewogICAgICAgICAgICAgICAgcmVuZGVyaXpyLnN0eWxlIGF6dXJlCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgc3R5bGVzIHsKICAgICAgICAgICAgZWxlbWVudCAiQXBwbGljYXRpb24iIHsKICAgICAgICAgICAgICAgIHNoYXBlIFJvdW5kZWRCb3gKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJEYXRhYmFzZSIgewogICAgICAgICAgICAgICAgc2hhcGUgQ3lsaW5kZXIKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICB0aGVtZSBodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vc3RydWN0dXJpenIvdGhlbWVzL3JlZnMvaGVhZHMvbWFzdGVyL21pY3Jvc29mdC1henVyZS0yMDI0LjA3LjE1L2ljb25zLmpzb24KICAgIH0KfQ==",
+        "structurizr.inspection.info": "0",
+        "structurizr.inspection.ignore": "0",
+        "structurizr.inspection.warning": "0"
+    },
+    "views": {
+        "configuration": {
+            "branding": {},
+            "styles": {
+                "elements": [
+                    {
+                        "shape": "RoundedBox",
+                        "tag": "Application"
+                    },
+                    {
+                        "shape": "Cylinder",
+                        "tag": "Database"
+                    }
+                ]
+            },
+            "terminology": {},
+            "themes": [
+                "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/microsoft-azure-2024.07.15/icons.json"
+            ]
+        },
+        "deploymentViews": [
+            {
+                "automaticLayout": {
+                    "applied": false,
+                    "edgeSeparation": 0,
+                    "implementation": "Graphviz",
+                    "nodeSeparation": 300,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 300,
+                    "vertices": false
+                },
+                "description": "A simple Microsoft Azure deployment.",
+                "elements": [
+                    {
+                        "id": "20",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "21",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "22",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "23",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "24",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "25",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "26",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "27",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "28",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "29",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "30",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "31",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "33",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "34",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "35",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "37",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "38",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Live",
+                "key": "AzureDeployment",
+                "name": "Deployment View: Online Store - Live",
+                "order": 1,
+                "properties": {
+                    "renderizr.style": "azure"
+                },
+                "relationships": [
+                    {
+                        "id": "32"
+                    },
+                    {
+                        "id": "36"
+                    },
+                    {
+                        "id": "39"
+                    },
+                    {
+                        "id": "40"
+                    },
+                    {
+                        "id": "41"
+                    }
+                ],
+                "softwareSystemId": "2"
+            },
+            {
+                "automaticLayout": {
+                    "applied": false,
+                    "edgeSeparation": 0,
+                    "implementation": "Graphviz",
+                    "nodeSeparation": 300,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 300,
+                    "vertices": false
+                },
+                "description": "Every Microsoft Azure group kind, nested.",
+                "elements": [
+                    {
+                        "id": "42",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "43",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "44",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "45",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "46",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "47",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "48",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "49",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "50",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "51",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "53",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "54",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "55",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "56",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "57",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "58",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "59",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "60",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "62",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "63",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "64",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "65",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "67",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "68",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "71",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "72",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Nested",
+                "key": "AzureNested",
+                "name": "Deployment View: Online Store - Nested",
+                "order": 2,
+                "properties": {
+                    "renderizr.style": "azure"
+                },
+                "relationships": [
+                    {
+                        "id": "52"
+                    },
+                    {
+                        "id": "61"
+                    },
+                    {
+                        "id": "66"
+                    },
+                    {
+                        "id": "69"
+                    },
+                    {
+                        "id": "70"
+                    },
+                    {
+                        "id": "73"
+                    }
+                ],
+                "softwareSystemId": "2"
+            }
+        ]
+    }
+}

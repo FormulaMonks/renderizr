@@ -1,0 +1,1098 @@
+{
+    "configuration": {},
+    "description": "Prototype (#401): deployment views in Oracle Cloud Infrastructure's style.",
+    "documentation": {},
+    "id": 0,
+    "model": {
+        "deploymentNodes": [
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "environment": "Live",
+                                        "id": "23",
+                                        "infrastructureNodes": [
+                                            {
+                                                "environment": "Live",
+                                                "id": "24",
+                                                "name": "Load balancer",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "lb"
+                                                },
+                                                "relationships": [
+                                                    {
+                                                        "description": "Forwards to",
+                                                        "destinationId": "27",
+                                                        "id": "40",
+                                                        "sourceId": "24",
+                                                        "tags": "Relationship",
+                                                        "technology": "HTTPS"
+                                                    }
+                                                ],
+                                                "tags": "Element,Infrastructure Node,Oracle Cloud Infrastructure - Load Balancer"
+                                            }
+                                        ],
+                                        "instances": "1",
+                                        "name": "Public subnet",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "a4a371a8-f13a-4dcd-91f8-119661fb0e46"
+                                        },
+                                        "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Public Subnet"
+                                    },
+                                    {
+                                        "children": [
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "3",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Live",
+                                                        "id": "27",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "liveWeb"
+                                                        },
+                                                        "relationships": [
+                                                            {
+                                                                "description": "Places orders with",
+                                                                "destinationId": "29",
+                                                                "id": "30",
+                                                                "linkedRelationshipId": "12",
+                                                                "sourceId": "27",
+                                                                "technology": "HTTPS"
+                                                            },
+                                                            {
+                                                                "description": "Loads images from",
+                                                                "destinationId": "36",
+                                                                "id": "37",
+                                                                "linkedRelationshipId": "13",
+                                                                "sourceId": "27",
+                                                                "technology": "HTTPS"
+                                                            }
+                                                        ],
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Live",
+                                                "id": "26",
+                                                "instances": "1",
+                                                "name": "Web VM",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "831855a7-de7a-4664-accc-5058322ad103"
+                                                },
+                                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Virtual Machine"
+                                            },
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "4",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Live",
+                                                        "id": "29",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "liveApi"
+                                                        },
+                                                        "relationships": [
+                                                            {
+                                                                "description": "Reads from and writes to",
+                                                                "destinationId": "33",
+                                                                "id": "34",
+                                                                "linkedRelationshipId": "14",
+                                                                "sourceId": "29",
+                                                                "technology": "SQL"
+                                                            }
+                                                        ],
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Live",
+                                                "id": "28",
+                                                "instances": "1",
+                                                "name": "API VM",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "48c3e80e-7a27-4647-b253-09fd96368917"
+                                                },
+                                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Virtual Machine"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "25",
+                                        "instances": "1",
+                                        "name": "App subnet",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "3c661883-56c1-4ef7-8ec2-f9706a357204"
+                                        },
+                                        "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Private Subnet"
+                                    },
+                                    {
+                                        "children": [
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "6",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Live",
+                                                        "id": "33",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "liveDb"
+                                                        },
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Live",
+                                                "id": "32",
+                                                "instances": "1",
+                                                "name": "Autonomous Database",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "6791d563-a5ec-4280-affd-0b58be5fa467"
+                                                },
+                                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Autonomous Database"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "31",
+                                        "instances": "1",
+                                        "name": "DB subnet",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "46bd546d-97b9-4f18-833f-c352cdc4e4c2"
+                                        },
+                                        "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Private Subnet"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "21",
+                                "infrastructureNodes": [
+                                    {
+                                        "environment": "Live",
+                                        "id": "22",
+                                        "name": "Internet gateway",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "igw"
+                                        },
+                                        "relationships": [
+                                            {
+                                                "description": "Routes to",
+                                                "destinationId": "24",
+                                                "id": "39",
+                                                "sourceId": "22",
+                                                "tags": "Relationship"
+                                            }
+                                        ],
+                                        "tags": "Element,Infrastructure Node,Oracle Cloud Infrastructure - Internet Gateway"
+                                    }
+                                ],
+                                "instances": "1",
+                                "name": "vcn-store",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "97431a14-f54e-4cde-a01a-b4e6688089f7"
+                                },
+                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Virtual Cloud Network"
+                            },
+                            {
+                                "containerInstances": [
+                                    {
+                                        "containerId": "7",
+                                        "deploymentGroups": ["Default"],
+                                        "environment": "Live",
+                                        "id": "36",
+                                        "instanceId": 1,
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "3f50fb1d-df2d-4545-9ce3-112c60af57a7"
+                                        },
+                                        "tags": "Container Instance"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "35",
+                                "instances": "1",
+                                "name": "Object Storage",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "97db19ef-e385-4091-bcdd-62fcd5ab340e"
+                                },
+                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Object Storage"
+                            }
+                        ],
+                        "environment": "Live",
+                        "id": "20",
+                        "instances": "1",
+                        "name": "US East (Ashburn)",
+                        "properties": {
+                            "structurizr.dsl.identifier": "bfa6478a-e645-4ecd-80c0-6d8675c4849f"
+                        },
+                        "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Region"
+                    }
+                ],
+                "environment": "Live",
+                "id": "18",
+                "infrastructureNodes": [
+                    {
+                        "environment": "Live",
+                        "id": "19",
+                        "name": "DNS",
+                        "properties": {
+                            "structurizr.dsl.identifier": "dns"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Resolves to",
+                                "destinationId": "22",
+                                "id": "38",
+                                "sourceId": "19",
+                                "tags": "Relationship"
+                            }
+                        ],
+                        "tags": "Element,Infrastructure Node,Oracle Cloud Infrastructure - Domain Name System"
+                    }
+                ],
+                "instances": "1",
+                "name": "Oracle Cloud",
+                "properties": {
+                    "structurizr.dsl.identifier": "cecadec3-54b9-4b20-bbe0-cbfcc6e17442"
+                },
+                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Oracle Cloud"
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "children": [
+                                                    {
+                                                        "children": [
+                                                            {
+                                                                "children": [
+                                                                    {
+                                                                        "children": [
+                                                                            {
+                                                                                "containerInstances": [
+                                                                                    {
+                                                                                        "containerId": "3",
+                                                                                        "deploymentGroups": [
+                                                                                            "Default"
+                                                                                        ],
+                                                                                        "environment": "Nested",
+                                                                                        "id": "50",
+                                                                                        "instanceId": 1,
+                                                                                        "properties": {
+                                                                                            "structurizr.dsl.identifier": "nWeb"
+                                                                                        },
+                                                                                        "relationships": [
+                                                                                            {
+                                                                                                "description": "Places orders with",
+                                                                                                "destinationId": "51",
+                                                                                                "id": "52",
+                                                                                                "linkedRelationshipId": "12",
+                                                                                                "sourceId": "50",
+                                                                                                "technology": "HTTPS"
+                                                                                            }
+                                                                                        ],
+                                                                                        "tags": "Container Instance"
+                                                                                    },
+                                                                                    {
+                                                                                        "containerId": "4",
+                                                                                        "deploymentGroups": [
+                                                                                            "Default"
+                                                                                        ],
+                                                                                        "environment": "Nested",
+                                                                                        "id": "51",
+                                                                                        "instanceId": 1,
+                                                                                        "properties": {
+                                                                                            "structurizr.dsl.identifier": "nApi"
+                                                                                        },
+                                                                                        "relationships": [
+                                                                                            {
+                                                                                                "description": "Reads from and writes to",
+                                                                                                "destinationId": "59",
+                                                                                                "id": "60",
+                                                                                                "linkedRelationshipId": "14",
+                                                                                                "sourceId": "51",
+                                                                                                "technology": "SQL"
+                                                                                            },
+                                                                                            {
+                                                                                                "description": "Publishes to",
+                                                                                                "destinationId": "63",
+                                                                                                "id": "64",
+                                                                                                "linkedRelationshipId": "15",
+                                                                                                "sourceId": "51"
+                                                                                            }
+                                                                                        ],
+                                                                                        "tags": "Container Instance"
+                                                                                    }
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "49",
+                                                                                "instances": "1",
+                                                                                "name": "oke-store",
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "40ebe93a-c806-4934-ab26-87a6ae7b5ec8"
+                                                                                },
+                                                                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Container Engine For Kubernetes"
+                                                                            }
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "48",
+                                                                        "instances": "1",
+                                                                        "name": "Fault domain 1",
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "5235ccb1-bdb8-42f9-b80f-c19d769f2d6d"
+                                                                        },
+                                                                        "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Fault Domain"
+                                                                    },
+                                                                    {
+                                                                        "children": [
+                                                                            {
+                                                                                "children": [
+                                                                                    {
+                                                                                        "containerInstances": [
+                                                                                            {
+                                                                                                "containerId": "5",
+                                                                                                "deploymentGroups": [
+                                                                                                    "Default"
+                                                                                                ],
+                                                                                                "environment": "Nested",
+                                                                                                "id": "56",
+                                                                                                "instanceId": 1,
+                                                                                                "properties": {
+                                                                                                    "structurizr.dsl.identifier": "9641d554-ca7b-44e9-b36a-2061a6156674"
+                                                                                                },
+                                                                                                "relationships": [
+                                                                                                    {
+                                                                                                        "description": "Subscribes to",
+                                                                                                        "destinationId": "63",
+                                                                                                        "id": "65",
+                                                                                                        "linkedRelationshipId": "16",
+                                                                                                        "sourceId": "56"
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "description": "Books invoices in",
+                                                                                                        "destinationId": "68",
+                                                                                                        "id": "69",
+                                                                                                        "linkedRelationshipId": "17",
+                                                                                                        "sourceId": "56",
+                                                                                                        "technology": "HTTPS"
+                                                                                                    }
+                                                                                                ],
+                                                                                                "tags": "Container Instance"
+                                                                                            }
+                                                                                        ],
+                                                                                        "environment": "Nested",
+                                                                                        "id": "55",
+                                                                                        "instances": "1",
+                                                                                        "name": "Virtual machine",
+                                                                                        "properties": {
+                                                                                            "structurizr.dsl.identifier": "3b57b542-288f-463b-9301-2cb9dc0a608f"
+                                                                                        },
+                                                                                        "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Virtual Machine"
+                                                                                    }
+                                                                                ],
+                                                                                "environment": "Nested",
+                                                                                "id": "54",
+                                                                                "instances": "1",
+                                                                                "name": "workers",
+                                                                                "properties": {
+                                                                                    "structurizr.dsl.identifier": "2ddaa322-5d87-4388-b3ae-86feec5e4cc8"
+                                                                                },
+                                                                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Instance Pools"
+                                                                            }
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "53",
+                                                                        "instances": "1",
+                                                                        "name": "Fault domain 2",
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "a9f034b1-8a5b-49d1-9df4-1c215506bec4"
+                                                                        },
+                                                                        "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Fault Domain"
+                                                                    }
+                                                                ],
+                                                                "environment": "Nested",
+                                                                "id": "47",
+                                                                "instances": "1",
+                                                                "name": "AD 1",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "17af238a-c107-4d4a-bc6f-db9e3c8121ee"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Availability Domain"
+                                                            }
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "46",
+                                                        "instances": "1",
+                                                        "name": "App subnet",
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "5501665d-4cd2-43fc-bf1a-ad77df52343b"
+                                                        },
+                                                        "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Private Subnet"
+                                                    },
+                                                    {
+                                                        "children": [
+                                                            {
+                                                                "containerInstances": [
+                                                                    {
+                                                                        "containerId": "6",
+                                                                        "deploymentGroups": [
+                                                                            "Default"
+                                                                        ],
+                                                                        "environment": "Nested",
+                                                                        "id": "59",
+                                                                        "instanceId": 1,
+                                                                        "properties": {
+                                                                            "structurizr.dsl.identifier": "e194ecab-0e09-4ca3-9b83-4725dfb2fa18"
+                                                                        },
+                                                                        "tags": "Container Instance"
+                                                                    }
+                                                                ],
+                                                                "environment": "Nested",
+                                                                "id": "58",
+                                                                "instances": "1",
+                                                                "name": "Autonomous Database",
+                                                                "properties": {
+                                                                    "structurizr.dsl.identifier": "d6b830f6-5018-4ed8-b0ce-f843ff77ae5d"
+                                                                },
+                                                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Autonomous Database"
+                                                            }
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "57",
+                                                        "instances": "1",
+                                                        "name": "DB subnet",
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "0ce729c5-58ef-4aaa-ab37-39a47c8a15a8"
+                                                        },
+                                                        "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Private Subnet"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "45",
+                                                "infrastructureNodes": [
+                                                    {
+                                                        "environment": "Nested",
+                                                        "id": "61",
+                                                        "name": "DRG",
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "drg"
+                                                        },
+                                                        "relationships": [
+                                                            {
+                                                                "description": "Connects over IPSec VPN",
+                                                                "destinationId": "67",
+                                                                "id": "70",
+                                                                "sourceId": "61",
+                                                                "tags": "Relationship"
+                                                            }
+                                                        ],
+                                                        "tags": "Element,Infrastructure Node,Oracle Cloud Infrastructure - Dynamic Routing Gateway"
+                                                    }
+                                                ],
+                                                "instances": "1",
+                                                "name": "vcn-store",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "5d72291d-0909-46cd-abf2-e3e5361fbe90"
+                                                },
+                                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Virtual Cloud Network"
+                                            },
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "8",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "63",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "4d358a9d-267a-47cb-943e-c93f84a629f9"
+                                                        },
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "62",
+                                                "instances": "1",
+                                                "name": "Streaming",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "25a321c8-9585-4ea6-8785-7c1bbc0dcd8c"
+                                                },
+                                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Streaming"
+                                            }
+                                        ],
+                                        "environment": "Nested",
+                                        "id": "44",
+                                        "instances": "1",
+                                        "name": "store-prod",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "4b8612db-ca25-48f4-aa53-aa57b5d88bba"
+                                        },
+                                        "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Compartments"
+                                    }
+                                ],
+                                "environment": "Nested",
+                                "id": "43",
+                                "instances": "1",
+                                "name": "US East (Ashburn)",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "be5b6f37-5c48-4aff-9550-8f53ea6c5e57"
+                                },
+                                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Region"
+                            }
+                        ],
+                        "environment": "Nested",
+                        "id": "42",
+                        "instances": "1",
+                        "name": "contoso",
+                        "properties": {
+                            "structurizr.dsl.identifier": "538805a9-2a81-4dfd-a9bc-43fa1c570e12"
+                        },
+                        "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Tenancy"
+                    }
+                ],
+                "environment": "Nested",
+                "id": "41",
+                "instances": "1",
+                "name": "Oracle Cloud",
+                "properties": {
+                    "structurizr.dsl.identifier": "6c83c09a-f663-4ad7-a042-598bf885780c"
+                },
+                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - Oracle Cloud"
+            },
+            {
+                "containerInstances": [
+                    {
+                        "containerId": "9",
+                        "deploymentGroups": ["Default"],
+                        "environment": "Nested",
+                        "id": "68",
+                        "instanceId": 1,
+                        "properties": {
+                            "structurizr.dsl.identifier": "f15ca495-b146-4148-9b8e-2108997c2b0a"
+                        },
+                        "tags": "Container Instance"
+                    }
+                ],
+                "environment": "Nested",
+                "id": "66",
+                "infrastructureNodes": [
+                    {
+                        "environment": "Nested",
+                        "id": "67",
+                        "name": "CPE",
+                        "properties": {
+                            "structurizr.dsl.identifier": "cpe"
+                        },
+                        "tags": "Element,Infrastructure Node,Oracle Cloud Infrastructure - Customer Premises Equipment"
+                    }
+                ],
+                "instances": "1",
+                "name": "Head office",
+                "properties": {
+                    "structurizr.dsl.identifier": "c9e3beed-34c8-4edb-9b25-78b45f4b8ec9"
+                },
+                "tags": "Element,Deployment Node,Oracle Cloud Infrastructure - OnPremises Data Center"
+            }
+        ],
+        "people": [
+            {
+                "id": "1",
+                "name": "Customer",
+                "properties": {
+                    "structurizr.dsl.identifier": "user"
+                },
+                "relationships": [
+                    {
+                        "description": "Browses",
+                        "destinationId": "3",
+                        "id": "10",
+                        "sourceId": "1",
+                        "tags": "Relationship",
+                        "technology": "HTTPS"
+                    },
+                    {
+                        "description": "Browses",
+                        "destinationId": "2",
+                        "id": "11",
+                        "linkedRelationshipId": "10",
+                        "sourceId": "1",
+                        "technology": "HTTPS"
+                    }
+                ],
+                "tags": "Element,Person"
+            }
+        ],
+        "softwareSystems": [
+            {
+                "containers": [
+                    {
+                        "description": "Serves the shop.",
+                        "documentation": {},
+                        "id": "3",
+                        "name": "Storefront",
+                        "properties": {
+                            "structurizr.dsl.identifier": "web"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Places orders with",
+                                "destinationId": "4",
+                                "id": "12",
+                                "sourceId": "3",
+                                "tags": "Relationship",
+                                "technology": "HTTPS"
+                            },
+                            {
+                                "description": "Loads images from",
+                                "destinationId": "7",
+                                "id": "13",
+                                "sourceId": "3",
+                                "tags": "Relationship",
+                                "technology": "HTTPS"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Node.js"
+                    },
+                    {
+                        "description": "Takes orders.",
+                        "documentation": {},
+                        "id": "4",
+                        "name": "Orders API",
+                        "properties": {
+                            "structurizr.dsl.identifier": "api"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Reads from and writes to",
+                                "destinationId": "6",
+                                "id": "14",
+                                "sourceId": "4",
+                                "tags": "Relationship",
+                                "technology": "SQL"
+                            },
+                            {
+                                "description": "Publishes to",
+                                "destinationId": "8",
+                                "id": "15",
+                                "sourceId": "4",
+                                "tags": "Relationship"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Java"
+                    },
+                    {
+                        "description": "Ships orders.",
+                        "documentation": {},
+                        "id": "5",
+                        "name": "Fulfilment Worker",
+                        "properties": {
+                            "structurizr.dsl.identifier": "worker"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Subscribes to",
+                                "destinationId": "8",
+                                "id": "16",
+                                "sourceId": "5",
+                                "tags": "Relationship"
+                            },
+                            {
+                                "description": "Books invoices in",
+                                "destinationId": "9",
+                                "id": "17",
+                                "sourceId": "5",
+                                "tags": "Relationship",
+                                "technology": "HTTPS"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Python"
+                    },
+                    {
+                        "description": "Stores orders.",
+                        "documentation": {},
+                        "id": "6",
+                        "name": "Orders Database",
+                        "properties": {
+                            "structurizr.dsl.identifier": "db"
+                        },
+                        "tags": "Element,Container,Database",
+                        "technology": "Autonomous Database"
+                    },
+                    {
+                        "description": "Holds images.",
+                        "documentation": {},
+                        "id": "7",
+                        "name": "Product Images",
+                        "properties": {
+                            "structurizr.dsl.identifier": "files"
+                        },
+                        "tags": "Element,Container,Database"
+                    },
+                    {
+                        "description": "Carries order events.",
+                        "documentation": {},
+                        "id": "8",
+                        "name": "Order Events",
+                        "properties": {
+                            "structurizr.dsl.identifier": "topic"
+                        },
+                        "tags": "Element,Container,Queue"
+                    },
+                    {
+                        "description": "Books invoices.",
+                        "documentation": {},
+                        "id": "9",
+                        "name": "ERP",
+                        "properties": {
+                            "structurizr.dsl.identifier": "erp"
+                        },
+                        "tags": "Element,Container,Application",
+                        "technology": "E-Business Suite"
+                    }
+                ],
+                "documentation": {},
+                "id": "2",
+                "name": "Online Store",
+                "properties": {
+                    "structurizr.dsl.identifier": "x"
+                },
+                "tags": "Element,Software System"
+            }
+        ]
+    },
+    "name": "Oracle Cloud Infrastructure provider style",
+    "properties": {
+        "structurizr.inspection.error": "85",
+        "structurizr.dsl": "d29ya3NwYWNlICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgcHJvdmlkZXIgc3R5bGUiICJQcm90b3R5cGUgKCM0MDEpOiBkZXBsb3ltZW50IHZpZXdzIGluIE9yYWNsZSBDbG91ZCBJbmZyYXN0cnVjdHVyZSdzIHN0eWxlLiIgewoKICAgIG1vZGVsIHsKICAgICAgICB1c2VyID0gcGVyc29uICJDdXN0b21lciIKICAgICAgICB4ID0gc29mdHdhcmVTeXN0ZW0gIk9ubGluZSBTdG9yZSIgewogICAgICAgICAgICB3ZWIgPSBjb250YWluZXIgIlN0b3JlZnJvbnQiICJTZXJ2ZXMgdGhlIHNob3AuIiAiTm9kZS5qcyIgIkFwcGxpY2F0aW9uIgogICAgICAgICAgICBhcGkgPSBjb250YWluZXIgIk9yZGVycyBBUEkiICJUYWtlcyBvcmRlcnMuIiAiSmF2YSIgIkFwcGxpY2F0aW9uIgogICAgICAgICAgICB3b3JrZXIgPSBjb250YWluZXIgIkZ1bGZpbG1lbnQgV29ya2VyIiAiU2hpcHMgb3JkZXJzLiIgIlB5dGhvbiIgIkFwcGxpY2F0aW9uIgogICAgICAgICAgICBkYiA9IGNvbnRhaW5lciAiT3JkZXJzIERhdGFiYXNlIiAiU3RvcmVzIG9yZGVycy4iICJBdXRvbm9tb3VzIERhdGFiYXNlIiAiRGF0YWJhc2UiCiAgICAgICAgICAgIGZpbGVzID0gY29udGFpbmVyICJQcm9kdWN0IEltYWdlcyIgIkhvbGRzIGltYWdlcy4iICIiICJEYXRhYmFzZSIKICAgICAgICAgICAgdG9waWMgPSBjb250YWluZXIgIk9yZGVyIEV2ZW50cyIgIkNhcnJpZXMgb3JkZXIgZXZlbnRzLiIgIiIgIlF1ZXVlIgogICAgICAgICAgICBlcnAgPSBjb250YWluZXIgIkVSUCIgIkJvb2tzIGludm9pY2VzLiIgIkUtQnVzaW5lc3MgU3VpdGUiICJBcHBsaWNhdGlvbiIKICAgICAgICB9CiAgICAgICAgdXNlciAtPiB3ZWIgIkJyb3dzZXMiICJIVFRQUyIKICAgICAgICB3ZWIgLT4gYXBpICJQbGFjZXMgb3JkZXJzIHdpdGgiICJIVFRQUyIKICAgICAgICB3ZWIgLT4gZmlsZXMgIkxvYWRzIGltYWdlcyBmcm9tIiAiSFRUUFMiCiAgICAgICAgYXBpIC0+IGRiICJSZWFkcyBmcm9tIGFuZCB3cml0ZXMgdG8iICJTUUwiCiAgICAgICAgYXBpIC0+IHRvcGljICJQdWJsaXNoZXMgdG8iCiAgICAgICAgd29ya2VyIC0+IHRvcGljICJTdWJzY3JpYmVzIHRvIgogICAgICAgIHdvcmtlciAtPiBlcnAgIkJvb2tzIGludm9pY2VzIGluIiAiSFRUUFMiCgogICAgICAgIGxpdmUgPSBkZXBsb3ltZW50RW52aXJvbm1lbnQgIkxpdmUiIHsKICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIk9yYWNsZSBDbG91ZCIgIiIgIiIgIk9yYWNsZSBDbG91ZCBJbmZyYXN0cnVjdHVyZSAtIE9yYWNsZSBDbG91ZCIgewogICAgICAgICAgICAgICAgZG5zID0gaW5mcmFzdHJ1Y3R1cmVOb2RlICJETlMiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBEb21haW4gTmFtZSBTeXN0ZW0iCiAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiVVMgRWFzdCAoQXNoYnVybikiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBSZWdpb24iIHsKICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAidmNuLXN0b3JlIiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gVmlydHVhbCBDbG91ZCBOZXR3b3JrIiB7CiAgICAgICAgICAgICAgICAgICAgICAgIGlndyA9IGluZnJhc3RydWN0dXJlTm9kZSAiSW50ZXJuZXQgZ2F0ZXdheSIgIiIgIiIgIk9yYWNsZSBDbG91ZCBJbmZyYXN0cnVjdHVyZSAtIEludGVybmV0IEdhdGV3YXkiCiAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJQdWJsaWMgc3VibmV0IiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gUHVibGljIFN1Ym5ldCIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgbGIgPSBpbmZyYXN0cnVjdHVyZU5vZGUgIkxvYWQgYmFsYW5jZXIiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBMb2FkIEJhbGFuY2VyIgogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJBcHAgc3VibmV0IiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gUHJpdmF0ZSBTdWJuZXQiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJXZWIgVk0iICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBWaXJ0dWFsIE1hY2hpbmUiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBsaXZlV2ViID0gY29udGFpbmVySW5zdGFuY2Ugd2ViCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiQVBJIFZNIiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gVmlydHVhbCBNYWNoaW5lIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbGl2ZUFwaSA9IGNvbnRhaW5lckluc3RhbmNlIGFwaQogICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJEQiBzdWJuZXQiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBQcml2YXRlIFN1Ym5ldCIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkF1dG9ub21vdXMgRGF0YWJhc2UiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBBdXRvbm9tb3VzIERhdGFiYXNlIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbGl2ZURiID0gY29udGFpbmVySW5zdGFuY2UgZGIKICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiT2JqZWN0IFN0b3JhZ2UiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBPYmplY3QgU3RvcmFnZSIgewogICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBmaWxlcwogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBkbnMgLT4gaWd3ICJSZXNvbHZlcyB0byIKICAgICAgICAgICAgaWd3IC0+IGxiICJSb3V0ZXMgdG8iCiAgICAgICAgICAgIGxiIC0+IGxpdmVXZWIgIkZvcndhcmRzIHRvIiAiSFRUUFMiCiAgICAgICAgfQoKICAgICAgICBuZXN0ZWQgPSBkZXBsb3ltZW50RW52aXJvbm1lbnQgIk5lc3RlZCIgewogICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiT3JhY2xlIENsb3VkIiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gT3JhY2xlIENsb3VkIiB7CiAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiY29udG9zbyIgIiIgIiIgIk9yYWNsZSBDbG91ZCBJbmZyYXN0cnVjdHVyZSAtIFRlbmFuY3kiIHsKICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiVVMgRWFzdCAoQXNoYnVybikiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBSZWdpb24iIHsKICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInN0b3JlLXByb2QiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBDb21wYXJ0bWVudHMiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJ2Y24tc3RvcmUiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBWaXJ0dWFsIENsb3VkIE5ldHdvcmsiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiQXBwIHN1Ym5ldCIgIiIgIiIgIk9yYWNsZSBDbG91ZCBJbmZyYXN0cnVjdHVyZSAtIFByaXZhdGUgU3VibmV0IiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJBRCAxIiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gQXZhaWxhYmlsaXR5IERvbWFpbiIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkZhdWx0IGRvbWFpbiAxIiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gRmF1bHQgRG9tYWluIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIm9rZS1zdG9yZSIgIiIgIiIgIk9yYWNsZSBDbG91ZCBJbmZyYXN0cnVjdHVyZSAtIENvbnRhaW5lciBFbmdpbmUgRm9yIEt1YmVybmV0ZXMiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbldlYiA9IGNvbnRhaW5lckluc3RhbmNlIHdlYgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBuQXBpID0gY29udGFpbmVySW5zdGFuY2UgYXBpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkZhdWx0IGRvbWFpbiAyIiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gRmF1bHQgRG9tYWluIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIndvcmtlcnMiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBJbnN0YW5jZSBQb29scyIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiVmlydHVhbCBtYWNoaW5lIiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gVmlydHVhbCBNYWNoaW5lIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSB3b3JrZXIKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiREIgc3VibmV0IiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gUHJpdmF0ZSBTdWJuZXQiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkF1dG9ub21vdXMgRGF0YWJhc2UiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBBdXRvbm9tb3VzIERhdGFiYXNlIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBkYgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRyZyA9IGluZnJhc3RydWN0dXJlTm9kZSAiRFJHIiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gRHluYW1pYyBSb3V0aW5nIEdhdGV3YXkiCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiU3RyZWFtaW5nIiAiIiAiIiAiT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIC0gU3RyZWFtaW5nIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgdG9waWMKICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiSGVhZCBvZmZpY2UiICIiICIiICJPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgLSBPblByZW1pc2VzIERhdGEgQ2VudGVyIiB7CiAgICAgICAgICAgICAgICBjcGUgPSBpbmZyYXN0cnVjdHVyZU5vZGUgIkNQRSIgIiIgIiIgIk9yYWNsZSBDbG91ZCBJbmZyYXN0cnVjdHVyZSAtIEN1c3RvbWVyIFByZW1pc2VzIEVxdWlwbWVudCIKICAgICAgICAgICAgICAgIGNvbnRhaW5lckluc3RhbmNlIGVycAogICAgICAgICAgICB9CiAgICAgICAgICAgIGRyZyAtPiBjcGUgIkNvbm5lY3RzIG92ZXIgSVBTZWMgVlBOIgogICAgICAgIH0KICAgIH0KCiAgICB2aWV3cyB7CiAgICAgICAgZGVwbG95bWVudCB4IGxpdmUgIk9yYWNsZURlcGxveW1lbnQiICJBIHNpbXBsZSBPcmFjbGUgQ2xvdWQgSW5mcmFzdHJ1Y3R1cmUgZGVwbG95bWVudC4iIHsKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgICAgIGF1dG9MYXlvdXQgbHIKICAgICAgICAgICAgcHJvcGVydGllcyB7CiAgICAgICAgICAgICAgICByZW5kZXJpenIuc3R5bGUgb3JhY2xlLWNsb3VkCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgZGVwbG95bWVudCB4IG5lc3RlZCAiT3JhY2xlTmVzdGVkIiAiRXZlcnkgT3JhY2xlIENsb3VkIEluZnJhc3RydWN0dXJlIGdyb3VwIGtpbmQsIG5lc3RlZC4iIHsKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgICAgIGF1dG9MYXlvdXQgbHIKICAgICAgICAgICAgcHJvcGVydGllcyB7CiAgICAgICAgICAgICAgICByZW5kZXJpenIuc3R5bGUgb3JhY2xlLWNsb3VkCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgc3R5bGVzIHsKICAgICAgICAgICAgZWxlbWVudCAiQXBwbGljYXRpb24iIHsKICAgICAgICAgICAgICAgIHNoYXBlIFJvdW5kZWRCb3gKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJEYXRhYmFzZSIgewogICAgICAgICAgICAgICAgc2hhcGUgQ3lsaW5kZXIKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICB0aGVtZSBodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vc3RydWN0dXJpenIvdGhlbWVzL3JlZnMvaGVhZHMvbWFzdGVyL29yYWNsZS1jbG91ZC1pbmZyYXN0cnVjdHVyZS0yMDIzLjA0LjAxL3RoZW1lLmpzb24KICAgIH0KfQ==",
+        "structurizr.inspection.info": "0",
+        "structurizr.inspection.ignore": "0",
+        "structurizr.inspection.warning": "0"
+    },
+    "views": {
+        "configuration": {
+            "branding": {},
+            "styles": {
+                "elements": [
+                    {
+                        "shape": "RoundedBox",
+                        "tag": "Application"
+                    },
+                    {
+                        "shape": "Cylinder",
+                        "tag": "Database"
+                    }
+                ]
+            },
+            "terminology": {},
+            "themes": [
+                "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/oracle-cloud-infrastructure-2023.04.01/theme.json"
+            ]
+        },
+        "deploymentViews": [
+            {
+                "automaticLayout": {
+                    "applied": false,
+                    "edgeSeparation": 0,
+                    "implementation": "Graphviz",
+                    "nodeSeparation": 300,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 300,
+                    "vertices": false
+                },
+                "description": "A simple Oracle Cloud Infrastructure deployment.",
+                "elements": [
+                    {
+                        "id": "18",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "19",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "20",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "21",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "22",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "23",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "24",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "25",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "26",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "27",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "28",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "29",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "31",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "32",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "33",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "35",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "36",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Live",
+                "key": "OracleDeployment",
+                "name": "Deployment View: Online Store - Live",
+                "order": 1,
+                "properties": {
+                    "renderizr.style": "oracle-cloud"
+                },
+                "relationships": [
+                    {
+                        "id": "30"
+                    },
+                    {
+                        "id": "34"
+                    },
+                    {
+                        "id": "37"
+                    },
+                    {
+                        "id": "38"
+                    },
+                    {
+                        "id": "39"
+                    },
+                    {
+                        "id": "40"
+                    }
+                ],
+                "softwareSystemId": "2"
+            },
+            {
+                "automaticLayout": {
+                    "applied": false,
+                    "edgeSeparation": 0,
+                    "implementation": "Graphviz",
+                    "nodeSeparation": 300,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 300,
+                    "vertices": false
+                },
+                "description": "Every Oracle Cloud Infrastructure group kind, nested.",
+                "elements": [
+                    {
+                        "id": "41",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "42",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "43",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "44",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "45",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "46",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "47",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "48",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "49",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "50",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "51",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "53",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "54",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "55",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "56",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "57",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "58",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "59",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "61",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "62",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "63",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "66",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "67",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "68",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Nested",
+                "key": "OracleNested",
+                "name": "Deployment View: Online Store - Nested",
+                "order": 2,
+                "properties": {
+                    "renderizr.style": "oracle-cloud"
+                },
+                "relationships": [
+                    {
+                        "id": "52"
+                    },
+                    {
+                        "id": "60"
+                    },
+                    {
+                        "id": "64"
+                    },
+                    {
+                        "id": "65"
+                    },
+                    {
+                        "id": "69"
+                    },
+                    {
+                        "id": "70"
+                    }
+                ],
+                "softwareSystemId": "2"
+            }
+        ]
+    }
+}
