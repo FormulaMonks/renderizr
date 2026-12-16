@@ -23,9 +23,8 @@
  */
 
 /**
- * Folder and Component: a main rectangle with smaller ones sticking out of
- * it, a tab on top and two blocks on the left. The silhouette is the union, so
- * an edge end meets the tab or a block where they stick out.
+ * Folder and Component. The silhouette is the union of the parts, so an edge
+ * end meets the tab or a block where they stick out.
  */
 
 import {
@@ -40,14 +39,9 @@ import {
 } from "./outline";
 import type { Segment } from "./types";
 
-/** A quarter turn in radians: the sweep of every rounded corner. */
 const QUARTER = Math.PI / 2;
 
-/**
- * A tab's three outer sides with rounded corners, from `(x, base)` up to
- * `top`, across `width` and back down: the part of a rounded rectangle that
- * sticks out above `base`. Rotating it a quarter turn gives the blocks.
- */
+/** The part of a rounded rectangle that sticks out above `base`. */
 function tab(
     x: number,
     base: number,
@@ -101,7 +95,6 @@ function block(
     ];
 }
 
-/** Upstream's folder tab: a third of the width, 10 in, half above the body. */
 export const folder: ShapeBuilder = (width, height) => {
     const tabX = Math.min(10, width / 12);
     const tabWidth = width / 3;
@@ -139,11 +132,6 @@ export const folder: ShapeBuilder = (width, height) => {
     };
 };
 
-/**
- * Upstream's component: a main rectangle from `w/12`, and two blocks `w/6`
- * wide and `h/8` tall straddling its left side, at `0.075h` and `h/4`. The
- * label is centered on the main rectangle and kept clear of the blocks.
- */
 export const component: ShapeBuilder = (width, height) => {
     const mainX = width / 12;
     const mainRadius = Math.min(10, 0.075 * height, (width - mainX) / 2);

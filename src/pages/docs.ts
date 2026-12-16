@@ -16,33 +16,30 @@ import { inOtherWorkspace, workspaceOf } from "../workspace-trail";
 import styles from "./docs.module.css";
 import { showDisclaimer } from "../components/disclaimer";
 
+/** The documentation page: each section split into pages, with menu and pager. */
+
 const HEADING_TAG = /^H[1-6]$/;
 const SECTION_PARAM = "section";
 const SUBSECTION_PARAM = "subsection";
 
-/** A documentation section, as the build rendered it. */
 type DocSection = {
-    /** The id the section is addressed by, its scope's slug path in front. */
     id: string;
     scope: DocumentationScope;
     title: string;
-    /** The HTML the build rendered (ADR 31). */
+    /** Rendered by the build (ADR 31). */
     html: string;
 };
 
-/** A slice of a rendered section: one "page" of documentation. */
+/** One page of a rendered section. */
 type PageGroup = {
     id: string;
     title: string;
-    /** Content that precedes the first page boundary. */
+    /** Content before the first page boundary. */
     isIntro: boolean;
-    /** The heading that opens the page, if any. */
     heading: HTMLElement | null;
-    /** Top level blocks belonging to the page. */
     nodes: HTMLElement[];
 };
 
-/** One entry of the ordered, cross-section page sequence. */
 type FlatPage = {
     id: string;
     title: string;
@@ -50,7 +47,6 @@ type FlatPage = {
     sectionId: string;
     sectionTitle: string;
     scope: DocumentationScope;
-    /** Index of the page inside its own section. */
     groupIndex: number;
 };
 
@@ -60,22 +56,15 @@ type DocsMenuItem = {
     items?: DocsMenuItem[];
     selectable?: boolean;
     kind: "scope" | "section" | "page" | "heading";
-    /** Page this entry navigates to; `-1` for "on this page" anchors. */
+    /** `-1` for "on this page" anchors. */
     pageIndex: number;
     headingId: string | null;
 };
 
-/**
- * What a documentation scope is called in the menu and the pager: the
- * workspace's own goes by the workspace's name while it has one.
- */
 const scopeTitle = (scope: DocumentationScope) =>
     scope.name || scopeLabel(scope);
 
-/**
- * The scope's slug path, and the paths of the scopes above it, nearest
- * first: the path minus one trailing segment at a time.
- */
+/** The slug paths of the scopes above `path`, nearest first. */
 const ancestorPaths = (path: string) => {
     const segments = path.split("/");
     return segments
@@ -88,10 +77,8 @@ const isHeading = (element: Element) => HEADING_TAG.test(element.tagName);
 const headingLevel = (element: Element) => Number(element.tagName.slice(1));
 
 /**
- * Every heading a block of a page holds: the block itself when it is one,
- * and the headings inside its collapsed sections. A link or an address
- * reaches all of them; only the block itself opens a page or joins the
- * menu.
+ * Includes the headings in collapsed sections: links reach them, but only the
+ * block itself opens a page or joins the menu.
  */
 const headingsIn = (block: HTMLElement): HTMLElement[] => [
     ...(isHeading(block) ? [block] : []),
@@ -110,12 +97,8 @@ const escapeHtml = (value: string) =>
         .replace(/"/g, "&quot;");
 
 /**
- * Split a rendered section into pages.
- *
- * The build shifts every heading one level, so the leading `#` of a section
- * is an `h2`, and that heading is the section title and never a page boundary. Every
- * heading at the shallowest remaining level opens a new page; anything before
- * the first of them is the section's intro.
+ * The section title never opens a page. Each heading at the shallowest
+ * remaining level does, and what comes before the first is the intro.
  */
 function splitIntoPages(root: HTMLElement | null): PageGroup[] {
     // The footnotes list belongs to whichever page is on screen.
@@ -125,9 +108,8 @@ function splitIntoPages(root: HTMLElement | null): PageGroup[] {
     if (!blocks.length) return [];
 
     const headings = blocks.filter(isHeading);
-    // The first heading is the section title only when nothing below it is as
-    // shallow; a document that opens straight into `## Something` has no title
-    // of its own, and that heading is a page boundary like any other.
+    // A document that opens straight into `## Something` has no title, and
+    // that heading opens a page like any other.
     const [first, ...rest] = headings;
     const titleHeading =
         first &&
@@ -170,8 +152,7 @@ function splitIntoPages(root: HTMLElement | null): PageGroup[] {
         current.nodes.push(block);
     }
 
-    // An intro holding nothing but the section title is not worth a page of
-    // its own; the section entry then opens on the first real page.
+    // An intro holding only the section title gets no page of its own.
     const [intro] = pages;
     if (
         pages.length > 1 &&
@@ -185,7 +166,6 @@ function splitIntoPages(root: HTMLElement | null): PageGroup[] {
     return pages;
 }
 
-/** Re-tag an element, keeping its id, classes and content. */
 function retag(element: HTMLElement, level: number): HTMLElement {
     const tag = `h${level}`;
     if (element.tagName.toLowerCase() === tag) return element;
@@ -201,18 +181,8 @@ function retag(element: HTMLElement, level: number): HTMLElement {
 }
 
 /**
- * Renumber each page's headings so they start at `h1`.
- *
- * A page is its own document here — one is on screen at a time — but the
- * levels its headings carry are the ones they had within the whole section.
- * That left a page titled by an `<h4>` sitting under no `h1`, `h2` or `h3`: a
- * broken outline for a screen reader, and a title that reads as a footnote.
- *
- * The mapping is order-preserving. The shallowest level on the page becomes
- * `h1`, the next distinct one `h2`, and so on, so relative nesting — which is
- * what the sidebar tree is built from — comes out unchanged. The headings
- * inside the page's collapsed sections take part, so they keep their place
- * in the outline.
+ * A page titled by an `h4` under no `h1` broke the screen reader outline. The
+ * map keeps the order of levels, so the menu's nesting stays the same.
  */
 function normalizeHeadingLevels(groups: PageGroup[]): void {
     for (const group of groups) {
@@ -241,7 +211,6 @@ function normalizeHeadingLevels(groups: PageGroup[]): void {
     }
 }
 
-/** Nest the "on this page" headings by their level. */
 function buildHeadingTree(headings: HTMLElement[]): DocsMenuItem[] {
     const roots: DocsMenuItem[] = [];
     const stack: { level: number; item: DocsMenuItem }[] = [];
@@ -285,21 +254,14 @@ export default class Docs extends Page {
     /** `section:heading` -> the page that holds it, across every section. */
     #headingIndex = new Map<string, number>();
     #modelBuilt = false;
-    /** The documentation scopes that carry sections, in model order. */
     #scopes: DocumentationScope[] = [];
-    /** Each scope's entry in the scope tree, by slug path. */
     #scopeItems = new Map<string, DocsMenuItem>();
-    /** Each scope's section entries, by slug path. */
     #scopeSections = new Map<string, DocsMenuItem[]>();
-    /**
-     * Whether the menu is a scope tree. A workspace whose elements carry no
-     * sections keeps the flat list of its own sections.
-     */
+    /** False keeps the flat list when no element carries sections. */
     #scoped = false;
 
     #groups: PageGroup[] = [];
     #renderedSectionId: string | null = null;
-    /** Heading id of the rendered section -> the page that holds it. */
     #headingPages = new Map<string, number>();
     #footnotes: PageFootnotes | null = null;
     #currentIndex = -1;
@@ -313,7 +275,6 @@ export default class Docs extends Page {
     constructor(
         container: HTMLElement | null = null,
         name = "Docs",
-        /** The documentation scopes, their sections rendered by the build. */
         scopes: DocumentationScope[] = [],
     ) {
         super(container, name);
@@ -331,18 +292,12 @@ export default class Docs extends Page {
             .map((section) => ({
                 id: scopedId(scope.path, sectionId(section)),
                 scope,
-                // The build gave every section its title: its own, its first
-                // heading or its file name.
                 title: section.title,
                 html: section.content,
             }));
     }
 
-    /**
-     * Put every section on a detached element once, and derive the table of
-     * contents from the real heading elements and the ids the build gave
-     * them.
-     */
+    /** Parses each section once, off screen, for the build's heading ids. */
     #buildModel() {
         if (this.#modelBuilt) return;
         this.#modelBuilt = true;
@@ -362,8 +317,6 @@ export default class Docs extends Page {
                 id: `section:${section.id}`,
                 title: section.title,
                 kind: "section",
-                // The section entry addresses its first page — the intro when
-                // there is one, otherwise the first real page.
                 pageIndex: groups.length ? this.#flatPages.length : -1,
                 headingId: null,
                 items: [],
@@ -423,7 +376,6 @@ export default class Docs extends Page {
                 headingId: null,
                 items: [],
             };
-            // A scope entry opens its first page.
             if (scopeItem.pageIndex < 0)
                 scopeItem.pageIndex = sectionItem.pageIndex;
             this.#scopeItems.set(path, scopeItem);
@@ -451,8 +403,7 @@ export default class Docs extends Page {
             );
             if (exact >= 0) return exact;
 
-            // Not a page but a heading somewhere inside one — where a link
-            // from another section (`01-context.md#intake-criteria`) points.
+            // A heading inside a page, as a link from another section has.
             const holder = this.#headingIndex.get(`${sectionId}:${pageId}`);
             if (holder !== undefined) {
                 this.#pendingHeadingId = pageId;
@@ -465,7 +416,6 @@ export default class Docs extends Page {
         );
         if (first >= 0) return first;
 
-        // An unknown section of a known scope opens that scope's first page.
         const scope = [sectionId, ...ancestorPaths(sectionId)].find((path) =>
             this.#scopeItems.has(path),
         );
@@ -536,11 +486,7 @@ export default class Docs extends Page {
         current?.heading?.classList.add(styles.pageHeading);
     }
 
-    /**
-     * Rebuild the three-level menu: section -> page -> the headings of the
-     * page on screen. Only the page being read carries anchors; the rest of
-     * the tree would be a wall of links to content nobody is looking at.
-     */
+    /** Only the page on screen carries heading anchors, to keep the menu short. */
     #syncMenu(index: number, headings: HTMLElement[]) {
         for (const sectionItem of this.#menuItems) {
             const pages = this.#sectionPages.get(sectionItem.id) ?? [];
@@ -569,12 +515,7 @@ export default class Docs extends Page {
         if (owner) this.#menu?.setActive(owner);
     }
 
-    /**
-     * The scope tree: the workspace and each software system at the top
-     * level, a scope under the nearest scope above it. Only `current` holds
-     * its sections; every other scope is one entry, holding only the scopes
-     * under it.
-     */
+    /** Only `current` holds its sections; other scopes hold only their children. */
     #scopeTree(current: DocumentationScope): DocsMenuItem[] {
         const roots: DocsMenuItem[] = [];
 
@@ -650,11 +591,7 @@ export default class Docs extends Page {
         this.#spy.render();
     }
 
-    /**
-     * Upstream already gives every rendered heading a `scroll-margin-top` that
-     * clears the sticky header, so `scrollIntoView` lands in the right place
-     * without any arithmetic here.
-     */
+    /** Upstream's `scroll-margin-top` already clears the sticky header. */
     #scrollToHeading(id: string | null) {
         if (!id) return;
 
@@ -678,9 +615,8 @@ export default class Docs extends Page {
         const target = this.#flatPages[index];
         this.#currentIndex = index;
 
-        // Taken now: the menu and the URL updates below both re-enter this
-        // method for the page already being shown, and that path consumes a
-        // pending heading of its own.
+        // Taken now: the menu and URL updates below re-enter this method, and
+        // that path consumes a pending heading of its own.
         const heading = this.#pendingHeadingId;
         this.#pendingHeadingId = null;
 
@@ -698,8 +634,6 @@ export default class Docs extends Page {
 
         const breadcrumb = document.getElementById("docs-breadcrumb");
         if (breadcrumb) {
-            // An element's scope leads, by type and name; the workspace's
-            // adds nothing.
             breadcrumb.textContent = [
                 target.scope.type === "Workspace"
                     ? ""
@@ -714,8 +648,6 @@ export default class Docs extends Page {
         this.#syncMenu(index, headings);
         this.#setUrl(target, push);
 
-        // A new page starts at its top, unless the reader followed a link to
-        // something further down it.
         if (heading) this.#scrollToHeading(heading);
         else window.scrollTo({ top: 0 });
 
@@ -731,15 +663,9 @@ export default class Docs extends Page {
         this.#goToPage(item.pageIndex);
     };
 
-    /**
-     * A link inside the content pointing at a heading on another page of the
-     * same section — a document's own table of contents, typically.
-     * `MarkdownRenderer` has already scrolled to it, which does nothing while
-     * the target is hidden; turn it into a page change instead.
-     */
+    /** `MarkdownRenderer` cannot scroll to a heading on a hidden page. */
     #onContentClick = (event: Event) => {
-        // Not necessarily an HTMLElement: clicking the icon inside an alert
-        // box targets an SVGElement. `Element` is what `closest()` needs.
+        // The icon inside an alert box is an SVGElement, not an HTMLElement.
         const target = event.target;
         if (!(target instanceof Element)) return;
 
@@ -757,8 +683,6 @@ export default class Docs extends Page {
     };
 
     #onPagerClick = (event: Event) => {
-        // The pager buttons wrap several spans, and a click lands on whichever
-        // one was under the pointer.
         const target = event.target;
         if (!(target instanceof Element)) return;
 

@@ -68,7 +68,7 @@ A rendered page opens from `file://`, as one self-contained file, offline, under
 
 A comment is a smell: it says what the code could not. Before writing one, try a better name, a smaller function or a test.
 
-- No comment runs past two lines of prose. `pnpm lint:comments` enforces it in code, CSS, YAML and shell; JSDoc type tags (`@param {string} name`) and `biome-ignore` reasons do not count.
+- No comment runs past two lines of prose. `pnpm lint:comments` enforces it in code, CSS, YAML and shell; JSDoc type tags (`@param {string} name`), `biome-ignore` reasons and license notices do not count. Keep a notice from code we derive whole, as its license asks.
 - Every module opens with a docblock of one or two lines saying what it is for.
 - A comment says why, never what. When a line exists because of a bug, name the bug in a few words. That is the reason the next reader will want to delete the line.
 - Cite decisions by number in parentheses where the code carries them out: `(ADR 3)`, `(spec 9.7)`. The ADR holds the reasoning; the comment only points at it.

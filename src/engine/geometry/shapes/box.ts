@@ -20,10 +20,7 @@
  * path data, a content area and side spans instead of JointJS cells.
  */
 
-/**
- * Box and RoundedBox: a rectangle with corners of radius 1 and 20. Upstream
- * draws an unknown shape as a Box too.
- */
+/** Box and RoundedBox. */
 
 import {
     insetSpans,
@@ -36,7 +33,6 @@ import {
 /** Upstream's Box is not square-cornered: `createBox` is called with 1. */
 const BOX_RADIUS = 1;
 
-/** The RoundedBox corner radius. */
 const ROUNDED_BOX_RADIUS = 20;
 
 const rounded =

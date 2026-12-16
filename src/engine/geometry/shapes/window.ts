@@ -26,9 +26,8 @@
  */
 
 /**
- * WebBrowser, Window, Terminal and Shell: a frame painted in the stroke color
- * with a title bar of three buttons over a panel in the background color, and
- * a plain rounded rectangle for Shell. The label fills the panel.
+ * WebBrowser, Window, Terminal and Shell. Unlike upstream, the frame never
+ * overhangs the element by the stroke width.
  */
 
 import {
@@ -44,23 +43,15 @@ import {
 } from "./outline";
 import type { ShapePart } from "./types";
 
-/** The title bar's height, above the panel. */
 const BAR = 40;
 
-/** The corner radius of the frame, the panel, the URL bar and the Shell. */
 const RADIUS = 10;
 
-/** The three title bar buttons: radius 10, 30 apart, centered 20 down. */
 const BUTTONS = [20, 50, 80]
     .map((x) => pathOf(ellipse(point(x, 20), 10, 10)))
     .join(" ");
 
-/**
- * The `>_` prompt upstream writes in Courier New bold 50 centered on `x`, on
- * the baseline `baseline`: a chevron in the left character cell and a bar
- * below the baseline in the right one. A path needs no font, and a missing
- * Courier New would otherwise move it.
- */
+/** Upstream writes `>_` in Courier New; a path stays put without the font. */
 const prompt = (x: number, baseline: number): ShapePart => ({
     d: [
         pathOf(
@@ -81,7 +72,6 @@ const prompt = (x: number, baseline: number): ShapePart => ({
     paint: "ink",
 });
 
-/** The frame and panel every windowed shape shares, plus its extras. */
 function windowed(
     width: number,
     height: number,
@@ -137,11 +127,10 @@ export const webBrowser: ShapeBuilder = (width, height, strokeWidth) =>
 export const window: ShapeBuilder = (width, height, strokeWidth) =>
     windowed(width, height, strokeWidth, [buttons]);
 
-/** A Window with the prompt in the panel's top-left, under the buttons. */
 export const terminal: ShapeBuilder = (width, height, strokeWidth) =>
     windowed(width, height, strokeWidth, [prompt(50, 90), buttons]);
 
-/** A rounded rectangle with the prompt in its top-left; the label can overlap it. */
+/** The label can overlap the prompt. */
 export const shell: ShapeBuilder = (width, height) => {
     const segments = roundedRect(0, 0, width, height, RADIUS);
     return {

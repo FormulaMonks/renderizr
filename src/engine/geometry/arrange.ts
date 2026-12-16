@@ -1,17 +1,13 @@
 /**
- * Arranging a selection in edit mode (spec 13): align, distribute and
- * nudge, as pure geometry over the selected elements' boxes in selection
- * order, the reference element first. Each answers with the new top-left
- * of every element it moves, in whole units, and leaves the rest out.
+ * Align, distribute and nudge a selection in edit mode (spec 13), answering
+ * with whole-unit top-lefts of the elements that move.
  */
-
 import type { MiddleBounds } from "./bounds";
 import type { Point } from "./shapes/types";
 
 /** An element's box in model units, with its id and its middle line. */
 export type ArrangedBox = MiddleBounds & { id: string };
 
-/** Where align lines the selection up (spec 13.1). */
 export type AlignEdge =
     | "left"
     | "center"
@@ -20,19 +16,15 @@ export type AlignEdge =
     | "middle"
     | "bottom";
 
-/** Which way distribute spaces the selection (spec 13.2). */
 export type DistributeAxis = "horizontal" | "vertical";
 
-/** How many elements align needs (spec 13.1). */
 export const ALIGN_MINIMUM = 2;
 
-/** How many elements distribute needs (spec 13.2). */
 export const DISTRIBUTE_MINIMUM = 3;
 
-/** The new top-left of each element moved, by id. */
 export type Positions = Map<string, Point>;
 
-/** Which axis each edge aligns on, and how far along the box it measures. */
+/** How far along the box each edge measures. */
 const EDGES: Record<AlignEdge, ["x" | "y", number]> = {
     left: ["x", 0],
     center: ["x", 0.5],
@@ -52,7 +44,6 @@ const offsetOf = (box: ArrangedBox, edge: AlignEdge) => {
         : box[size(axis)] * along;
 };
 
-/** `positions` with `box` moved to `at` on `axis`, when that moves it. */
 function place(
     positions: Positions,
     box: ArrangedBox,
@@ -64,8 +55,8 @@ function place(
 }
 
 /**
- * Align `boxes` on `edge` (spec 13.1): sides with the outermost element,
- * centers with the first; the vertical center is each box's middle line.
+ * Sides align on the outermost element, centers on the reference element;
+ * the vertical center is each box's middle line.
  */
 export function align(
     boxes: readonly ArrangedBox[],
@@ -88,8 +79,8 @@ export function align(
 }
 
 /**
- * Distribute `boxes` along `axis` (spec 13.2) with equal gaps between the
- * outermost two; vertically, icon centers when boxes carry a middle line.
+ * The outermost two stay; gaps between neighbors come out equal. Vertically,
+ * icon centers spread evenly when boxes carry a middle line.
  */
 export function distribute(
     boxes: readonly ArrangedBox[],
@@ -117,13 +108,12 @@ export function distribute(
 }
 
 /**
- * `boxes` moved so their middle lines are evenly spaced, the outermost two
- * staying, neighbors by middle line and a tie by selection order.
+ * Middle lines evenly spaced, the outermost two staying. `sort` is stable,
+ * so a tie keeps the selection order.
  */
 function distributeMiddles(boxes: readonly ArrangedBox[]): Positions {
     const positions: Positions = new Map();
     const middle = (box: ArrangedBox) => box.y + offsetOf(box, "middle");
-    // `sort` is stable, so a tie keeps the selection order.
     const sorted = [...boxes].sort((a, b) => middle(a) - middle(b));
     const first = middle(sorted[0]);
     const step =
@@ -135,10 +125,7 @@ function distributeMiddles(boxes: readonly ArrangedBox[]): Positions {
     return positions;
 }
 
-/**
- * Move every box by `step` (spec 13.3), from where it is and with no
- * snapping: 5 units for an arrow key, 50 with Shift.
- */
+/** No snapping (spec 13.3). */
 export function nudge(boxes: readonly ArrangedBox[], step: Point): Positions {
     return new Map(
         boxes.map((box) => [box.id, { x: box.x + step.x, y: box.y + step.y }]),

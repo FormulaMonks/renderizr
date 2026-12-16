@@ -39,10 +39,7 @@ import {
 } from "./outline";
 import type { Point } from "./types";
 
-/**
- * Both shapes come to a point in the middle of their left and right sides, so
- * edge ends keep to the middle half of every side.
- */
+/** Both come to a point mid-side, so edge ends keep to the middle half. */
 function pointed(
     width: number,
     height: number,
@@ -59,10 +56,7 @@ function pointed(
     };
 }
 
-/**
- * A flat-topped hexagon with its corners a quarter of the way in, which is
- * regular in the `w × floor(w·√3/2)` box upstream draws it in.
- */
+/** Regular in the box `regularHexagon` gives. */
 export const hexagon: ShapeBuilder = (width, height) =>
     pointed(width, height, [
         point(width / 4, 0),
@@ -73,13 +67,11 @@ export const hexagon: ShapeBuilder = (width, height) =>
         point(0, height / 2),
     ]);
 
-/** The box a regular flat-topped hexagon fills: `floor(w·√3/2)` tall. */
 export const regularHexagon: SizeRule = (width) => ({
     width,
     height: Math.floor((width * Math.sqrt(3)) / 2),
 });
 
-/** A rhombus through the middle of each side. */
 export const diamond: ShapeBuilder = (width, height) =>
     pointed(width, height, [
         point(width / 2, 0),

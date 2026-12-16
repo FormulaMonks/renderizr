@@ -26,10 +26,8 @@
  */
 
 /**
- * Person and Robot: a head on a body, with two arm lines. Upstream draws both
- * in a `w × w` box (`shapeSize` keeps that rule), the body the lower 60% of it
- * and the label in the body. The silhouette is the union of head and body, so
- * an edge end meets the head when it comes from above.
+ * Person and Robot. The silhouette is the union of head and body, so an edge
+ * end that comes from above meets the head.
  */
 
 import {
@@ -47,23 +45,18 @@ import {
 } from "./outline";
 import type { Segment } from "./types";
 
-/** Where the body starts, as a share of the height. */
+/** A share of the height. */
 const BODY_TOP = 0.4;
 
-/** The Person's body corner radius (markup default, never overridden). */
 const PERSON_BODY_RADIUS = 70;
 
-/** The Robot's body and head corner radius (markup defaults). */
 const ROBOT_RADIUS = 30;
 
-/** The Robot's ear corner radius (markup default). */
 const EAR_RADIUS = 10;
 
 /**
- * Both arms, at a fifth of the way in, from two thirds of the way down to
- * the body's outline. In a small box the body's bottom corners, of radius
- * `radius`, curve in past the arms, so each arm stops where it meets the
- * curve; at upstream's sizes it reaches the bottom edge.
+ * In a small box the body's bottom corners curve in past the arms, so each arm
+ * stops at the curve; at upstream's sizes it reaches the bottom edge.
  */
 const arms = (width: number, height: number, radius: number) =>
     [width / 5, (4 * width) / 5]
@@ -76,11 +69,7 @@ const arms = (width: number, height: number, radius: number) =>
         })
         .join(" ");
 
-/**
- * The body's rounded rectangle with its top side cut where the head covers
- * it, between `left` and `right`. `roundedRect` starts with the top side, so
- * that side is split in two around the head.
- */
+/** The body with its top side cut where the head covers it. */
 function bodyAround(
     width: number,
     height: number,
@@ -100,9 +89,8 @@ function bodyAround(
 }
 
 /**
- * Upstream's head is a circle of radius `w/4.5` centered `w/4.5` down: its
- * bottom overlaps the body by a fifth of its radius, and it meets the body's
- * top 0.6 of its radius either side of center.
+ * Upstream's head overlaps the body by a fifth of its radius, so it meets the
+ * body's top 0.6 of its radius either side of center.
  */
 export const person: ShapeBuilder = (width, height) => {
     const top = BODY_TOP * height;
@@ -148,11 +136,7 @@ export const person: ShapeBuilder = (width, height) => {
     };
 };
 
-/**
- * Upstream's head is a square of side `w/2.25` at the top, overlapping the
- * body by a tenth of its side; the ears are a bar 1.25 heads wide and 0.225
- * heads tall across its middle, drawn behind it.
- */
+/** Upstream's ears are one bar across the head's middle, drawn behind it. */
 export const robot: ShapeBuilder = (width, height) => {
     const top = BODY_TOP * height;
     const side = Math.min(width, height) / 2.25;
@@ -205,7 +189,6 @@ export const robot: ShapeBuilder = (width, height) => {
             : [line(point(headX, top), point(headX, earBottom))];
 
     const headAndEars: Segment[] = [
-        // The left ear, from the head's left side round to it again.
         line(point(headX, earBottom), point(earX + earRadius, earBottom)),
         arc(
             point(earX + earRadius, earBottom - earRadius),
@@ -223,7 +206,6 @@ export const robot: ShapeBuilder = (width, height) => {
             3 * quarter,
         ),
         line(point(earX + earRadius, earY), point(headX, earY)),
-        // The head's top.
         line(point(headX, earY), point(headX, headY + headRadius)),
         arc(
             point(headX + headRadius, headY + headRadius),
@@ -244,7 +226,6 @@ export const robot: ShapeBuilder = (width, height) => {
             0,
         ),
         line(point(headRight, headY + headRadius), point(headRight, earY)),
-        // The right ear.
         line(point(headRight, earY), point(earRight - earRadius, earY)),
         arc(
             point(earRight - earRadius, earY + earRadius),

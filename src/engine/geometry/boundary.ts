@@ -25,15 +25,7 @@
 
 /**
  * Boundary boxes, derived from their children before React renders (spec 8,
- * ADR 9): the bounding box of the children, 50 padding on every side and a
- * label band at the bottom, deepest first. Coordinates stored on a boundary
- * are never read, so the layout editor can rerun this when a child moves.
- *
- * The band's width comes from the children, widened only to `minimumWidth`:
- * the name and metadata wrap within it and the band grows downward. Text is
- * measured by the caller's `MeasureText` (canvas `measureText` in the island,
- * in the same font string the CSS uses), which keeps this module free of the
- * DOM.
+ * ADR 9). The caller's `MeasureText` keeps this module free of the DOM.
  */
 
 import { type Bounds, boundsOf } from "./bounds";
@@ -48,9 +40,8 @@ import {
 import type { Shape } from "./shapes/types";
 
 /**
- * The width `text` takes at `fontSize`, bold or not, in model units: in the
- * diagram's font, or ahead of it in `family`, which only a Mermaid node's
- * own `font-family` sets.
+ * Width in model units. Only a Mermaid node's own `font-family` sets
+ * `family`, which goes ahead of the diagram's font.
  */
 export type MeasureText = (
     text: string,
@@ -59,32 +50,22 @@ export type MeasureText = (
     family?: string,
 ) => number;
 
-/**
- * A rough `MeasureText` for where there is no canvas to measure with, such
- * as `node --test`: an average glyph of a sans-serif at that size.
- */
+/** No canvas here, as in `node --test`: an average sans-serif glyph. */
 export const estimateText: MeasureText = (text, fontSize, bold) =>
     text.length * fontSize * (bold ? 0.6 : 0.55);
 
-/** Space between a boundary's children and its edges, on every side. */
 export const BOUNDARY_PADDING = 50;
 
-/** Space between the band's text and the boundary's left, right and bottom edges. */
+/** Between the band's text and the left, right and bottom edges. */
 export const BAND_MARGIN = 15;
 
-/** Space between the text and an icon or instance count beside it. */
 export const BAND_GAP = 10;
 
-/** An instance count's font size, as a multiple of the name's. */
 export const INSTANCE_SCALE = 2;
 
-/** The corner radius of a boundary in the RoundedBox family (spec 8). */
 export const BOUNDARY_RADIUS = 20;
 
-/**
- * The shapes whose boundary has rounded corners (upstream's
- * `shapeHasRoundedCorners`); every other boundary is a square-cornered box.
- */
+/** Upstream's `shapeHasRoundedCorners`. */
 const ROUNDED_BOUNDARY_SHAPES: readonly Shape[] = [
     "RoundedBox",
     "Folder",
@@ -97,41 +78,27 @@ const ROUNDED_BOUNDARY_SHAPES: readonly Shape[] = [
     "Component",
 ];
 
-/**
- * A boundary is a rectangle whatever shape its style names (spec 8): 20
- * radius corners for the RoundedBox family, square otherwise.
- */
+/** A boundary is a rectangle whatever shape its style names (spec 8). */
 export const boundaryRadius = (shape: string | undefined) =>
     ROUNDED_BOUNDARY_SHAPES.some((rounded) => rounded === shape)
         ? BOUNDARY_RADIUS
         : 0;
 
-/** What a boundary's label band says. */
 export type BoundaryLabel = {
     name: string;
     /** Empty when the style hides it (`metadata: false`) or there is none. */
     metadata: string;
-    /** The style's `fontSize`; the name is 1.4× and the metadata 0.7× of it. */
     fontSize: number;
-    /** Whether the style has an icon, drawn to the left of the text. */
     icon: boolean;
-    /** A deployment node's `x<instances>`, from `formatInstanceCount`. */
     instances?: string;
-    /**
-     * Whether the metadata, like the name, sets the minimum width: true for
-     * a deployment node, as upstream sizes one.
-     */
+    /** True for a deployment node, as upstream sizes one. */
     metadataSetsWidth?: boolean;
 };
 
 export type BoundaryInput = {
     id: string;
-    /**
-     * The space between its children and its edges; `BOUNDARY_PADDING`
-     * unless a Mermaid subgraph keeps Mermaid's own.
-     */
+    /** `BOUNDARY_PADDING` unless a Mermaid subgraph keeps Mermaid's own. */
     padding?: number;
-    /** Ids of the elements and boundaries drawn directly inside it. */
     children: string[];
     label: BoundaryLabel;
     /** The band runs along the top, as a provider boundary's (ADR 34). */
@@ -143,14 +110,13 @@ export type BoundaryInput = {
     centerName?: boolean;
 };
 
-/** Lines of text set at one size, with the top-left of the first line. */
+/** `x` and `y` are the first line's top-left. */
 export type TextBlock = Bounds & { lines: string[]; fontSize: number };
 
-/** A boundary's box and its label band; band parts are relative to the box. */
+/** Band parts are relative to the box. */
 export type DerivedBoundary = Bounds & {
     id: string;
     children: string[];
-    /** The band along the bottom, or the top, which carries the label. */
     band: Bounds;
     name: TextBlock;
     metadata?: TextBlock;
@@ -158,10 +124,7 @@ export type DerivedBoundary = Bounds & {
     instances?: TextBlock;
 };
 
-/**
- * A deployment node's instance count as the band shows it: `x` and the
- * count exactly as written, ranges included, and nothing for a single one.
- */
+/** `x` and the count as written, ranges included; nothing for a single one. */
 export function formatInstanceCount(
     instances: string | number | undefined,
 ): string | undefined {
@@ -170,9 +133,8 @@ export function formatInstanceCount(
 }
 
 /**
- * `text` broken into lines no wider than `width`: at every newline (real or
- * the literal `\n`, spec 9.3), then between words. A word wider than `width`
- * gets a line of its own.
+ * Breaks at every newline, real or the literal `\n` (spec 9.3), then between
+ * words. A word wider than `width` gets a line of its own.
  */
 export function wrapLines(
     text: string,
@@ -198,7 +160,6 @@ export function wrapLines(
     return lines;
 }
 
-/** The label's sizes and what it reserves beside the text. */
 function bandParts(label: BoundaryLabel, measure: MeasureText) {
     const nameSize = textSize(label.fontSize * NAME_SCALE);
     const metadataSize = textSize(label.fontSize * METADATA_SCALE);
@@ -223,7 +184,6 @@ function bandParts(label: BoundaryLabel, measure: MeasureText) {
     };
 }
 
-/** The width of the widest line of `text`, broken only at newlines. */
 const widestLine = (
     text: string,
     fontSize: number,
@@ -238,10 +198,8 @@ const widestLine = (
     );
 
 /**
- * The narrowest a boundary can be, spec 8's `minimumWidth` (upstream's
- * `_computedStyle.minimumWidth`): the name unwrapped beside the icon, between
- * the band's margins, and a deployment node's metadata too. Only the
- * instance count and the metadata of other boundaries are left to wrap.
+ * Spec 8's `minimumWidth`: the name never wraps, nor does a deployment node's
+ * metadata.
  */
 export function minimumWidth(label: BoundaryLabel, measure: MeasureText) {
     const parts = bandParts(label, measure);
@@ -254,12 +212,7 @@ export function minimumWidth(label: BoundaryLabel, measure: MeasureText) {
     return 2 * BAND_MARGIN + parts.left + text;
 }
 
-/**
- * Lay out the label band of a boundary `width` wide whose band starts at
- * `bandTop` (relative to the box), where its padded children end: the text
- * wraps between the icon on the left and the instance count on the right,
- * and everything sits on the band's bottom margin.
- */
+/** `bandTop` is relative to the box; text sits on the band's bottom margin. */
 function layoutBand(
     label: BoundaryLabel,
     width: number,
@@ -350,8 +303,8 @@ function layoutBand(
 }
 
 /**
- * A band's icon, name and metadata moved as one block to the middle of a
- * band `width` wide, lines start-aligned inside it; unchanged without one.
+ * A band's icon, name and metadata centered as one block in a band `width`
+ * wide, lines start-aligned; unchanged without a width.
  */
 function centered(
     band: ReturnType<typeof layoutBand>,
@@ -390,10 +343,8 @@ function centered(
 }
 
 /**
- * Derive every boundary's box from the drawn `elements`, deepest first: a
- * boundary inside another is derived before it, and its box is one of the
- * outer one's children. A boundary none of whose children are drawn is left
- * out. Children never move.
+ * Deepest first, so an inner boundary's box counts as a child of the outer
+ * one. A boundary with no drawn children is left out; children never move.
  */
 export function deriveBoundaries(
     boundaries: BoundaryInput[],
@@ -458,10 +409,6 @@ export function deriveBoundaries(
     return result;
 }
 
-/**
- * Where a deployment node drawn as an element shows its instance count:
- * bottom-right inside its `content` area, at twice the name size.
- */
 export function placeInstanceCount(
     content: Bounds,
     fontSize: number,
@@ -482,11 +429,8 @@ export function placeInstanceCount(
 }
 
 /**
- * How tall the label may grow, centered in the whole `content` area, and
- * still end above the instance `count` in its bottom-right corner. The area
- * keeps its size, so a label short enough sits where it would without a
- * count; only one tall enough to reach the count's rows loses description
- * lines (spec 8: the count's area is reserved).
+ * How tall a label centered in `content` may grow and still end above
+ * `count`; a taller one loses description lines (spec 8).
  */
 export function labelHeightClearOf(content: Bounds, count: TextBlock) {
     const reserved = content.y + content.height - count.y;
