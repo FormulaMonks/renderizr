@@ -1,22 +1,6 @@
 /**
- * How a Mermaid diagram's nodes, edges and subgraphs are styled (spec:
- * Styling), as layers merged from the least specific to the most:
- *
- * 1. the scheme defaults every view starts from;
- * 2. Mermaid's own defaults: a silent source's primary color fill and
- *    Orthogonal routing, and text sized the way Mermaid sizes it;
- * 3. the workspace's tag styles, themes included, for the implied tags:
- *    `Element` and `Mermaid` on a node, `Relationship` and `Mermaid` on an
- *    edge, `Group` and `Mermaid` on a subgraph;
- * 4. the source's config: the palette its `theme` and `themeVariables`
- *    give (the build derives it), its `curve` and its `fontSize`;
- * 5. its classes: `classDef default`, then each class the item takes;
- * 6. its own `style` or `linkStyle`.
- *
- * The source's shapes and arrow syntax always win, whatever a layer says.
- * A source palette that isn't a dark one keeps its fills in dark mode, but
- * what draws straight on the canvas, the edges and their labels, follows
- * the scheme.
+ * How a Mermaid diagram's nodes, edges and subgraphs are styled, as layers
+ * merged from the least specific to the most (spec: Styling).
  */
 
 import type { ResolvedMermaid } from "./mermaid";
@@ -42,53 +26,39 @@ import type {
 } from "./types";
 import type { WorkspaceModel } from "./workspace";
 
-/** The tags a Mermaid node implies. */
 export const MERMAID_NODE_TAGS = ["Element", "Mermaid"];
-/** The tags a Mermaid edge implies. */
 export const MERMAID_EDGE_TAGS = ["Relationship", "Mermaid"];
-/** The tags a Mermaid subgraph implies. */
 export const MERMAID_GROUP_TAGS = ["Group", "Mermaid"];
 
 /**
- * A node's font size: the size whose name, drawn 1.4 times as large
- * (`NAME_SCALE`), comes out at Mermaid's 16 px scaled by 1.5. The
- * workspace's `fontSize` overrides it.
+ * Drawn 1.4 times as large (`NAME_SCALE`), a name comes out at Mermaid's
+ * 16 px scaled by 1.5.
  */
 export const MERMAID_FONT_SIZE = 17;
 
-/** The size Mermaid draws text at, in its own px. */
 const MERMAID_TEXT_PX = 16;
 
-/** A size in Mermaid's px as a Renderizr font size, so 16 px is `MERMAID_FONT_SIZE`. */
 export const mermaidFontSize = (px: number) =>
     (px * MERMAID_FONT_SIZE) / MERMAID_TEXT_PX;
 
-/** The page's own primary color per scheme, in `src/main.css`, when the build names none. */
+/** Mirrors `src/main.css`. */
 export const PAGE_PRIMARY_COLORS: Record<ColorScheme, string> = {
     Light: "#145b9e",
     Dark: "#1168bd",
 };
 
-/**
- * The primary color of the workspace the reader is in (ADR 26), which the
- * page applies as it starts and on every workspace the reader enters.
- */
+/** The entered workspace's (ADR 26). */
 let enteredPrimaryColor: string | null = null;
 
-/** Fill silent Mermaid sources with the entered workspace's `color`. */
 export function setMermaidPrimaryColor(color: string | null) {
     enteredPrimaryColor = color;
 }
 
-/**
- * The branding's primary color (`--primary-color`, then
- * `renderizr.primaryColor`), else the page's default for `scheme`. Export
- * draws it as a literal, so it can't be read from the stylesheet.
- */
+/** Export draws it as a literal, so it can't come from the stylesheet. */
 export const mermaidPrimaryColor = (scheme: ColorScheme) =>
     enteredPrimaryColor ?? PAGE_PRIMARY_COLORS[scheme];
 
-/** `#rgb` or `#rrggbb` with every channel moved by `by`, clamped; any other color as it is. */
+/** Leaves any color but `#rgb` and `#rrggbb` as it is. */
 export function shiftChannels(color: string, by: number): string {
     const short = /^#([\da-f])([\da-f])([\da-f])$/i.exec(color);
     const hex = short
@@ -107,27 +77,22 @@ export function shiftChannels(color: string, by: number): string {
         .join("")}`;
 }
 
-/** A node's style, with the font its source may set. */
 export type MermaidNodeStyle = ElementStyle & {
-    /** The source's `font-family` for this node, ahead of the diagram's. */
     fontFamily?: string;
-    /** The source's `font-weight` for its name, which is bold otherwise. */
+    /** Bold when unset. */
     fontWeight?: string;
 };
 
-/** An edge's style, with the label colors its source may set. */
 export type MermaidEdgeStyle = RelationshipStyle & {
-    /** The label's text, which takes the line's color otherwise. */
+    /** The line's color when unset. */
     labelColor?: string;
-    /** The label's backing, which takes the canvas's color otherwise. */
+    /** The canvas's color when unset. */
     labelBackground?: string;
 };
 
 /**
- * `declarations` with each one that ends in `\` joined to the piece after
- * it: Mermaid splits a style on commas and keeps the backslash of one the
- * source escapes, so `stroke-dasharray: 9\,5` arrives in two pieces. The
- * build's ignored-styling check (`scripts/mermaid/styling.js`) mirrors it.
+ * Mermaid splits `stroke-dasharray: 9\,5` in two, keeping the backslash.
+ * `scripts/mermaid/styling.js` mirrors this.
  */
 function joinEscaped(declarations: readonly string[]): string[] {
     const joined: string[] = [];
@@ -144,11 +109,7 @@ function joinEscaped(declarations: readonly string[]): string[] {
     return joined;
 }
 
-/**
- * Mermaid's CSS declarations (`["fill:#f00", "stroke-width:2px"]`) by
- * property, the last of each winning and `!important` dropped. A comma the
- * source escapes stays in its declaration's value.
- */
+/** The last of each property wins; `!important` drops. */
 export function parseCss(
     declarations: readonly string[] = [],
 ): Record<string, string> {
@@ -166,16 +127,13 @@ export function parseCss(
     return css;
 }
 
-/** A length in px, written with or without its unit; `undefined` for any other. */
 function pixels(value: string | undefined): number | undefined {
     const match = /^(\d+(?:\.\d+)?)(px)?$/.exec(value?.trim() ?? "");
     return match ? Number(match[1]) : undefined;
 }
 
-/** Whether a `stroke-dasharray` value draws dashes. */
 const dashes = (value: string) => !/^(none|0(px)?)$/i.test(value.trim());
 
-/** What a node's or subgraph's CSS sets, in style terms. */
 function nodeCss(declarations: readonly string[]): Partial<MermaidNodeStyle> {
     const css = parseCss(declarations);
     const layer: Partial<MermaidNodeStyle> = {};
@@ -193,7 +151,6 @@ function nodeCss(declarations: readonly string[]): Partial<MermaidNodeStyle> {
     return layer;
 }
 
-/** What a `linkStyle` sets, in style terms, and whether it asks for dashes. */
 function edgeCss(
     declarations: readonly string[],
 ): Partial<MermaidEdgeStyle> & { dashes?: boolean } {
@@ -207,11 +164,7 @@ function edgeCss(
     return layer;
 }
 
-/**
- * The routing a source's `curve` gives (spec: Styling): `linear` Direct,
- * `step`, `stepBefore` and `stepAfter` Orthogonal, every other curve
- * Curved; `undefined` when it sets none.
- */
+/** Spec: Styling. */
 export function mermaidRouting(config: MermaidConfig): string | undefined {
     const curve = config.flowchart?.curve ?? config.curve;
     if (typeof curve !== "string" || !curve) return undefined;
@@ -220,10 +173,7 @@ export function mermaidRouting(config: MermaidConfig): string | undefined {
     return "Curved";
 }
 
-/**
- * The font family a diagram's source sets (its `fontFamily` theme
- * variable), which goes ahead of `--font` and the fallback stack.
- */
+/** Goes ahead of `--font` and the fallback stack. */
 export const mermaidFontFamily = (
     diagram: MermaidDiagram | undefined,
 ): string | undefined =>
@@ -232,7 +182,7 @@ export const mermaidFontFamily = (
               ?.fontFamily
         : undefined;
 
-/** The CSS layers of an item's classes: `classDef default`, then each class it takes, as the source defines them. */
+/** `classDef default` first. */
 function classLayers<T>(
     diagram: MermaidSource,
     classes: readonly string[],
@@ -248,7 +198,7 @@ function classLayers<T>(
         .map(([, declarations]) => read(declarations));
 }
 
-/** A workspace layer without what never applies to a Mermaid node: its size and shape. */
+/** Size and shape never apply to a Mermaid node. */
 function workspaceNodeLayer(
     model: WorkspaceModel,
     scheme: ColorScheme,
@@ -262,7 +212,6 @@ function workspaceNodeLayer(
     return layer;
 }
 
-/** The style a Mermaid node draws in (`diagram.nodes`). */
 export function mermaidNodeStyle(
     model: WorkspaceModel,
     diagram: ResolvedMermaid,
@@ -300,8 +249,7 @@ export function mermaidNodeStyle(
     };
     for (const layer of beneath) {
         Object.assign(style, layer);
-        // As on every element, a fill with no stroke of its own takes one
-        // 10% darker, rather than the stroke of the fill beneath it.
+        // A fill with no stroke takes one 10% darker, not the stroke beneath.
         if (layer.background !== undefined && layer.stroke === undefined)
             style.stroke = shadeColor(layer.background, -10);
     }
@@ -317,7 +265,6 @@ export function mermaidNodeStyle(
     };
 }
 
-/** The style a Mermaid edge draws in. */
 export function mermaidEdgeStyle(
     model: WorkspaceModel,
     diagram: ResolvedMermaid,
@@ -347,9 +294,8 @@ export function mermaidEdgeStyle(
     };
     for (const layer of layers) Object.assign(style, layer);
     const thickness = Math.min(10, Math.max(1, style.thickness));
-    // The arrow syntax always wins: `-.->` dotted, `==>` about twice as
-    // thick, an ERD's non-identifying relationship dashed; only the
-    // source's own `stroke-dasharray` dashes the rest.
+    // The arrow syntax always wins; only the source's own
+    // `stroke-dasharray` dashes the rest.
     const line =
         edge.line === "dotted"
             ? "Dotted"
@@ -367,7 +313,6 @@ export function mermaidEdgeStyle(
     };
 }
 
-/** The style a Mermaid subgraph's boundary draws in (`subgraph` is the one it draws, if known). */
 export function mermaidGroupStyle(
     model: WorkspaceModel,
     diagram: ResolvedMermaid,
@@ -377,7 +322,6 @@ export function mermaidGroupStyle(
     const source = diagram.diagram;
     const { palette } = source;
     const style = findTaggedGroupStyle(model, MERMAID_GROUP_TAGS, scheme);
-    // Its name draws at the size a node's does, unless the workspace says.
     style.fontSize =
         explicitElementStyle(model, MERMAID_GROUP_TAGS, scheme).fontSize ??
         MERMAID_FONT_SIZE;
@@ -400,8 +344,7 @@ export function mermaidGroupStyle(
             : []),
     ];
     for (const layer of layers) {
-        // A subgraph draws in the diagram's font; only its colors, lines
-        // and size take a source's CSS.
+        // A subgraph keeps the diagram's font.
         const { fontFamily: _family, fontWeight: _weight, ...rest } = layer;
         Object.assign(style, rest);
     }

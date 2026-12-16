@@ -1,3 +1,5 @@
+/** The documentation and decisions of Structurizr's JSON. */
+
 type Item = {
     id: string;
     title: string;
@@ -20,9 +22,8 @@ export type DocumentationSection = Item & {
 };
 
 /**
- * An image a documentation file or a decision references, which
- * Structurizr's importers embed: `name` is its path relative to the folder,
- * `content` its bytes as base64.
+ * Embedded by Structurizr's importers: `name` is its path relative to the
+ * folder, `content` its bytes as base64.
  */
 export type DocumentationImage = {
     name: string;

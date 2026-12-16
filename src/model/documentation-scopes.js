@@ -1,20 +1,12 @@
 /**
- * How the workspace's documentation is addressed, and the documentation
- * scopes that carry it: the one walk over the workspace, its software
- * systems, their containers and their components. Plain JavaScript, so the
- * page and the build step that renders the documentation
- * (`scripts/documentation/`) run this one copy; `documentation-scopes.d.ts`
- * types it for the page, and `documentation.ts` holds the types it returns.
+ * How documentation is addressed, and the documentation scopes that carry it.
+ * Plain JavaScript, so the page and `scripts/documentation/` share one copy.
  */
 
 import { carries } from "./carries.js";
 import { siblingSlugs, slugOf } from "./slug.js";
 
 /**
- * The id a documentation section is addressed by in the URL. Shared by the
- * docs page, its links and the activation targets, so none of them can
- * disagree about it.
- *
  * @param {{ id?: string, filename?: string }} section
  * @returns {string}
  */
@@ -22,9 +14,7 @@ export const sectionId = (section) =>
     section.id ?? (section.filename ?? "").replace(/\.md$/, "");
 
 /**
- * The id a document of the documentation scope at slug path `path` is
- * addressed by: the slug path rides in front of the document's own id, and
- * the workspace scope (`""`) adds nothing (ADR 30).
+ * The workspace scope (`""`) adds nothing (ADR 30).
  *
  * @param {string} path
  * @param {string} id
@@ -33,9 +23,7 @@ export const sectionId = (section) =>
 export const scopedId = (path, id) => (path ? `${path}/${id}` : id);
 
 /**
- * The query string of `params`, keeping the `/` of a slug path as it is:
- * `section=internet-banking-system/01-context` reads better than `%2F`, and
- * a query may hold a `/` unencoded.
+ * Keeps a slug path's `/` unencoded, which a query allows and reads better.
  *
  * @param {URLSearchParams | Record<string, string>} params
  * @returns {string}
@@ -43,7 +31,6 @@ export const scopedId = (path, id) => (path ? `${path}/${id}` : id);
 export const searchOf = (params) =>
     new URLSearchParams(params).toString().replace(/%2F/gi, "/");
 
-/** What an element of each type holds, and as what. */
 const CHILDREN = {
     "Software System": {
         type: "Container",
@@ -54,9 +41,6 @@ const CHILDREN = {
 };
 
 /**
- * Every software system, container and component of `workspace` in model
- * order with its slug path, and the siblings whose slugs collided.
- *
  * @param {object} workspace
  */
 export function placeElements(workspace) {
@@ -100,16 +84,8 @@ export function placeElements(workspace) {
 }
 
 /**
- * The documentation scopes of `workspace` in model order: the workspace,
- * then each software system, its containers and their components, keeping
- * only those that carry sections or decisions. Every software system,
- * container and component counts. A scope whose parent carries nothing
- * hangs from the nearest ancestor that does. Each takes its slug path by the
- * one slug rule, the later of two siblings that slug the same taking `-2`,
- * the next `-3`, whether or not the siblings carry anything (ADR 30).
- *
- * Each scope holds its element's own lists, not copies, so the build step
- * that renders them renders the workspace's.
+ * Siblings that carry nothing still take part in slug suffixes (ADR 30).
+ * Scopes hold the element's own lists, not copies, so the build renders them.
  *
  * @param {object} workspace
  */
