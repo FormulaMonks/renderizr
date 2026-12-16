@@ -1,3 +1,4 @@
+/* The documentation page: section menu, one page of a section and its pager. */
 .docs {
     display: flex;
     flex-direction: column;
@@ -23,26 +24,12 @@
     display: none;
 }
 
-/*
- * Only one page of a section is on screen at a time. The rest of the rendered
- * markdown stays in the document — the anchor ids have to keep resolving, and
- * re-parsing a section on every Next is a waste — but it is hidden.
- */
+/* Hidden pages stay in the document so their anchor ids keep resolving. */
 .docs .docBody .pageHidden {
     display: none;
 }
 
-/*
- * The heading that opens the current page reads as that page's title, whatever
- * markdown level it happens to be. It is never `:first-child` (the hidden
- * pages precede it), so its top margin has to be reset here too.
- */
-/*
- * The page's own title. It is a real `h1` now — `normalizeHeadingLevels()`
- * renumbers each page — so it takes the h1 type scale from the renderer and
- * only needs its top margin cleared: it is the first thing on the page, but
- * never `:first-child`, because the hidden pages are still its siblings.
- */
+/* Never `:first-child`: the hidden pages precede it. */
 .docs .docBody .pageHeading {
     margin-top: 0;
 }

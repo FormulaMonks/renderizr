@@ -26,11 +26,12 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
  * IN THE SOFTWARE.
  *
- * Modified by Renderizr: ported to typed TypeScript, step for step, so that
- * `automatic.ts` can run Dagre's ordering step itself through `customOrder`.
- * Dagre 3.x ships one bundled build and exports none of these pieces. The
- * step reads no earlier layout: `customOrder` hands Dagre's own step none,
- * so every comparison by old order Dagre makes is a tie and is left out.
+ * Modified by Renderizr: ported to typed TypeScript, step for step.
+ */
+
+/**
+ * Dagre's ordering pieces, ported because Dagre 3.x exports none of them for
+ * `customOrder`. No earlier layout reaches them, so ties by old order go.
  */
 
 import dagre, {
@@ -41,7 +42,6 @@ import dagre, {
 
 export type Graph = DagreGraph;
 
-/** What Dagre keeps on each node while it orders them. */
 type Ranked = {
     rank?: number;
     minRank?: number;
@@ -57,23 +57,17 @@ const label = (g: Graph, v: string) => g.node(v) as Ranked;
 const weightOf = (g: Graph, e: Edge) =>
     (g.edge(e) as { weight: number }).weight;
 
-/**
- * The largest of `values`, as `Math.max` gives it. Dagre splits a long list
- * into chunks before it spreads one into `Math.max`; reducing it keeps any
- * length under the engine's limit on arguments.
- */
+/** Dagre chunks long lists for `Math.max`; reducing avoids the argument cap. */
 const largest = (values: number[]) =>
     values.reduce(
         (max, value) => Math.max(max, value),
         Number.NEGATIVE_INFINITY,
     );
 
-/** The highest rank of any node of `g`. */
 export function maxRank(g: Graph): number {
     return largest(g.nodes().map((v) => label(g, v).rank ?? Number.MIN_VALUE));
 }
 
-/** The numbers from `start` up to `limit`, or down to it by a negative step. */
 export function range(start: number, limit?: number, step = 1): number[] {
     let from = start;
     let to = limit;
@@ -86,7 +80,6 @@ export function range(start: number, limit?: number, step = 1): number[] {
     return result;
 }
 
-/** Every rank's nodes, each at its order. */
 export function buildLayerMatrix(g: Graph): string[][] {
     const layering = range(maxRank(g) + 1).map((): string[] => []);
     for (const v of g.nodes()) {
@@ -96,11 +89,7 @@ export function buildLayerMatrix(g: Graph): string[][] {
     return layering;
 }
 
-/**
- * A first order for every rank: a depth-first walk from the nodes of the
- * first rank, each node placed as it is first reached (Gansner et al., "A
- * Technique for Drawing Directed Graphs").
- */
+/** Gansner et al., "A Technique for Drawing Directed Graphs". */
 export function initOrder(g: Graph): string[][] {
     const visited = new Set<string>();
     const simpleNodes = g.nodes().filter((v) => !g.children(v).length);
@@ -119,10 +108,7 @@ export function initOrder(g: Graph): string[][] {
     return layers;
 }
 
-/**
- * The weighted number of crossings between each pair of neighboring ranks
- * (Barth et al., "Bilayer Cross Counting").
- */
+/** Barth et al., "Bilayer Cross Counting". */
 export function crossCount(g: Graph, layering: string[][]): number {
     let count = 0;
     for (let i = 1; i < layering.length; ++i)
@@ -169,10 +155,7 @@ type Barycenter = { v: string; barycenter?: number; weight?: number };
 type Entry = { vs: string[]; i: number; barycenter?: number; weight?: number };
 type Sorted = { vs: string[]; barycenter?: number; weight?: number };
 
-/**
- * Order the children of `v` in layer graph `g`, its subgraphs first, and say
- * whether two of them tied and `biasRight` broke the tie.
- */
+/** `usedBias` says whether `biasRight` broke a tie. */
 export function sortSubgraph(
     g: Graph,
     v: string,
@@ -200,9 +183,8 @@ export function sortSubgraph(
     for (const entry of entries)
         entry.vs = entry.vs.flatMap((w) => subgraphs.get(w)?.vs ?? w);
 
-    // Two dummies of one edge that tie are an edge and its reverse: the
-    // reversed one is taken out and put back right after the other.
-    // Any other tie leaves it to the bias.
+    // Tied dummies of one edge are an edge and its reverse: the reversed one
+    // goes right after the other. Any other tie goes to the bias.
     const reversedPairs = new Map<string, Entry>();
     let usedBias = false;
     for (let i = 0; i < entries.length; i++)
@@ -293,9 +275,8 @@ type Conflict = Entry & {
 };
 
 /**
- * Coalesce the entries whose barycenters break a constraint of `cg` into one
- * that keeps it (Forster, "A Fast and Simple Heuristic for Constrained
- * Two-Level Crossing Reduction").
+ * Forster, "A Fast and Simple Heuristic for Constrained Two-Level Crossing
+ * Reduction".
  */
 function resolveConflicts(entries: Barycenter[], cg: Graph): Entry[] {
     const mapped = new Map<string, Conflict>();
@@ -432,11 +413,7 @@ function consumeUnsortable(
 
 let rootCount = 0;
 
-/**
- * The graph that orders rank `rank`: its nodes in their hierarchy under a
- * root, the nodes the chosen `relationship` reaches, and the edges between,
- * their weights summed. Each node shares its label with `g`.
- */
+/** Each node shares its label with `g`; parallel edge weights are summed. */
 export function buildLayerGraph(
     g: Graph,
     rank: number,
@@ -481,10 +458,7 @@ export function buildLayerGraph(
     return result;
 }
 
-/**
- * Constrain the next rank to keep each pair of sibling boundaries that `vs`
- * puts side by side in the same order.
- */
+/** Later ranks keep sibling boundaries in the order `vs` puts them. */
 export function addSubgraphConstraints(
     g: Graph,
     cg: Graph,

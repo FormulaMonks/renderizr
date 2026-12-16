@@ -1,23 +1,6 @@
 /**
- * The router (ADR 8): every edge of a view routed in one synchronous pass,
- * in full, with no time budget (spec 10.12). First each edge's sides are
- * chosen, each self-relationship's corner too, and the edge ends sharing a
- * side are spread (spec 10.4, 10.7); then each edge is routed in its routing
- * mode, around elements when it has no vertices (spec 10.2, ADR 7) and
- * through them when it has (spec 10.3); each end is moved onto the drawn
- * outline (spec 10.5); self-relationships become loops (spec 10.7); and
- * jump-overs go in last, once every route is known (spec 10.11). The line
- * is written ending short of its target end, where the arrowhead takes over
- * (spec 10.10).
- *
- * A Mermaid edge carries `ends`, its End markers' fit (spec: End markers):
- * each end with a marker runs straight out of its side for its `room`
- * before the route may bend, side choice counts bends from there, no
- * jump-over sits on a straight end, and the line stops each end's `inset`
- * short of it. C4 edges carry none and route as they always have.
- *
- * Pure: elements and edges in, routes out, so the layout editor can rerun it
- * when something moves.
+ * The router (ADR 8): routes every edge of a view in one synchronous pass
+ * (spec 10.12). Pure, so the layout editor can rerun it when something moves.
  */
 
 import type { Point, Rect, ShapeGeometry, Side } from "../shapes/types";
@@ -57,77 +40,52 @@ import {
 
 export type { RoutingMode };
 
-/** An element edges are routed to and around. Boundaries are never one. */
+/** Boundaries are never one. */
 export type RoutingElement = {
     id: string;
     /** Top-left, in model units. */
     x: number;
     y: number;
-    /** The shape it is drawn as, which its edge ends touch. */
     geometry: ShapeGeometry;
 };
 
-/** One edge to route. Its source and target are among the view's elements. */
 export type RoutingEdge = {
     key: string;
     sourceId: string;
     targetId: string;
     routing: RoutingMode;
-    /** The relationship's stored vertices; any at all turn avoidance off. */
+    /** Any vertex at all turns avoidance off. */
     vertices: Point[];
     jump: boolean;
-    /**
-     * The line's thickness: obstacles are padded by it, jump-overs sized by
-     * it, and the line ends this far short of its target end.
-     */
+    /** Pads obstacles, sizes jump-overs and shortens the line at its target. */
     thickness: number;
-    /** A Mermaid edge's: its ends spread evenly around their sides' middles. */
+    /** Mermaid only: ends spread evenly around their sides' middles. */
     centered?: boolean;
-    /**
-     * A Mermaid edge's: how each end fits its End marker. Without it the
-     * source end takes no room and the line stops `thickness` short of the
-     * target end, under the arrowhead.
-     */
+    /** Mermaid only. Without it the line stops `thickness` short of its target. */
     ends?: { source: EndFit; target: EndFit };
 };
 
-/** How one end of an edge fits its End marker (spec: End markers). */
+/** Spec: End markers. */
 export type EndFit = {
     /** How far the end runs straight out of its side before it may bend. */
     room: number;
-    /**
-     * The marker's length, the least `room` shrinks to between two sides
-     * that face each other close (`fitRoom`).
-     */
+    /** The least `room` shrinks to between close facing sides. */
     length: number;
-    /** How far short of the end the line stops. */
     inset: number;
-    /** The marker's width across the line, which spreading keeps apart. */
     width: number;
 };
 
-/**
- * One edge routed: its points, both ends on the drawn outline; its path data
- * as drawn, jump-overs included, ending `thickness` short of the target end
- * so that an arrowhead as wide as it is long covers the line's butt end; and
- * its heading there.
- */
+/** The path stops `thickness` short so the arrowhead covers its butt end. */
 export type RoutedEdge = DrawnRoute & {
     key: string;
-    /** The unit vector along the route's last segment, toward the target. */
+    /** Unit vector along the last segment, toward the target. */
     heading: Point;
 };
 
-/**
- * A route before its path data is written. A curve carries its cubic
- * pieces; a polyline is written from its points, with any jump-overs.
- */
 type RouteDraft = { route: Point[]; cubics?: Cubic[] };
 
-/** A self-relationship's place on its element: its corner and its nest. */
 type Loop = { corner: Corner; nest: number };
 
-/** The routing mode a workspace names, Direct for anything unrecognized. */
 export function routingModeOf(name: string | undefined): RoutingMode {
     return name === "Orthogonal" || name === "Curved" ? name : "Direct";
 }
@@ -139,11 +97,9 @@ const boxOf = ({ x, y, geometry }: RoutingElement): Rect => ({
     height: geometry.height,
 });
 
-/** The ids an edge's two ends go by in `spreadEnds`. */
 const sourceEnd = (index: number) => `${index}:source`;
 const targetEnd = (index: number) => `${index}:target`;
 
-/** How far each end of `edge` runs straight before its route may bend. */
 const roomOf = ({ ends }: RoutingEdge): EdgeRoom => ({
     source: ends?.source.room ?? 0,
     target: ends?.target.room ?? 0,
@@ -152,13 +108,11 @@ const roomOf = ({ ends }: RoutingEdge): EdgeRoom => ({
     }),
 });
 
-/** `point` moved `by` along the unit vector `direction`. */
 const offset = (point: Point, direction: Point, by: number): Point => ({
     x: point.x + direction.x * by,
     y: point.y + direction.y * by,
 });
 
-/** A straight line as a cubic piece, so a curve can start or end with one. */
 const straightCubic = (from: Point, to: Point): Cubic => ({
     from,
     c1: { x: from.x + (to.x - from.x) / 3, y: from.y + (to.y - from.y) / 3 },
@@ -169,7 +123,6 @@ const straightCubic = (from: Point, to: Point): Cubic => ({
     to,
 });
 
-/** Route every edge of a view, returned in the order given. */
 export function routeView(
     elements: RoutingElement[],
     edges: RoutingEdge[],
@@ -189,7 +142,6 @@ export function routeView(
     /* ---------------- sides */
 
     const sides = new Map<number, EdgeSides>();
-    // Each edge's straight ends, fitted to the sides it was given.
     const rooms = new Map<number, EdgeRoom>();
     const edgeEndsOn = new Map<string, EdgeEnd[]>();
     const addEnd = (elementId: string, end: EdgeEnd) =>
@@ -245,9 +197,8 @@ export function routeView(
 
     /* ---------------- loop corners */
 
-    // Every loop on an element takes the corner with the fewest of its other
-    // edge ends, counted before any loop's own ends join them, so that the
-    // loops share it and nest (spec 10.7).
+    // Count ends before any loop's own join, so every loop on an element
+    // shares one corner and nests (spec 10.7).
     const loops = new Map<number, Loop>();
     const corners = new Map<string, Corner>();
     const nests = new Map<string, number>();
@@ -323,7 +274,6 @@ export function routeView(
             edge,
             source,
             target,
-            // Every edge that is not a loop had its sides chosen above.
             sides.get(index)!,
             sourceAlong(index),
             targetAlong(index),
@@ -335,10 +285,8 @@ export function routeView(
 
     /* ---------------- shared lines */
 
-    // Two Mermaid edges never run along the same line: where they do, one
-    // end alone on its side moves along it, toward where its edge heads,
-    // and the edge routes again; the move stays only when it parts the two
-    // and joins its edge to no other.
+    // Two Mermaid edges never share a line: a lone end moves along its side
+    // and the move stays only if it parts them without joining another.
     const separable = (index: number) =>
         edges[index].centered === true &&
         !loops.has(index) &&
@@ -410,8 +358,7 @@ export function routeView(
     /* ---------------- jump-overs */
 
     const jumps = (edge: RoutingEdge) => edge.jump && edge.routing !== "Curved";
-    // Every straight end, as the segment it runs along: no jump-over sits
-    // on one, whichever edge would draw it.
+    // No jump-over sits on any edge's straight end.
     const straightEnds: [Point, Point][] = [];
     for (const index of edges.keys()) {
         const { route } = drafts[index];
@@ -458,8 +405,8 @@ export function routeView(
         if (!jumps(edge)) {
             return { key, route, heading, path: polylinePath(line) };
         }
-        // Of two edges that both jump, the later draws the jump-over; an
-        // edge that does not jump, Curved ones included, is always jumped.
+        // Of two jumping edges the later draws the jump-over; a non-jumping
+        // edge, Curved included, is always jumped.
         const others: Point[][] = [];
         for (const [other, { route: theirs }] of drafts.entries()) {
             if (other === index || (jumps(edges[other]) && other > index)) {
@@ -483,10 +430,8 @@ export function routeView(
     });
 }
 
-/** How close a point counts as on a segment, in model units. */
 const ON_SEGMENT = 1e-3;
 
-/** Whether `point` lies on the segment from `a` to `b`. */
 function isOnSegment(point: Point, a: Point, b: Point): boolean {
     const length = distance(a, b);
     if (!length) return distance(point, a) < ON_SEGMENT;
@@ -502,11 +447,6 @@ function isOnSegment(point: Point, a: Point, b: Point): boolean {
     );
 }
 
-/**
- * Whether the jump-over `jump` on `route` would reach into one of the
- * route's own straight ends: its semicircle, `radius` either side of it,
- * comes within `room` of an end along the route.
- */
 function onStraightEnd(
     { segment, at }: JumpOver,
     route: Point[],
@@ -528,10 +468,8 @@ function onStraightEnd(
     );
 }
 
-/** How far an end moves along its side to part two edges on one line. */
 const SHARED_LINE_STEP = 30;
 
-/** Whether two routes run along the same line for more than a point. */
 function sharesRun(a: Point[], b: Point[]): boolean {
     const runs = (route: Point[]) =>
         route.slice(1).flatMap((end, i) => {
@@ -576,11 +514,8 @@ function sharesRun(a: Point[], b: Point[]): boolean {
 }
 
 /**
- * A Mermaid edge between facing sides runs straight where it can: when
- * one of its ends is alone on its side and the partner side's other ends
- * put its partner off the middle, the lone end moves to face it, as long as
- * its own side reaches that far. `along` holds every end's place on its
- * side and changes in place.
+ * A lone end of a Mermaid edge between facing sides moves to face its
+ * off-center partner, so the edge runs straight. Mutates `along`.
  */
 function alignFacingEnds(
     edges: RoutingEdge[],
@@ -607,7 +542,6 @@ function alignFacingEnds(
             { element: source, side: chosen.source, id: sourceEnd(index) },
             { element: target, side: chosen.target, id: targetEnd(index) },
         ];
-        // A point on a top or bottom side is placed by x, otherwise by y.
         const origin = (element: RoutingElement, side: Side) =>
             isHorizontal(side) ? boxOf(element).x : boxOf(element).y;
         for (const [mover, partner] of [ends, [...ends].reverse()]) {
@@ -624,10 +558,6 @@ function alignFacingEnds(
     }
 }
 
-/**
- * One edge between two different elements, ends on their outlines. A
- * Curved one carries its cubic pieces; any other is a polyline.
- */
 function routeOf(
     edge: RoutingEdge,
     source: RoutingElement,
@@ -682,8 +612,7 @@ function routeOf(
             ? [start, ...vertices, end]
             : directRoute(start, end, others, [from, to], padding);
     }
-    // Each end moves inward from the box, perpendicular to its side, onto
-    // the drawn shape: the arrowhead's tip lands on what is drawn (spec 10.5).
+    // The arrowhead's tip lands on the drawn shape, not its box (spec 10.5).
     points[0] = onOutline(source, source.geometry, sides.source, sourceAlong);
     points[points.length - 1] = onOutline(
         target,
@@ -693,21 +622,14 @@ function routeOf(
     );
 
     if (edge.routing !== "Curved") return { route: points };
-    // The curve has to clear what the Direct route under it cleared: the
-    // padded elements, not just the elements (spec 10.2).
+    // Clear the padded elements, as the Direct route under it did (spec 10.2).
     return curvedRoute(
         points,
         vertices.length ? [] : obstaclesFor(others, [start, end], padding),
     );
 }
 
-/**
- * A Mermaid edge without vertices whose ends run straight (spec: End
- * markers): routed in its mode between two stubs, `room` straight out of
- * each end's side, then joined to the ends on the outlines. Elements near a
- * stub keep as much clearance as leaves the stub outside them. A Curved
- * route curves between the stubs and runs straight along them.
- */
+/** Routes between straight stubs `room` out of each side (spec: End markers). */
 function straightEndRoute(
     edge: RoutingEdge,
     source: RoutingElement,
@@ -738,8 +660,7 @@ function straightEndRoute(
                   true,
               )
             : directRoute(leave, enter, others, [from, to], padding, true);
-    // Each end moves inward from the box, perpendicular to its side, onto
-    // the drawn shape, so the stubs stay straight (spec 10.5).
+    // Onto the drawn shape, keeping the stubs straight (spec 10.5).
     const start = onOutline(source, source.geometry, sides.source, sourceAlong);
     const end = onOutline(target, target.geometry, sides.target, targetAlong);
     if (edge.routing !== "Curved") {
@@ -759,12 +680,6 @@ function straightEndRoute(
     };
 }
 
-/**
- * A self-relationship's loop on `element`, round its corner at its nest,
- * between the two edge ends spreading placed on the corner's sides. A
- * Mermaid edge's legs reach out past its straight ends, and a Curved one
- * runs straight along them before it bows.
- */
 function loopOf(
     element: RoutingElement,
     mode: RoutingMode,

@@ -1,28 +1,23 @@
 /**
- * Small helpers every routing module shares: boxes and the points on their
- * sides, the crossing test avoidance is built on, tidying a polyline and
- * writing it as SVG path data. Coordinates are absolute model units, y down.
+ * Helpers every routing module shares: boxes, side points, crossing tests and
+ * path data. Coordinates are absolute model units, y down.
  */
 
 import { num, touch } from "../shapes/outline";
 import type { Point, Rect, ShapeGeometry, Side } from "../shapes/types";
 
-/** The character of a route as the workspace names it (spec 10.2). */
+/** Spec 10.2. */
 export type RoutingMode = "Direct" | "Orthogonal" | "Curved";
 
-/**
- * A route as drawn: the points it passes through, source end first, and its
- * SVG path data. A curve's route is sampled along it.
- */
+/** Source end first. A curve's route is sampled along it. */
 export type DrawnRoute = { route: Point[]; path: string };
 
 /** How far inside a box a segment has to reach before it counts as crossing it. */
 export const CLEARANCE = 1e-6;
 
-/** The sides of a box, clockwise from the top. */
+/** Clockwise from the top. */
 export const SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
 
-/** The unit vector pointing out of a box through `side`. */
 export function outward(side: Side): Point {
     return {
         top: { x: 0, y: -1 },
@@ -32,14 +27,10 @@ export function outward(side: Side): Point {
     }[side];
 }
 
-/** Whether `side` runs horizontally, so a point on it is placed by x. */
 export const isHorizontal = (side: Side): boolean =>
     side === "top" || side === "bottom";
 
-/**
- * The point on `side` of `box` at `along`, measured on the side's own axis
- * from the box's top-left: x for top and bottom, y for left and right.
- */
+/** `along` runs from the box's top-left on the side's own axis. */
 export function sidePoint(box: Rect, side: Side, along: number): Point {
     switch (side) {
         case "top":
@@ -53,10 +44,7 @@ export function sidePoint(box: Rect, side: Side, along: number): Point {
     }
 }
 
-/**
- * Where an edge end at `along` on `side` of a shape drawn as `geometry`,
- * with its top-left at `origin`, meets the drawn outline (spec 10.5).
- */
+/** Spec 10.5. */
 export function onOutline(
     origin: Point,
     geometry: ShapeGeometry,
@@ -71,7 +59,6 @@ export function centerOf(box: Rect): Point {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** `box` grown by `by` on every side. */
 export function grow(box: Rect, by: number): Rect {
     return {
         x: box.x - by,
@@ -81,7 +68,7 @@ export function grow(box: Rect, by: number): Rect {
     };
 }
 
-/** The corners of `box`, clockwise from the top-left. */
+/** Clockwise from the top-left. */
 export function cornersOf({ x, y, width, height }: Rect): Point[] {
     return [
         { x, y },
@@ -91,7 +78,6 @@ export function cornersOf({ x, y, width, height }: Rect): Point[] {
     ];
 }
 
-/** Whether `point` lies strictly inside `box`. */
 export function isInside(point: Point, box: Rect): boolean {
     return (
         point.x > box.x + CLEARANCE &&
@@ -101,7 +87,6 @@ export function isInside(point: Point, box: Rect): boolean {
     );
 }
 
-/** Whether two boxes share any area. */
 export function overlaps(a: Rect, b: Rect): boolean {
     return (
         a.x < b.x + b.width &&
@@ -111,7 +96,6 @@ export function overlaps(a: Rect, b: Rect): boolean {
     );
 }
 
-/** The box around every point. */
 export function boxAround(points: Point[]): Rect {
     const xs = points.map((p) => p.x);
     const ys = points.map((p) => p.y);
@@ -120,17 +104,12 @@ export function boxAround(points: Point[]): Rect {
     return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
-/**
- * Whether the segment from `a` to `b` passes through the inside of `box`.
- * Running along a side or touching a corner does not count, so a route may
- * hug a padded box (Liang–Barsky clipping).
- */
+/** Running along a side or touching a corner doesn't count (Liang–Barsky). */
 export function crossesBox(a: Point, b: Point, box: Rect): boolean {
     const left = box.x + CLEARANCE;
     const right = box.x + box.width - CLEARANCE;
     const top = box.y + CLEARANCE;
     const bottom = box.y + box.height - CLEARANCE;
-    // Most segments miss most boxes: rule those out before clipping.
     if (Math.max(a.x, b.x) <= left || Math.min(a.x, b.x) >= right) {
         return false;
     }
@@ -156,7 +135,6 @@ export function crossesBox(a: Point, b: Point, box: Rect): boolean {
     );
 }
 
-/** Whether any segment of `route` passes through the inside of `box`. */
 export function routeCrosses(route: Point[], box: Rect): boolean {
     return route.some(
         (point, i) => i > 0 && crossesBox(route[i - 1], point, box),
@@ -170,10 +148,7 @@ const collinear = (a: Point, b: Point, c: Point) =>
     Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) <
         CLEARANCE && (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) >= 0;
 
-/**
- * `points` without repeats and without points in the middle of a straight
- * run, so every point left is an end or a bend.
- */
+/** Drops repeats and mid-run points, leaving only ends and bends. */
 export function simplify(points: Point[]): Point[] {
     const kept: Point[] = [];
     for (const point of points) {
@@ -193,7 +168,6 @@ export function simplify(points: Point[]): Point[] {
 export const distance = (a: Point, b: Point): number =>
     Math.hypot(b.x - a.x, b.y - a.y);
 
-/** The length of a polyline. */
 export function lengthOf(route: Point[]): number {
     return route.reduce(
         (sum, point, i) => (i ? sum + distance(route[i - 1], point) : 0),
@@ -201,7 +175,7 @@ export function lengthOf(route: Point[]): number {
     );
 }
 
-/** The point `fraction` of the way along a polyline, by length. */
+/** `fraction` is by length. */
 export function pointAlong(route: Point[], fraction: number): Point {
     let remaining = lengthOf(route) * fraction;
     for (let i = 1; i < route.length; i++) {
@@ -218,10 +192,7 @@ export function pointAlong(route: Point[], fraction: number): Point {
     return route[route.length - 1];
 }
 
-/**
- * The unit vector along a route's last segment, toward its end, skipping
- * points that repeat the end; rightward for a route with no length.
- */
+/** The unit vector into the route's end; rightward when it has no length. */
 export function endHeading(route: Point[]): Point {
     const end = route[route.length - 1];
     for (let i = route.length - 2; i >= 0; i--) {
@@ -236,9 +207,7 @@ export function endHeading(route: Point[]): Point {
     return { x: 1, y: 0 };
 }
 
-/** A point written for path data, through the shapes' `num`. */
 export const pathPoint = ({ x, y }: Point): string => `${num(x)} ${num(y)}`;
 
-/** SVG path data for a polyline: one `M`, then an `L` per point. */
 export const polylinePath = (route: Point[]): string =>
     route.map((point, i) => `${i ? "L" : "M"} ${pathPoint(point)}`).join(" ");

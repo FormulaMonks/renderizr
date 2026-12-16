@@ -1,18 +1,6 @@
 /**
- * The perspective a reader picks (glossary), held by the address alone:
- * `?perspective=<name>` beside `view`. No reader preference stores it.
- *
- *     const follower = followPerspective({ history, model, ... });
- *     mountEngine(target, { perspective: follower.selected(), ... });
- *     follower.pick("Security");
- *
- * A pick replaces the history entry, so a shared link reopens it and Back
- * never walks through picks. The name stays across views: a view that
- * carries none of it draws as with none, and the address keeps it for the
- * next view that does. A name the workspace lacks leaves the address, with
- * a notice when a shared link or a typed address brought it and silently
- * when a crossing did. The address helpers here serve the crossings and
- * the header's way back too, which carry the name along.
+ * The perspective a reader picks, held by the address alone; a pick replaces
+ * the history entry, so Back never walks through picks.
  */
 
 import type { History } from "history";
@@ -22,18 +10,12 @@ import { inOtherWorkspace, workspaceOf } from "./workspace-trail";
 
 /* ----------------------------------------------------------- the address */
 
-/** The search parameter that names the perspective. */
 export const PERSPECTIVE_PARAM = "perspective";
 
-/** The perspective `search` names, or `null`. A leading `?` is fine. */
 export function perspectiveOf(search: string): string | null {
     return new URLSearchParams(search).get(PERSPECTIVE_PARAM) || null;
 }
 
-/**
- * `search` naming the perspective `name`, beside what it holds already, or
- * naming none for `null`.
- */
 export function withPerspective(search: string, name: string | null): string {
     const params = new URLSearchParams(search);
     if (name) params.set(PERSPECTIVE_PARAM, name);
@@ -41,81 +23,46 @@ export function withPerspective(search: string, name: string | null): string {
     return params.toString();
 }
 
-/**
- * `search`, with its leading `?`, naming the perspective the address
- * `from` names: what a crossing writes, so the perspective crosses too.
- */
+/** What a crossing writes, so the perspective crosses too. */
 export function carryPerspective(search: string, from: string): string {
     return `?${withPerspective(search, perspectiveOf(from))}`;
 }
 
 /* ---------------------------------------------------------- the notices */
 
-/** What the toast says when the workspace lacks the name. */
 export function unknownPerspective(workspace: string, name: string): string {
     return `${workspace} has no perspective ${name}, so the page shows none.`;
 }
 
-/** What the toast says when the view a link opens carries none of it. */
 export function nothingCarries(view: string, name: string): string {
     return `Nothing in ${view} carries the ${name} perspective.`;
 }
 
 /* ------------------------------------------------------------ following */
 
-/** What a follower is given. */
 export type PerspectiveSource = {
-    /** The page's history, whose address holds the perspective. */
     history: History;
-    /** The workspace the page draws, which decides the names it knows. */
     model: WorkspaceModel;
-    /** The workspace's name, as the notices say it. */
     workspace: string;
-    /**
-     * Whether a crossing brought the reader into this workspace, which
-     * drops a name it lacks without a word.
-     */
+    /** A crossing drops a name the workspace lacks without a word. */
     crossed: boolean;
-    /**
-     * Whether the page opened at this address. Only then does the view
-     * shown tell when it carries none of the name, so a reader coming back
-     * from the documentation hears it no second time.
-     */
+    /** So a reader back from the documentation hears no notice twice. */
     opened: boolean;
-    /** Shows `text` in a notice toast. */
     notice: (text: string) => void;
-    /**
-     * Draws under the perspective `name`, or none, once the address
-     * changes it.
-     */
     apply: (name: string | null) => void;
 };
 
 export type PerspectiveFollower = {
-    /** The perspective the address names now, or `null`. */
     selected(): string | null;
-    /** Write `name` to the address, or remove it for `null`, and apply it. */
     pick(name: string | null): void;
-    /**
-     * A view is shown, named `view` as the drawer lists it, and draws the
-     * perspectives `names`. The view a shared link opens says when it
-     * carries none of the name.
-     */
+    /** The view a shared link opens says when it carries none of the name. */
     viewShown(view: string, names: readonly string[]): void;
-    /**
-     * Read names from `model`, a workspace edit mode took from disk: a name
-     * it lacks leaves the address, with a notice, and the page draws none.
-     */
+    /** Edit mode's new workspace; a name it lacks leaves the address. */
     swap(model: WorkspaceModel): void;
-    /** Follow the address no more. */
     stop(): void;
 };
 
-/**
- * Follow the perspective in `history`'s address for the diagrams page of
- * the workspace it shows now. Addresses of another workspace or page are
- * not the follower's.
- */
+/** Addresses of another workspace or page are not the follower's. */
 export function followPerspective({
     history,
     model: first,
@@ -126,16 +73,12 @@ export function followPerspective({
     apply,
 }: PerspectiveSource): PerspectiveFollower {
     const shown = workspaceOf(history.location.pathname);
-    /** The workspace whose names the follower knows. */
     let model = first;
-    /** The name the page draws under. */
     let current: string | null = null;
-    /** Whether the next view shown tells when it carries none of it. */
+    /** The next view shown tells when it carries none of the name. */
     let announce = false;
-    /** The names the view on screen draws, once one is. */
     let names: readonly string[] | null = null;
 
-    /** Write `name`, or none, to the address in place of what it names. */
     const write = (name: string | null) => {
         const { location } = history;
         history.replace({
@@ -145,10 +88,7 @@ export function followPerspective({
         });
     };
 
-    /**
-     * The name the address names, after dropping one the workspace lacks,
-     * telling the reader when `loud`.
-     */
+    /** Drops a name the workspace lacks, with a notice when `loud`. */
     const read = (loud: boolean): string | null => {
         const name = perspectiveOf(history.location.search);
         if (name === null || hasPerspective(model, name)) return name;

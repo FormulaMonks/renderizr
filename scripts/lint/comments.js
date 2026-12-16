@@ -37,6 +37,8 @@ const SKIPPED = [
 
 const DIRECTIVE =
     /^(biome-ignore|@ts-expect-error|@ts-ignore|@vite-ignore|#__PURE__|@__PURE__)/;
+const LICENSE =
+    /Licensed under|SPDX-License-Identifier|@license|Permission is hereby granted/;
 const TYPE_TAG = /^@\w+\s*\{/;
 
 /** The lines of a comment's text that count against the limit. */
@@ -52,6 +54,7 @@ export function proseLines(text) {
         )
         .filter(Boolean);
     if (lines.length && DIRECTIVE.test(lines[0])) return 0;
+    if (LICENSE.test(text)) return 0;
     return lines.filter((line) => !TYPE_TAG.test(line)).length;
 }
 

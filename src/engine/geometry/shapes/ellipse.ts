@@ -36,10 +36,8 @@ import {
     type ShapeDrawing,
 } from "./outline";
 
-/** The share of the width the label may use (`createEllipse`). */
 const LABEL_WIDTH = 0.9;
 
-/** An ellipse of radii `rx`, `ry` centered in a `width` × `height` box. */
 function centered(
     width: number,
     height: number,
@@ -69,11 +67,7 @@ function centered(
 export const ellipse: ShapeBuilder = (width, height) =>
     centered(width, height, width / 2, height / 2);
 
-/**
- * Upstream forces a Circle's height to its width, so it never meets a box
- * that is not square (`shapeSize` keeps that rule). Given one anyway, the
- * circle is inscribed in it.
- */
+/** `shapeSize` keeps a Circle square; given another box, it is inscribed. */
 export const circle: ShapeBuilder = (width, height) => {
     const radius = Math.min(width, height) / 2;
     return centered(width, height, radius, radius);
