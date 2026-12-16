@@ -1,46 +1,27 @@
 /**
- * The toast (spec 264, _The toast_): one region at the bottom right of the
- * page, over the canvas, where every system message goes, in built sites, in
- * `pnpm dev` and in edit mode.
- *
- * A message is one of two kinds. A notice says what the page did for the
- * reader and leaves after `NOTICE_MS`, unless the pointer rests on it or
- * focus is inside it. An error says what went wrong and stays until the
- * caller takes it away, the author picks one of its actions or someone
- * closes it. Each kind has one slot: a new message of a kind replaces the
- * last one of that kind.
- *
- * The region has no element of its own to own until the first message, so
- * this is a module of functions with module state, as `theme.ts` is.
+ * The toast (spec 264): the one region every system message goes to. Each
+ * kind has one slot, so a new message replaces the last of its kind.
  */
 
 import closeIcon from "bootstrap-icons/icons/x-lg.svg?raw";
 import styles from "./toast.module.css";
 
-/** What a toast says: what the page did, or what went wrong. */
 export type ToastKind = "notice" | "error";
 
-/** A button on an error toast, which takes the toast away and then runs. */
+/** Takes the toast away, then runs. */
 export type ToastAction = { label: string; run: () => void };
 
-/** What an error toast shows beyond its text. */
 export type ErrorOptions = {
-    /** Preformatted text under the message, such as a tool's output. */
     detail?: string;
-    /**
-     * Buttons in order, the first as primary. An error with actions waits
-     * for one and offers no Dismiss.
-     */
+    /** The first is primary. An error with actions waits for one. */
     actions?: readonly ToastAction[];
 };
 
-/** How long a notice shows while nothing holds it, in milliseconds. */
+/** Unless the pointer rests on the notice or focus is inside it. */
 export const NOTICE_MS = 6000;
 
-/** The toast of each kind on the page, with what takes it away. */
 const shown = new Map<ToastKind, { toast: HTMLElement; remove: () => void }>();
 
-/** The region every toast goes in, made the first time one shows. */
 function region(): HTMLElement {
     const found = document.querySelector<HTMLElement>("[data-toasts]");
     if (found) return found;
@@ -53,11 +34,7 @@ function region(): HTMLElement {
     return created;
 }
 
-/**
- * Put up a toast of `kind` saying `text`, in place of the last one of that
- * kind. Returns what takes this toast away, and leaves alone any toast that
- * replaced it.
- */
+/** The remover it returns leaves alone any toast that replaced this one. */
 function show(
     kind: ToastKind,
     text: string,
@@ -119,10 +96,8 @@ function show(
 }
 
 /**
- * Give the notice `toast` `NOTICE_MS` through `schedule`, which sets when it
- * leaves (null: not while held). The pointer resting on it or focus inside
- * it holds it, and it gets the rest of its time once neither does. The bar
- * that drains along its foot pauses with it, through `data-paused`.
+ * `schedule(null)` means not while held. Once released, the notice gets the
+ * rest of its time; its bar pauses with it through `data-paused`.
  */
 function holdWhileInUse(
     toast: HTMLElement,
@@ -175,29 +150,20 @@ function holdWhileInUse(
     });
 }
 
-/** Say `text`, what the page did for the reader, for `NOTICE_MS`. */
 export function showNotice(text: string): () => void {
     return show("notice", text);
 }
 
-/**
- * Say `text`, what went wrong, until the caller takes it away, the author
- * picks one of `actions` or someone closes it.
- */
+/** Stays until the caller takes it away, an action runs or it is closed. */
 export function showError(text: string, options?: ErrorOptions): () => void {
     return show("error", text, options);
 }
 
-/** Take away the toast of `kind`, if one shows. */
 export function dismissToast(kind: ToastKind) {
     shown.get(kind)?.remove();
 }
 
-/**
- * Show `text`, what went wrong, and `detail` in place of the contents of
- * `target`, the canvas, while the page has nothing to draw yet. It looks as
- * an error toast does and stays until the page reloads.
- */
+/** For a page with nothing to draw yet; stays until the page reloads. */
 export function showErrorInPlace(
     target: HTMLElement,
     text: string,

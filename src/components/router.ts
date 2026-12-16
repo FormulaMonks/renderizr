@@ -1,3 +1,5 @@
+/** Draws the page the hash address's `page` parameter names. */
+
 import type { Location } from "history";
 import type Page from "../pages/_page";
 import Component from "./_component";
@@ -27,8 +29,8 @@ export default class Router extends Component {
             const search = new URLSearchParams(update.location.search);
             const page = search.get("page");
 
-            // Arriving from Back, Forward, or a pasted link: the URL already
-            // says where we are, so record nothing.
+            // Back, Forward or a pasted link: the URL already says where we
+            // are, so record nothing.
             if (page && currentPageName !== page) {
                 this.navigateTo(page, update.location.search, true);
             }
@@ -39,7 +41,6 @@ export default class Router extends Component {
         this.navigateTo(page ?? firstPage, history.location.search, true);
     }
 
-    /** `pages` by name, each drawing into the router's element. */
     #byName(pages: Page[]) {
         return new Map(
             pages.map((pageInstance) => [
@@ -50,9 +51,8 @@ export default class Router extends Component {
     }
 
     /**
-     * Swap in the pages of the workspace the reader entered (ADR 26) and
-     * draw the one the address names, or the first when it has none such.
-     * The address only gains what it left out, so nothing is pushed.
+     * For the workspace the reader entered (ADR 26). The address only gains
+     * what it left out, so nothing is pushed.
      */
     replacePages(pages: Page[]): void {
         this.#currentPage?.clear();
@@ -64,10 +64,8 @@ export default class Router extends Component {
     }
 
     /**
-     * @param replace Rewrite the current history entry instead of adding one.
-     * Filling in a default, following the URL, and redirecting away from an
-     * unknown page are all corrections to where the reader already is — pushing
-     * for those is what made the Back button need two presses per navigation.
+     * @param replace For corrections to where the reader already is, so Back
+     * takes one press per navigation.
      */
     navigateTo(
         pageName: string,
@@ -95,10 +93,8 @@ export default class Router extends Component {
             hash: history.location.hash,
         };
 
-        // `URLSearchParams.toString()` has no leading "?" and
-        // `history.location.search` does, so comparing them directly never
-        // matched and re-navigating to the page already open pushed a second
-        // identical entry — one more Back press to leave the page.
+        // `toString()` has no leading "?": without stripping it, opening the
+        // page already open pushed a duplicate entry.
         const currentSearch = history.location.search.replace(/^\?/, "");
 
         if (replace || newSearch.toString() === currentSearch) {

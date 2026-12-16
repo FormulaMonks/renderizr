@@ -1,10 +1,6 @@
 /**
- * Edit mode's keyboard map (spec 17.2): the keys the page takes wherever
- * focus is, how every shortcut reads in the platform's notation, and the
- * groups the "Keyboard shortcuts" dialog lists. Keys match by physical key,
- * so Option's characters on macOS don't get in the way. The reading site
- * takes `notation`, `typesText` and the perspective's key from here; the
- * rest only edit mode reads, and builds compile it out (ADR 15).
+ * Edit mode's keyboard map (spec 17.2). Builds keep only the parts the reading
+ * site takes from here (ADR 15).
  */
 
 /** Whether shortcuts read the macOS way (spec 17.1). */
@@ -19,14 +15,11 @@ const MAC_SYMBOLS: Record<string, string> = {
     Mod: "⌘",
 };
 
-/** The order modifiers read in: as macOS menus put them, and elsewhere. */
+/** As macOS menus order modifiers. */
 const MAC_ORDER = ["Ctrl", "Alt", "Shift", "Mod"];
 const ORDER = ["Mod", "Ctrl", "Alt", "Shift"];
 
-/**
- * `combo`, written as `Mod+Shift+Z` with `Mod` for Cmd or Ctrl, in the
- * platform's notation: `⇧⌘Z` on macOS, `Ctrl+Shift+Z` elsewhere.
- */
+/** `Mod` is Cmd or Ctrl: `Mod+Shift+Z` reads `⇧⌘Z` on macOS. */
 export function notation(combo: string, mac = isMac()): string {
     const parts = combo.split("+");
     const key = parts.pop() || "+";
@@ -40,7 +33,6 @@ export function notation(combo: string, mac = isMac()): string {
     return [...held.map((m) => (m === "Mod" ? "Ctrl" : m)), key].join("+");
 }
 
-/** The shortcuts of the edit toolbar's buttons, as `notation` takes them. */
 export const SHORTCUTS = {
     left: "Alt+A",
     center: "Alt+H",
@@ -58,7 +50,7 @@ export const SHORTCUTS = {
     shortcuts: "?",
 } as const;
 
-/** Whether `target` takes typing, where the page leaves keys alone. */
+/** The page leaves keys alone where the reader types. */
 export function typesText(target: EventTarget | null): boolean {
     return (
         target instanceof HTMLElement &&
@@ -66,21 +58,16 @@ export function typesText(target: EventTarget | null): boolean {
     );
 }
 
-/** What a page key does (spec 17.2). */
 export type PageCommand = "undo" | "redo" | "save" | "shortcuts" | "routing";
 
-/** The parts of a key press the keyboard map reads. */
 export type KeyPress = Pick<
     KeyboardEvent,
     "code" | "key" | "altKey" | "shiftKey" | "ctrlKey" | "metaKey"
 >;
 
 /**
- * The page key `event` presses, or `null`: Cmd/Ctrl+Z undoes, with Shift
- * redoes, as does Ctrl+Y on Windows and Linux; Cmd/Ctrl+S saves; Alt+R
- * moves the selected edge to its next routing mode, by physical key, so
- * Option's character on macOS doesn't get in the way; `?`, the one bare
- * key, opens "Keyboard shortcuts". Cmd/Ctrl+R stays the browser's reload.
+ * Matches the physical key, so Option's characters on macOS don't get in the
+ * way. Cmd/Ctrl+R stays the browser's reload.
  */
 export function pageCommand(
     event: KeyPress,
@@ -103,16 +90,11 @@ export function pageCommand(
     return null;
 }
 
-/** One line of the dialog: what it does and the keys that do it. */
 export type ShortcutLine = { does: string; keys: string[] };
 
-/** One group of the dialog. */
 export type ShortcutGroup = { name: string; shortcuts: ShortcutLine[] };
 
-/**
- * Every key edit mode takes, in the dialog's groups: selection, moving,
- * arranging, history and view (spec 17.2).
- */
+/** Every key edit mode takes, in the dialog's groups (spec 17.2). */
 export function keyboardMap(mac = isMac()): ShortcutGroup[] {
     const line = (does: string, ...combos: string[]): ShortcutLine => ({
         does,

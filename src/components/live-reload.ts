@@ -1,7 +1,6 @@
 /**
- * Live reload on the diagrams page (spec 6.2, 6.3): what a workspace that
- * arrived from disk means for the edit session. Only edit mode reaches it;
- * builds compile it out (ADR 15).
+ * What a workspace that arrives from disk means for the edit session (spec
+ * 6.2, 6.3). Only edit mode reaches it; builds compile it out (ADR 15).
  */
 
 import {
@@ -13,13 +12,7 @@ import { resolveView } from "../model/resolve-view";
 import type { Vertex } from "../model/types";
 import type { WorkspaceModel } from "../model/workspace";
 
-/**
- * What view `key` of `model` draws from: each member with what it names
- * and where it sits, and the canvas. Two workspaces give a view the same
- * signature only when they leave its members and stored layout alone, so
- * an id that now names another element counts as a change (spec 6.3).
- * `null` when the workspace has no such view.
- */
+/** An id that now names another element counts as a change (spec 6.3). */
 export function viewSignature(
     model: WorkspaceModel,
     key: string,
@@ -57,7 +50,6 @@ export function viewSignature(
     ]);
 }
 
-/** Each relationship of a resolved view with its key, repeats counted. */
 function keyed<T extends { id: string }>(relationships: readonly T[]) {
     const repeats = new Map<string, number>();
     return relationships.map((relationship) => {
@@ -74,12 +66,8 @@ const same = (a: unknown, b: unknown) =>
     JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * The edits in `layout` of view `key`, which `before` drew, laid over
- * `after` by id (spec 6.2): only the elements and relationships the view
- * still draws, and only the fields the author changed from what `before`
- * stores. A view's first edit carries every element (spec 9.2), and the
- * ones the author never moved take the file's layout. Empty when `after`
- * has no such view.
+ * Keeps only the fields the author changed from what `before` stores (spec
+ * 6.2), so elements a first edit carried but never moved take the file's.
  */
 export function heldEdits(
     before: WorkspaceModel,

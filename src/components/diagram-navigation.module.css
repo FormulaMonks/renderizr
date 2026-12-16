@@ -1,8 +1,4 @@
-/*
- * A left drawer that collapses to icons. It costs a strip of width rather than
- * a band of height, so the diagram keeps the taller half of the screen — and
- * collapsed, it costs almost nothing at all.
- */
+/* A side drawer costs width, not height, so the diagram keeps its height. */
 .drawer {
     position: sticky;
     top: calc(var(--header-height, 5rem) + 0.75rem);
@@ -104,8 +100,6 @@
     }
 }
 
-/* Only shown once the drawer is down to icons, where several views share a
-glyph and nothing else distinguishes them. */
 .initials {
     display: none;
     font-size: 0.55rem;
@@ -119,15 +113,10 @@ glyph and nothing else distinguishes them. */
     display: flex;
     flex-direction: column;
     min-width: 0;
-    /* Fades out with the drawer rather than reflowing every row. */
     transition: opacity 120ms ease;
 }
 
-/*
- * Two lines, not one with an ellipsis: the name has already been trimmed in
- * the middle to keep the part that tells two views apart, and cutting it again
- * at the end would throw exactly that part away.
- */
+/* Two lines, not an ellipsis: the name is already trimmed in the middle. */
 .name {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -176,13 +165,6 @@ glyph and nothing else distinguishes them. */
     color: var(--color-primary);
 }
 
-/*
- * On a phone the drawer becomes a strip of icons along the top — the collapsed
- * desktop drawer turned on its side. A vertical rail would eat a third of the
- * width and named cards would put most of the eleven views off-screen; as
- * icons they nearly all fit at once, and the key under each one says which is
- * which.
- */
 @media (max-width: 767px) {
     .drawer,
     .drawer.collapsed {
@@ -216,9 +198,7 @@ glyph and nothing else distinguishes them. */
             width: max-content;
             min-width: 100%;
             gap: 0.3rem;
-            /* Centered while the views fit, left-aligned the moment they do
-            not — `safe` is what stops a centered overflow from putting the
-            first tile out of reach off the left edge. */
+            /* `safe` keeps an overflowing strip's first tile reachable. */
             justify-content: safe center;
         }
 
@@ -227,11 +207,8 @@ glyph and nothing else distinguishes them. */
             align-items: center;
             justify-content: center;
             gap: 0.2rem;
-            /* Wide enough to tap, narrow enough that most of a workspace's
-            views are reachable without scrolling the strip. */
             width: 3.25rem;
-            /* Px, not rem: the root is 14px on a phone, so a rem-based tap
-            target would land under the 44px minimum. */
+            /* Px, not rem: a phone's 14px root would shrink the tap target. */
             min-height: 44px;
             padding: 0.4rem 0;
         }

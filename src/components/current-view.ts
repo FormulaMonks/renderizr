@@ -1,3 +1,5 @@
+/** The view's header: its title and the toolbar that drives the engine. */
+
 import { readSetting, writeSetting } from "../storage";
 import {
     type AnimationState,
@@ -37,7 +39,6 @@ import { type EditingRoute, editButtons } from "./edit-buttons";
 import type PerspectiveControl from "./perspective-control";
 import { exportFileName, type SaveExport, saveWithLink } from "./save-export";
 
-/** The part of the engine the toolbar drives. */
 export type ToolbarEngine = Pick<
     Engine,
     | "setColorScheme"
@@ -53,48 +54,28 @@ export type ToolbarEngine = Pick<
     | "exportView"
 >;
 
-/** What the toolbar says when an export fails. */
 const EXPORT_FAILED = "Couldn't export this view";
 
-/** Each export format's button icon. */
 const EXPORT_ICONS: Record<ExportFormat, string> = {
     png: exportPngIcon,
     svg: exportSvgIcon,
 };
 
-/* -------------------------------------------------------------------------
- * Diagram color scheme
- *
- * Deliberately *independent* of the page theme owned by `theme.ts`: a reader
- * can keep the documentation dark while diagrams stay light, or the other way
- * around. Resolution order:
- *
- *   1. An explicit choice made with the toolbar button (persisted forever).
- *   2. The legacy Structurizr key, migrated on first read so returning readers
- *      keep the setting they already had.
- *   3. The page's resolved theme, so a first visit looks coherent. While no
- *      explicit choice exists the diagram keeps following the page (and the
- *      OS, through `theme.ts`); the moment the reader toggles, it stops.
- *
- * The resolved value is mirrored onto `<html data-diagram-theme="light|dark">`
- * so the canvas backdrop can be styled without ever consulting the page theme.
- * ------------------------------------------------------------------------- */
+/* ---------------------------------------------------- diagram color scheme */
 
+// Independent of the page theme: it follows the page only until the reader
+// picks one with the toolbar button.
 export type DiagramTheme = ResolvedTheme;
 
 export const DIAGRAM_THEME_STORAGE_KEY = "renderizr:diagram-theme";
 const LEGACY_DIAGRAM_THEME_STORAGE_KEY = "structurizr_cooper:darkModeDiagrams";
 const DIAGRAM_LABELS_STORAGE_KEY = "renderizr:diagram-labels";
 
-/**
- * The diagram theme the reader explicitly picked, or `null` when they never
- * picked one. Callers read `null` as "still fair to follow the page theme".
- */
+/** `null` means the reader never picked one, so follow the page theme. */
 export function getStoredDiagramTheme(): DiagramTheme | null {
     const stored = readSetting(DIAGRAM_THEME_STORAGE_KEY);
     if (stored === "light" || stored === "dark") return stored;
 
-    // Migrate readers coming from the previous Structurizr-flavored key.
     const legacy = readSetting(LEGACY_DIAGRAM_THEME_STORAGE_KEY);
     if (legacy === "light" || legacy === "dark") {
         writeSetting(DIAGRAM_THEME_STORAGE_KEY, legacy);
@@ -104,31 +85,22 @@ export function getStoredDiagramTheme(): DiagramTheme | null {
     return null;
 }
 
-/** The color scheme diagrams should be drawn in right now. */
 export function getDiagramTheme(): DiagramTheme {
     return getStoredDiagramTheme() ?? getResolvedTheme();
 }
 
-/** Records an explicit diagram color scheme choice. */
 export function storeDiagramTheme(theme: DiagramTheme): void {
     writeSetting(DIAGRAM_THEME_STORAGE_KEY, theme);
     // Keep the legacy key in step for anything still reading it.
     writeSetting(LEGACY_DIAGRAM_THEME_STORAGE_KEY, theme);
 }
 
-/**
- * Mirrors the diagram color scheme onto `<html>` for CSS to pick up. Called
- * before the diagram is constructed so the canvas never flashes the wrong
- * backdrop on its way in.
- */
+/** Runs before the diagram is built so the canvas never flashes the wrong
+ * backdrop. */
 export function applyDiagramTheme(theme: DiagramTheme): void {
     document.documentElement.dataset.diagramTheme = theme;
 }
 
-/**
- * What a reader who never toggled a label sees: descriptions and
- * technologies, and every ERD's entities collapsed.
- */
 export const LABEL_DEFAULTS: Labels = {
     descriptions: true,
     technologies: true,
@@ -171,11 +143,7 @@ const escapeHtml = (value: string): string =>
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
 
-/**
- * The subtitle of a Mermaid diagram the build made from a Mermaid block in
- * documentation: a link back to the section, or decision, and the heading
- * the block came from (spec #342, _Mermaid blocks_).
- */
+/** Links a Mermaid block's diagram back to where it came from (spec #342). */
 function originLine(origin: ModelView["origin"]): string {
     if (!origin?.address) return "";
     return `<p>From the documentation: <a href="${escapeHtml(origin.address)}">${escapeHtml(origin.title)}</a></p>`;
@@ -184,62 +152,36 @@ function originLine(origin: ModelView["origin"]): string {
 export default class CurrentView extends Component {
     #engine: ToolbarEngine;
     #model: WorkspaceModel;
-    /** The page's editing route, in edit mode only (spec 4.6). */
+    /** Edit mode only (spec 4.6). */
     #editingRoute: EditingRoute | null;
-    /** The perspective control, which the page shows the names of. */
     #perspective: PerspectiveControl | null;
 
-    /**
-     * The engine's animation state, which the animation buttons render from;
-     * not animating until the engine says otherwise.
-     */
     #animationState: AnimationState = NOT_ANIMATING;
     #unsubscribeAnimation: (() => void) | null = null;
 
-    /**
-     * What the reader wants to see. Lives on the component — which survives
-     * the view changes that rebuild the toolbar — *and* in localStorage, which
-     * survives a reload.
-     */
+    /** Kept here across toolbar rebuilds and in storage across reloads. */
     #labels: Labels = readLabelState();
 
-    /** The color scheme the engine was last given. */
     #scheme: DiagramTheme = getDiagramTheme();
 
     #unsubscribeTheme: (() => void) | null = null;
 
-    /**
-     * How the toolbar saves an export, or null where nothing can save one
-     * (an artifact published without `downloads`) or until the page knows
-     * how, which hides the group.
-     */
+    /** Null in an artifact without `downloads`, or until the page knows. */
     #save: SaveExport | null = null;
 
-    /** Whether the view shown has anything of the engine's own to export. */
     #exportable = false;
 
-    /**
-     * Why the export buttons show disabled, on a Mermaid diagram that
-     * couldn't be drawn; `null` everywhere else.
-     */
     #exportBlocked: string | null = null;
 
-    /** The label toggles that change nothing on the view shown, which hide. */
     #inert: InertToggles = { descriptions: false, technologies: false };
 
-    /** Whether the view shown is an ERD with an entity toggle. */
     #entities = false;
 
-    /** The key of the view the toolbar shows. */
     #viewKey: string | null = null;
 
-    /**
-     * The format being exported, until the browser starts saving it. Lives
-     * on the component, so a toolbar rebuilt meanwhile still shows it busy.
-     */
+    /** Kept here so a toolbar rebuilt meanwhile still shows it busy. */
     #exporting: ExportFormat | null = null;
 
-    /** The view whose last export failed, until the next try or view. */
     #exportFailed: string | null = null;
 
     #actions = new Map<string, () => void>([
@@ -262,8 +204,7 @@ export default class CurrentView extends Component {
             "toggle-technologies",
             () => this.#setLabels({ technologies: !this.#labels.technologies }),
         ],
-        // Sets every entity, and the island drops the per-entity overrides
-        // when the preference changes (spec: ERD entities).
+        // The island drops per-entity overrides (spec: ERD entities).
         [
             "toggle-entities",
             () =>
@@ -271,7 +212,6 @@ export default class CurrentView extends Component {
                     entitiesCollapsed: !this.#entitiesCollapsed(),
                 }),
         ],
-        // Play toggles pause, keeping the step (spec 11).
         [
             "play-animation",
             () =>
@@ -300,8 +240,7 @@ export default class CurrentView extends Component {
         this.#model = model;
         this.#editingRoute = editingRoute;
         this.#perspective = perspective;
-        // The page may still be asking the artifact viewer how to save; the
-        // toolbar draws meanwhile and shows the group once it knows.
+        // The artifact viewer may still be answering how to save.
         if (save instanceof Promise) {
             void save.then((answer) => {
                 this.#save = answer;
@@ -309,21 +248,12 @@ export default class CurrentView extends Component {
             });
         } else this.#save = save;
 
-        // Seed the engine from the persisted preferences. Both setters are
-        // idempotent, so this costs nothing when the engine was mounted with
-        // the same state.
         this.applyColorScheme(this.#scheme);
         this.#engine.setLabels({ ...this.#labels });
     }
 
-    /**
-     * Listen to the engine and the page theme. Called by every `render()`,
-     * after the `clear()` that stops listening, so a toolbar rendered again
-     * after a clear still hears both.
-     */
+    /** Every `render()` calls it, after the `clear()` that stops listening. */
     #subscribe() {
-        // The animation buttons render from the engine's state alone, so
-        // nothing the toolbar does has to stop an animation behind its back.
         this.#unsubscribeAnimation = this.#engine.onAnimationChanged(
             (state) => {
                 this.#animationState = state;
@@ -331,9 +261,7 @@ export default class CurrentView extends Component {
             },
         );
 
-        // Until the reader makes a diagram-specific choice, diagrams follow
-        // the page (and, through it, the OS). After that they never do again.
-        // A change made while the toolbar was cleared is caught up here.
+        // Catches up on a change made while the toolbar was cleared.
         const follow = (resolved: ResolvedTheme) => {
             if (getStoredDiagramTheme()) return;
             this.applyColorScheme(resolved);
@@ -348,11 +276,7 @@ export default class CurrentView extends Component {
         );
     }
 
-    /**
-     * Paints the animation buttons from the engine's state (spec 11): hidden
-     * when the view has no steps, prev and next enabled whenever it has, and
-     * play showing pause while it plays.
-     */
+    /** Hidden when the view has no steps (spec 11). */
     #paintAnimationButtons() {
         const { steps, playing } = this.#animationState;
         const group =
@@ -378,11 +302,7 @@ export default class CurrentView extends Component {
         play.setAttribute("aria-label", label);
     }
 
-    /**
-     * Applies a diagram color scheme. Pass `persist` when it comes from the
-     * reader clicking the toolbar button: that pins the choice, so later page
-     * or OS theme changes leave diagrams alone.
-     */
+    /** `persist` pins the reader's choice against page theme changes. */
     applyColorScheme(theme: DiagramTheme, persist = false): void {
         if (persist) storeDiagramTheme(theme);
         applyDiagramTheme(theme);
@@ -392,7 +312,6 @@ export default class CurrentView extends Component {
         this.#paintControlButtons();
     }
 
-    /** Whether ERD entities draw collapsed; collapsed when unset. */
     #entitiesCollapsed(): boolean {
         return this.#labels.entitiesCollapsed ?? true;
     }
@@ -414,8 +333,7 @@ export default class CurrentView extends Component {
         const button = this.#button(name);
         if (!button) return;
 
-        // A toggle with nothing to change hides; the preference it shows
-        // stays, and applies again where it shows (ADR 24).
+        // A hidden toggle keeps its preference for views it shows on (ADR 24).
         button.hidden = hidden;
         button.dataset.active = active ? "true" : "";
         button.setAttribute("aria-pressed", String(active));
@@ -423,20 +341,14 @@ export default class CurrentView extends Component {
         button.setAttribute("aria-label", label);
     }
 
-    /**
-     * Repaints every stateful button from the tracked state. The toolbar is
-     * rebuilt with `innerHTML` on each view change, so without this the
-     * buttons would fall back to their default look while the diagram kept the
-     * reader's actual settings.
-     */
+    /** Each view change rebuilds the toolbar, resetting the buttons' look. */
     #paintControlButtons() {
         const isDarkMode = this.#scheme === "dark";
         const themeButton = this.#button("dark-mode");
 
         if (themeButton) {
             themeButton.innerHTML = isDarkMode ? darkModeIcon : lightModeIcon;
-            // Named for diagrams throughout, so it is never mistaken for the
-            // page theme toggle in the header.
+            // Says "diagrams" so no one mistakes it for the header's toggle.
             this.#paintToggleButton(
                 "dark-mode",
                 isDarkMode,
@@ -462,7 +374,6 @@ export default class CurrentView extends Component {
                 : "Show technologies in diagrams",
             this.#inert.technologies,
         );
-        // Pressed while the entities are expanded.
         const collapsed = this.#entitiesCollapsed();
         this.#paintToggleButton(
             "toggle-entities",
@@ -472,11 +383,7 @@ export default class CurrentView extends Component {
         );
     }
 
-    /**
-     * Exports the view as drawn and saves it (ADR 21). The engine builds the
-     * file; the toolbar names it from what the reader sees, shows the button
-     * busy until the browser starts saving and says so when it fails.
-     */
+    /** The engine builds the file; the toolbar names it (ADR 21). */
     async #export(format: ExportFormat) {
         const view = this.#viewKey;
         const save = this.#save;
@@ -495,8 +402,7 @@ export default class CurrentView extends Component {
         try {
             await save(await this.#engine.exportView(format), name);
         } catch {
-            // The failure line is the report (CODING_STANDARDS.md: no
-            // console in shipped code).
+            // The failure line is the report: no console in shipped code.
             this.#exportFailed = view;
         } finally {
             this.#exporting = null;
@@ -504,12 +410,6 @@ export default class CurrentView extends Component {
         }
     }
 
-    /**
-     * Paints the export buttons: the group hidden while nothing can export,
-     * every one disabled while an export runs or, saying why, on a Mermaid
-     * diagram that couldn't be drawn, the one exporting marked busy, and the
-     * failure line under them.
-     */
     #paintExportButtons() {
         const group =
             this.element?.querySelector<HTMLElement>(".export-buttons");
@@ -535,8 +435,8 @@ export default class CurrentView extends Component {
     }
 
     #addControlButtons(container: HTMLElement, view: ModelView) {
-        // The reading groups in a box of their own, so in editing they move
-        // under the title together rather than one group at a time.
+        // One box, so in editing the reading groups move under the title
+        // together.
         const reading = document.createElement("div");
         reading.className = styles.readingButtons;
         container.appendChild(reading);
@@ -562,7 +462,6 @@ export default class CurrentView extends Component {
                 }).join("")}
             </div>
         `;
-        // After the label toggles, painted as the page last showed it.
         this.#perspective?.mount(reading);
 
         // Builds compile edit mode out, so no pencil reaches them (ADR 15).
@@ -571,7 +470,6 @@ export default class CurrentView extends Component {
             if (group) container.appendChild(group);
         }
 
-        // Under every group, the edit groups too, on a row of its own.
         const failure = document.createElement("p");
         failure.className = `export-failure ${styles.exportFailure}`;
         failure.setAttribute("role", "status");
@@ -617,12 +515,10 @@ export default class CurrentView extends Component {
         const view = this.#model.findViewByKey(currentView.key);
         if (!view) return;
         this.clear();
-        // A failure belongs to the view it happened on.
         if (this.#viewKey !== view.key) this.#exportFailed = null;
         this.#viewKey = view.key;
-        // An image view has nothing of the engine's own to export (ADR 21).
-        // A Mermaid diagram exports as any view does, and one that couldn't
-        // be drawn shows its buttons disabled, saying why (ADR 24).
+        // An image view has nothing of the engine's own to export (ADR 21); a
+        // Mermaid diagram that could not be drawn disables its buttons (ADR 24).
         this.#exportable = view.type !== "Image";
         this.#exportBlocked =
             view.type === "Mermaid" && view.mermaid?.error
@@ -632,13 +528,10 @@ export default class CurrentView extends Component {
         this.#entities = hasEntityToggles(view);
         this.#subscribe();
         const { description, author } = splitAuthor(view.description);
-        // Structurizr's own naming: an explicit title when the view has one,
-        // otherwise "Container View: Internet Banking System" and the like.
         const title = this.#model.getTitleForView(view);
         const match = title.match(/^\[([^\]]+)\]\s*(.*)$/);
         const kind = match?.[1] ?? "";
-        // A landscape view has no subject beyond its kind, so the kind is the
-        // name and there is nothing left to badge.
+        // A landscape view has no subject, so its kind is the name.
         const name = match?.[2]?.trim() || (match ? "" : title);
         this.element.classList.add(styles.currentView);
 
@@ -670,8 +563,7 @@ export default class CurrentView extends Component {
 
         const controlButtonsContainer = document.createElement("div");
         controlButtonsContainer.classList.add(styles.controlButtons);
-        // Attached first: the paint helpers look the buttons up through
-        // `this.element`, so the container has to be in the tree already.
+        // Attached first: the paint helpers look buttons up via `this.element`.
         this.element.appendChild(controlButtonsContainer);
         this.#addControlButtons(controlButtonsContainer, view);
     }

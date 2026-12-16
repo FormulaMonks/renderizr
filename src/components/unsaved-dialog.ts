@@ -1,8 +1,6 @@
 /**
- * The dialog that guards a view switch in editing: when the author changed
- * the layout since entering editing, it says those changes will be lost and
- * offers "Discard and continue" and "Stay". Only edit mode opens it; builds
- * compile it out (ADR 15).
+ * The dialog that guards a view switch with unsaved layout changes. Only edit
+ * mode opens it; builds compile it out (ADR 15).
  */
 
 import styles from "./unsaved-dialog.module.css";
@@ -10,12 +8,7 @@ import styles from "./unsaved-dialog.module.css";
 const escapeHtml = (text: string) =>
     text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/**
- * Ask whether to discard the layout changes made since entering editing,
- * shown on the view titled `title`, and go on. Resolves with `true` for
- * "Discard and continue" and `false` for "Stay", which Escape also picks. The dialog sits in `container` until answered and
- * hands focus back to what had it.
- */
+/** Resolves `true` to discard; Escape stays. */
 export function confirmLeave(
     container: HTMLElement,
     title: string,

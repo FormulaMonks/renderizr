@@ -1,21 +1,8 @@
 /*
- * Rendered markdown (documentation sections and ADRs).
- *
- * Every color comes from the theme tokens in `main.css`. The few values this
- * component owns (the monospace stack, the highlight.js palette, the table
- * scroll fade) are declared as local custom properties and re-declared for the
- * dark theme under `:root[data-theme="dark"]` — `theme.ts` and the inline
- * script in `index.html` guarantee a resolved `data-theme`, so this file never
- * needs a `prefers-color-scheme` query.
+ * Rendered Markdown (ADR 31). `theme.ts` always resolves `data-theme`, so
+ * the dark values need no `prefers-color-scheme` query.
  */
 
-/*
- * The measure was 72ch, which on a wide screen left more empty column than
- * content — 700px of nothing beside a 630px page. It is 1000px now: wider for
- * the prose, and enough room that most of these tables stop needing a
- * horizontal scroll at all. The cap still matters — without one the text runs
- * to 150-character lines on a large monitor.
- */
 .markdownRenderer {
     --md-mono:
         ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
@@ -26,8 +13,8 @@
         transparent
     );
 
-    /* highlight.js palette — light. Every color is at least 5:1 against
-    --color-code-block-background (rgb(246, 248, 250)). */
+    /* highlight.js palette, light: every color is at least 5:1 against
+       --color-code-block-background (rgb(246, 248, 250)). */
     --md-hljs-base: #1f2328;
     --md-hljs-comment: #57606a;
     --md-hljs-keyword: #cf222e;
@@ -51,14 +38,8 @@
     max-width: 1000px;
     overflow-wrap: break-word;
 
-    /*
-     * The container is as wide as the column allows, but a sentence running
-     * the full 1000px is no more comfortable than one running 150 characters
-     * on a large monitor. Text-bearing blocks keep a measure of their own;
-     * the blocks that earn the extra width — tables, code, images — take all
-     * of it. Only the top-level blocks are constrained, so nested content
-     * follows whatever contains it.
-     */
+    /* Text keeps a measure of its own; tables, code and images take the full
+       width. Only top-level blocks, so nested content follows its container. */
     &
         > :global(.markdown-renderer)
         > :is(p, ul, ol, dl, blockquote, hr, h1, h2, h3, h4, h5, h6),
@@ -66,25 +47,15 @@
         max-width: var(--md-measure);
     }
 
-    /* Every heading is an anchor target, and the header floats above them all
-    — without this a jump lands the heading underneath it. */
+    /* The header floats above every anchor target, so a jump would otherwise
+       land the heading under it. */
     & :is(h1, h2, h3, h4, h5, h6) {
         scroll-margin-top: calc(var(--header-height, 5rem) + 1rem);
         text-wrap: balance;
     }
 
-    /*
-     * Each level has to read as less prominent than the one above it, and
-     * size alone does not decide that. The old h6 was uppercase, tracked and
-     * bolder than the h5 above it, so despite being the smaller type it
-     * shouted louder — the hierarchy inverted at the bottom. Prominence here
-     * falls monotonically: size, then weight, then color, and no level
-     * borrows emphasis from a treatment the level above it does not have.
-     *
-     * On the documentation pages these are renumbered per page, so the page
-     * title is the h1 and its sub-heads are h2/h3; h4 and below only turn up
-     * in unusually deep documents.
-     */
+    /* Prominence falls monotonically: size, then weight, then color, and no
+       level borrows emphasis the level above it lacks. */
     h1 {
         font-size: 2rem;
         font-weight: 700;
@@ -128,7 +99,6 @@
         margin: 1.25rem 0 0.4rem;
     }
 
-    /* No dead space at the very top of a section. */
     & :is(h1, h2, h3, h4, h5, h6):first-child {
         margin-top: 0;
     }
@@ -220,17 +190,11 @@ separator has to be matched with the id here too. */
 }
 
 /* -------------------------------------------------------------- tables --- */
-/*
- * The wrapper is the scroll container, so a wide table scrolls inside the
- * measure instead of widening the page. Its single grid track is at least as
- * wide as the table's min-content size, which keeps the sticky fade edges
- * (::before / ::after) anchored across the whole scroll range while still
- * letting a prose-heavy table wrap at the available width.
- */
+/* The wrapper scrolls a wide table inside the measure. Its min-content track
+ * keeps the sticky fade edges anchored across the whole scroll. */
 :global(.rz-table) {
     display: grid;
     grid-template-columns: minmax(min-content, 1fr);
-    /* Free to use the full 72ch measure, never to overflow it. */
     max-width: 100%;
     margin: 1.5rem 0;
     overflow-x: auto;
@@ -241,12 +205,8 @@ separator has to be matched with the id here too. */
 
 :global(.rz-table) > table {
     grid-area: 1 / 1;
-    /* Shrink to the content — a table of `ID | Qty | OK` has no business
-    sprawling across the whole measure — but never past the available width.
-    `fit-content` rather than `max-content` plus `max-width: 100%`: a table
-    ignores its own max-width, so three prose columns at the 40ch cap came out
-    their padding and borders wider than the measure and scrolled sideways on
-    every screen size, by a dozen pixels, instead of wrapping. */
+    /* `fit-content`, since a table ignores its own max-width and would scroll
+       sideways by its padding and borders. */
     width: fit-content;
     max-width: 100%;
     border-collapse: collapse;
@@ -261,15 +221,8 @@ separator has to be matched with the id here too. */
     border: 1px solid var(--color-border);
     vertical-align: top;
     text-align: left;
-    /* Keep columns readable instead of crushing them to one character. */
     min-width: 4.5rem;
-    /*
-     * And cap them at a readable line length. Without this a single cell of
-     * prose sets the width of its whole column — a two-column "role /
-     * description" table was rendering 3000px wide inside a 630px measure,
-     * which is a five-screen scroll to read one sentence. Capped, the prose
-     * wraps and the scroll is left for tables that are genuinely wide.
-     */
+    /* Without a cap, one cell of prose sets its whole column's width. */
     max-width: 40ch;
     overflow-wrap: anywhere;
 }
@@ -289,11 +242,8 @@ separator has to be matched with the id here too. */
     margin-bottom: 0;
 }
 
-/*
- * Scrollability affordance: fade edges, shown only while there is more to
- * scroll to. Browsers without scroll-driven animations fall back to the
- * (always visible) thin scrollbar.
- */
+/* Fade edges show while there is more to scroll to; browsers without
+ * scroll-driven animations fall back to the thin scrollbar. */
 :global(.rz-table)::before,
 :global(.rz-table)::after {
     content: "";
@@ -350,11 +300,8 @@ separator has to be matched with the id here too. */
 }
 
 /* -------------------------------------------------------------- alerts --- */
-/*
- * `> [!NOTE]` and friends. The build (`scripts/documentation/alerts.js`)
- * swaps the blockquote tag for a <div>, so a blockquote without a marker keeps the plain quote treatment
- * above without any :not() gymnastics here.
- */
+/* The build (`scripts/documentation/alerts.js`) swaps an alert's blockquote
+ * for a <div>, so a plain blockquote keeps the quote treatment. */
 :global(.rz-alert) {
     --md-alert-accent: var(--color-muted);
 
@@ -408,12 +355,8 @@ separator has to be matched with the id here too. */
 }
 
 /* ---------------------------------------------------------- task lists --- */
-/*
- * `- [ ]` and AsciiDoc's `* [ ]`. A task item drops its bullet and the
- * checkbox hangs where the bullet was, so the text lines up with the items
- * around it. An ordinary item in the same list keeps its bullet. The
- * checkbox is read-only; `color-scheme` on the root draws it in both schemes.
- */
+/* The checkbox hangs where the bullet was, so the text lines up with the
+ * items around it. */
 .markdownRenderer :global(.rz-task-list-item) {
     list-style: none;
 }
@@ -425,9 +368,6 @@ separator has to be matched with the id here too. */
 }
 
 /* ------------------------------------------------------------ key caps --- */
-/*
- * `<kbd>`, AsciiDoc's `kbd:[…]` and each step of its `menu:File[Save]`.
- */
 .markdownRenderer kbd {
     display: inline-block;
     padding: 0.1em 0.4em;
@@ -448,12 +388,8 @@ separator has to be matched with the id here too. */
 }
 
 /* ------------------------------------------------- media and color scheme --- */
-/*
- * A video fits the measure the way an image does. An image marked for one
- * color scheme (`#gh-dark-mode-only`, a `<picture>` with
- * `prefers-color-scheme`) shows only in the site's own scheme, which the
- * theme toggle sets as well as the system.
- */
+/* An image for one color scheme shows only in the site's own scheme, which
+ * the theme toggle sets as well as the system. */
 .markdownRenderer video {
     max-width: 100%;
     height: auto;
@@ -466,12 +402,8 @@ separator has to be matched with the id here too. */
 }
 
 /* ------------------------------------------------- syntax highlighting --- */
-/*
- * `hljs.highlight()` is called directly, so the output carries only the token
- * spans and no wrapper `hljs` class — and some of those spans are compound
- * (`hljs-title function_`, `hljs-variable language_`, `hljs-title class_
- * inherited__`). The names come from highlight.js, hence `:global()`.
- */
+/* `hljs.highlight()` writes no wrapper `hljs` class, and some token spans are
+ * compound (`hljs-title function_`); the names come from highlight.js. */
 .markdownRenderer :global(.hljs-comment),
 .markdownRenderer :global(.hljs-quote) {
     color: var(--md-hljs-comment);
@@ -575,8 +507,8 @@ separator has to be matched with the id here too. */
 
 /* ----------------------------------------------------------------- dark --- */
 :root[data-theme="dark"] .markdownRenderer {
-    /* highlight.js palette — dark. Every color is at least 6:1 against
-    --color-code-block-background (rgb(28, 30, 34)). */
+    /* highlight.js palette, dark: every color is at least 6:1 against
+       --color-code-block-background (rgb(28, 30, 34)). */
     --md-hljs-base: #e2e4e8;
     --md-hljs-comment: #9aa4b0;
     --md-hljs-keyword: #ff7b72;
@@ -610,11 +542,8 @@ separator has to be matched with the id here too. */
     }
 }
 
-/*
- * A link to a file the workspace does not include — `reference/data-model.md`
- * — keeps its text but has nowhere to go. The dotted underline and the title
- * say so, rather than leaving a link that navigates out of the site.
- */
+/* A link to a file the workspace does not include has nowhere to go, and
+ * says so rather than navigating out of the site. */
 :global(.rz-unresolved-link) {
     text-decoration: underline dotted;
     text-decoration-color: var(--color-muted);
@@ -622,11 +551,6 @@ separator has to be matched with the id here too. */
     cursor: help;
 }
 
-/*
- * A display math expression the build wrote as MathML scrolls inside its own
- * block, so a long one never drags the page sideways on a narrow screen. The
- * browser draws it with its own math font, in the text color.
- */
 :global(.rz-math-display) {
     display: block;
     max-width: 100%;
@@ -639,13 +563,8 @@ separator has to be matched with the id here too. */
 }
 
 /* ----------------------------------------------------------- footnotes --- */
-/*
- * A reference is a small raised number, and the footnotes sit in a muted
- * list under a rule at the foot of the section, the decision or, on a split
- * section, the page (ADR 31). The list keeps the prose measure, and each
- * item its number from the whole section. A reference and a footnote are
- * both anchor targets, so both clear the sticky header.
- */
+/* Footnotes (ADR 31). A reference and a footnote are both anchor targets,
+ * so both clear the sticky header. */
 :global(.rz-footnote-ref) {
     font-size: 0.75em;
     line-height: 0;
@@ -670,9 +589,8 @@ separator has to be matched with the id here too. */
     color: var(--color-muted);
     font-size: 0.875rem;
 
-    /* One gutter wide enough for the numbers, in place of the body's list
-       margin plus the browser's own padding, so the numbers line up under
-       the rule. */
+    /* One gutter in place of the list margin and the browser's padding, so
+       the numbers line up under the rule. */
     & > ol {
         margin: 0;
         padding-left: 1.5rem;
@@ -701,14 +619,8 @@ separator has to be matched with the id here too. */
 }
 
 /* -------------------------------------------------------- diagram cards --- */
-/*
- * A diagram card (glossary) stands where a section embeds a view: the
- * diagram's type, its title and "Open in diagrams", with a diagram icon and
- * no picture. The build (`scripts/documentation/diagram-card.js`) writes
- * the whole card as one link, made of phrasing content only, so it is laid
- * out as a block here. At phone width "Open in diagrams" wraps under the
- * title rather than pushing the page sideways.
- */
+/* The build writes the whole diagram card as one link of phrasing content
+ * (`scripts/documentation/diagram-card.js`), so it lays out as a block. */
 :global(.rz-diagram-card) {
     /* The blue of the icon and "Open in diagrams", lighter on a dark page
     so it keeps its contrast against the card. */
@@ -806,12 +718,8 @@ separator has to be matched with the id here too. */
     overflow-wrap: anywhere;
 }
 
-/*
- * A Mermaid block Renderizr does not draw, or one that fails to parse,
- * shows its note with the block's source under it. A long source shows its
- * first lines, fading out, inside a `<details>` whose summary is the source
- * itself, so a click anywhere on it opens the whole source.
- */
+/* A Mermaid block Renderizr does not draw. A long source fades out inside a
+ * `<details>` whose summary is the source, so a click anywhere opens it. */
 .markdownRenderer :global(.rz-diagram-note) > p {
     margin: 0 0 0.75rem;
 }
@@ -851,7 +759,6 @@ separator has to be matched with the id here too. */
     scrollbar-width: thin;
 }
 
-/* Closed: four lines, fading out. */
 .markdownRenderer
     :global(.rz-diagram-note-source):not([open])
     > summary

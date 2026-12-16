@@ -1,13 +1,6 @@
 /**
- * The toolbar's way into and out of editing (spec 4.6, 17.1): a pencil that
- * opens the view's editing route, and in editing the edit toolbar, in
- * groups: align and distribute; the routing-mode button while an edge is
- * selected; undo and redo; "Calculate layout" and the three canvas
- * commands; the keyboard button, the save status as a colored dot, and two
- * ways back to reading: discard the changes made since entering editing,
- * or save them and close. Every button with a shortcut names it in its
- * tooltip. Only edit mode draws them; builds compile this module out
- * (ADR 15).
+ * The pencil into editing and the edit toolbar (spec 4.6, 17.1). Only edit
+ * mode draws them; builds compile this module out (ADR 15).
  */
 
 import type {
@@ -44,75 +37,38 @@ import curvedIcon from "bootstrap-icons/icons/bezier2.svg?raw";
 import discardIcon from "bootstrap-icons/icons/x-circle.svg?raw";
 import doneIcon from "bootstrap-icons/icons/check-circle.svg?raw";
 
-/** What the toolbar needs from the editing route the page owns. */
 export type EditingRoute = {
-    /** Whether the page shows the editing route now. */
     isEditing(): boolean;
-    /** Open the editing route of the view `key`. */
     edit(key: string): void;
-    /** Save what waits, then return to the reading route of the view shown. */
     done(): void;
-    /**
-     * Put every view back as it was when the author entered editing, save
-     * that, then return to the reading route of the view shown.
-     */
+    /** Puts every view back as it was on entering editing, and saves that. */
     discard(): void;
-    /** The link to the editing route of the view `key`. */
     href(key: string): string;
-    /** Where saving stands (spec 7.4). */
     status(): SaveStatus;
-    /**
-     * What the editing route of view `key` says before its first edit, or
-     * `null`: a view without coordinates saves the positions shown (spec 8).
-     */
     notice(key: string): string | null;
-    /**
-     * Run a canvas command on the view shown (spec 14), re-centering the
-     * content unless `recenter` is false.
-     */
     resizeCanvas(command: CanvasCommand, recenter: boolean): void;
-    /** Open the "Calculate layout" dialog (spec 15). */
     calculateLayout(): void;
-    /** Align the selection on the view shown (spec 13.1). */
     align(edge: AlignEdge): void;
-    /** Distribute the selection on the view shown (spec 13.2). */
     distribute(axis: DistributeAxis): void;
-    /** Undo the last change to the view shown (spec 16). */
     undo(): void;
-    /** Redo the last change undone on the view shown (spec 16). */
     redo(): void;
-    /** Open "Keyboard shortcuts" (spec 17.2). */
     showShortcuts(): void;
-    /** What the edit toolbar enables its buttons from, now. */
     editState(): EditState;
-    /** The selected edge, or `null` (spec 12.1). */
     edge(): SelectionState["edge"];
-    /** Set the selected edge's routing mode (spec 12.2). */
     setRouting(mode: Routing): void;
 };
 
-/** A routing mode, as the selected edge reports it. */
 type Routing = NonNullable<SelectionState["edge"]>["routing"];
 
-/**
- * Each routing mode's icon and the mode a click moves to: Direct,
- * Orthogonal, Curved and round again (spec 12.2).
- */
+/** A click moves round Direct, Orthogonal and Curved (spec 12.2). */
 const ROUTINGS: Record<Routing, { icon: string; next: Routing }> = {
     Direct: { icon: directIcon, next: "Orthogonal" },
     Orthogonal: { icon: orthogonalIcon, next: "Curved" },
     Curved: { icon: curvedIcon, next: "Direct" },
 };
 
-/** The routing mode after `mode`: Direct, Orthogonal, Curved and round. */
 export const nextRouting = (mode: Routing): Routing => ROUTINGS[mode].next;
 
-/**
- * Paint the routing-mode button on the edit toolbar under `root` for the
- * selected `edge` (spec 12.2): hidden with no edge selected, otherwise the
- * icon of the mode the edge is drawn in, named in its tooltip and its
- * accessible label. Its tooltip names the mode a click or Alt+R moves to.
- */
 export function paintRouting(root: ParentNode, edge: SelectionState["edge"]) {
     const button = root.querySelector<HTMLButtonElement>(".routing-mode");
     if (!button) return;
@@ -127,13 +83,8 @@ export function paintRouting(root: ParentNode, edge: SelectionState["edge"]) {
     button.innerHTML = icon;
 }
 
-/**
- * What the edit toolbar enables its buttons from: how many elements are
- * selected, and whether the view shown has a step to undo and to redo.
- */
 export type EditState = { selected: number; undo: boolean; redo: boolean };
 
-/** The align buttons: each edge, what it does and its icon (spec 13.1). */
 const ALIGN_BUTTONS: [AlignEdge, string, string][] = [
     ["left", "Align left", alignLeftIcon],
     ["center", "Align horizontal centers", alignCenterIcon],
@@ -143,33 +94,24 @@ const ALIGN_BUTTONS: [AlignEdge, string, string][] = [
     ["bottom", "Align bottom", alignBottomIcon],
 ];
 
-/** The distribute buttons (spec 13.2). */
 const DISTRIBUTE_BUTTONS: [DistributeAxis, string, string][] = [
     ["horizontal", "Distribute horizontally", distributeHorizontalIcon],
     ["vertical", "Distribute vertically", distributeVerticalIcon],
 ];
 
-/** The canvas commands' buttons, each with what its tooltip says. */
 const CANVAS_BUTTONS: [CanvasCommand, string, string][] = [
     ["decrease", "Decrease the canvas size", decreaseIcon],
     ["increase", "Increase the canvas size", increaseIcon],
     ["auto", "Fit the canvas to the diagram", autoIcon],
 ];
 
-/** What every canvas button's tooltip adds: Alt keeps the content in place. */
 const RECENTER_HINT = "hold Alt to keep the diagram where it is";
 
-/**
- * The attributes of a toolbar button named `name`: its tooltip, with
- * `combo` in the platform's notation when it has a shortcut (spec 17.1),
- * and its accessible label and key shortcut.
- */
 const named = (name: string, combo?: string) =>
     combo
         ? `title="${name} (${notation(combo)})" aria-label="${name}" aria-keyshortcuts="${combo.replace("Mod", "Control")}"`
         : `title="${name}" aria-label="${name}"`;
 
-/** What the save status reads for each state (spec 17.1). */
 const STATUS_TEXT: Record<SaveStatus["state"], string> = {
     saved: "Saved",
     unsaved: "Unsaved changes",
@@ -177,12 +119,7 @@ const STATUS_TEXT: Record<SaveStatus["state"], string> = {
     failed: "Save failed",
 };
 
-/**
- * Paint `status` on the edit toolbar under `root`: a dot in the color of
- * its state, whose text says it, with the reason a save failed. The text is
- * hidden from sight but not from assistive technology, and the tooltip
- * says it too, or, once saved, when that was, in the reader's locale.
- */
+/** The dot's text stays for assistive technology though hidden from sight. */
 export function paintSaveStatus(root: ParentNode, status: SaveStatus) {
     const dot = root.querySelector<HTMLElement>(".save-status");
     if (!dot) return;
@@ -196,11 +133,6 @@ export function paintSaveStatus(root: ParentNode, status: SaveStatus) {
     dot.dataset.state = status.state;
 }
 
-/**
- * Paint `state` on the edit toolbar under `root` (spec 13.4, 16): align
- * from two selected elements, distribute from three, and undo and redo
- * while the view shown has a step to take.
- */
 export function paintEditState(root: ParentNode, state: EditState) {
     for (const button of root.querySelectorAll<HTMLButtonElement>(
         ".align-selection",
@@ -216,23 +148,16 @@ export function paintEditState(root: ParentNode, state: EditState) {
     if (redo) redo.disabled = !state.redo;
 }
 
-/** The reason the pencil gives on a view with an automatic layout (spec 4.6). */
 const AUTOMATIC_LAYOUT_REASON =
     "This view uses automatic layout; remove `autoLayout` from the DSL to edit it.";
 
-/** How far the pencil's hint keeps from the pencil and the window's edges. */
 const HINT_GAP = 6;
 
-/** Numbers the hints, so each pencil names its own. */
 let hints = 0;
 
 /**
- * Give the disabled pencil in `group` a hint that says `reason`: a tooltip
- * that shows at once on hover and on focus (a tap, on a phone), where the
- * browser's own waits. It opens in the top layer as a popover, so the
- * toolbar's sideways scroll on a phone can't clip it, and sits under the
- * pencil, inside the window. The pencil names it as its description, so
- * assistive technology reads the reason too.
+ * Shows at once, where the browser's own tooltip waits, and as a popover so
+ * the toolbar's sideways scroll on a phone can't clip it.
  */
 function hint(group: HTMLElement, reason: string) {
     const pencil = group.querySelector<HTMLElement>(".edit-view");
@@ -274,7 +199,6 @@ function hint(group: HTMLElement, reason: string) {
 const escapeAttribute = (text: string) =>
     text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-/** The edit toolbar's groups for `route`, wired to it (spec 17.1). */
 function editToolbar(group: HTMLElement, route: EditingRoute) {
     // A group of groups, so the toolbar wraps between them.
     group.className = `edit-toolbar ${styles.editToolbar}`;
@@ -321,7 +245,6 @@ function editToolbar(group: HTMLElement, route: EditingRoute) {
     on(".distribute-selection", (button) =>
         route.distribute(button.dataset.axis as DistributeAxis),
     );
-    // Every click stores the mode it moves to (spec 12.2).
     on(".routing-mode", (button) => {
         if (button.dataset.next)
             route.setRouting(button.dataset.next as Routing);
@@ -329,7 +252,6 @@ function editToolbar(group: HTMLElement, route: EditingRoute) {
     on(".undo-layout", () => route.undo());
     on(".redo-layout", () => route.redo());
     on(".calculate-layout", () => route.calculateLayout());
-    // Alt held keeps the content where it is (spec 14).
     on(".resize-canvas", (button, event) =>
         route.resizeCanvas(
             button.dataset.command as CanvasCommand,
@@ -344,12 +266,7 @@ function editToolbar(group: HTMLElement, route: EditingRoute) {
     paintRouting(group, route.edge());
 }
 
-/**
- * The pencil, or the edit toolbar in editing, for `view`; `null` for an
- * image view, which has no layout to edit. A pencil that edit mode can't
- * follow stays in the toolbar, disabled, and its hint says why; on a filtered view it
- * links to the base view's editing route instead.
- */
+/** A filtered view's disabled pencil links to its base view instead. */
 export function editButtons(
     view: ModelView,
     model: WorkspaceModel,
@@ -374,8 +291,7 @@ export function editButtons(
         return group;
     }
 
-    // `aria-disabled` rather than `disabled`, so the pencil keeps its focus
-    // and its hint, which is where the reason is.
+    // `aria-disabled`, so the pencil keeps its focus and the hint's reason.
     if (reason === "automaticLayout") {
         group.innerHTML = `<button type="button" class="edit-view" aria-disabled="true" aria-label="Edit the layout">${pencilIcon}</button>`;
         hint(group, AUTOMATIC_LAYOUT_REASON);

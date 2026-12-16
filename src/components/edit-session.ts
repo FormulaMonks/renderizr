@@ -1,18 +1,6 @@
 /**
- * The page's edit session (spec 7.4, 9.1, ADR 18): each view's edited layout,
- * what waits to be saved, and the saves themselves. The engine draws what
- * the session holds; edit mode's server writes it into `workspace.json`.
- * Only edit mode creates one; builds compile it out (ADR 15).
- *
- * Undo and redo, and live reload, build on the same layouts: each records
- * through `record` and draws through the engine's `setLayout`. Each view
- * keeps its own history, one step per layout change (spec 16).
- *
- * When `workspace.json` changes on disk (spec 6.2), `takeWorkspace` drops
- * the edited layouts the file already holds and lays the edits still waiting
- * over the new workspace. Those, and the edits of a save the server refuses
- * as stale, are held: the autosave stops until the author keeps them, with
- * any save, or discards them.
+ * Each view's edited layout, its undo history and its saves (spec 7.4, 9.1,
+ * 16, ADR 18). Only edit mode creates one; builds compile it out (ADR 15).
  */
 
 import {
@@ -22,40 +10,29 @@ import {
     mergeLayouts,
 } from "../model/edited-layout";
 
-/** Where edit mode's server takes saves. */
 export const SAVE_ENDPOINT = "/__renderizr/save";
 
-/** The header every save carries the session token in (spec 4.5). */
 export const TOKEN_HEADER = "X-Renderizr-Token";
 
-/** How long after the last change a save runs on its own (spec 7.4). */
 export const AUTOSAVE_MS = 5000;
 
-/**
- * How long a save after a stale one waits for the workspace the server
- * named before it goes ahead without it.
- */
+/** How long a save after a stale one waits for the workspace it named. */
 export const ARRIVAL_MS = 2000;
 
-/** Where saving stands, as the edit toolbar shows it (spec 17.1). */
 export type SaveState = "saved" | "unsaved" | "saving" | "failed";
 
 export type SaveStatus = {
     state: SaveState;
-    /** Why the last save failed, when it did. */
     reason?: string;
-    /** When `workspace.json` was last saved, in ms since the epoch, if known. */
+    /** In ms since the epoch. */
     savedAt?: number;
-    /** Whether changes wait for a save: the Save button's enabled state. */
     waiting: boolean;
 };
 
-/** What the session needs from the page; the browser's own by default. */
 export type SessionHost = {
     fetch: typeof fetch;
     setTimeout(callback: () => void, ms: number): unknown;
     clearTimeout(timer: unknown): void;
-    /** The time now, in ms since the epoch. */
     now(): number;
 };
 
@@ -66,70 +43,43 @@ const browserHost = (): SessionHost => ({
     clearTimeout: (timer) => window.clearTimeout(timer as number),
 });
 
-/** What a save sends: the changed layout of each view, by view key. */
 type Layouts = Map<string, EditedLayout>;
 
-/** A view's history: the changes undo walks back, and those redo replays. */
 type History = { done: LayoutChange[]; undone: LayoutChange[] };
 
-/** A workspace that arrived from disk, as `takeWorkspace` takes it. */
 export type Arrival = {
-    /** The version of `workspace.json` it came from. */
     version: string;
-    /** When that file was last saved, in ms since the epoch, if it says. */
     savedAt?: number;
-    /**
-     * The edits of view `key` laid over the workspace by id: `layout`
-     * without what the view no longer has, empty when nothing is left.
-     */
     hold(key: string, layout: EditedLayout): EditedLayout;
-    /** Whether the workspace changed view `key`'s members or stored layout. */
     touched(key: string): boolean;
 };
 
 export class EditSession {
-    /**
-     * What this page calls itself in its saves. The server names the saving
-     * page in the workspace event each save makes, so the page knows its own
-     * save when it comes back (spec 6.2).
-     */
+    /** Lets the page know its own save when it comes back (spec 6.2). */
     readonly source = Math.random().toString(36).slice(2);
     readonly #host: SessionHost;
     readonly #token: string | null;
     #version: string | null;
-    /** Every view's edited layout this session, as drawn. */
     readonly #layouts: Layouts = new Map();
-    /** The fields changed since the last save that succeeded, by view. */
+    /** Changed since the last save that succeeded. */
     #pending: Layouts = new Map();
-    /** What the save on its way holds, or null. */
     #inFlight: Layouts | null = null;
-    /** The version of the file the save on its way was made against. */
     #inFlightVersion: string | null = null;
-    /**
-     * The version a stale save's refusal named, until its workspace arrives,
-     * and what to call when it does.
-     */
+    /** The version a stale save's refusal named, until it arrives. */
     #awaited: { version: string; arrived: () => void } | null = null;
     #failure: string | null = null;
     #savedAt: number | null;
     #timer: unknown = null;
-    /** The view the author opened last, which a save stamps (spec 7.1). */
+    /** A save stamps it (spec 7.1). */
     #view: string | null = null;
     #queue: Promise<boolean> = Promise.resolve(true);
     readonly #listeners = new Set<(status: SaveStatus) => void>();
-    /** Each view's undo and redo history this session, by key. */
     readonly #history = new Map<string, History>();
-    /**
-     * How many steps each view's history held when the author last entered
-     * editing, by key; a view missing here held none.
-     */
+    /** History lengths on entering editing; a missing view held none. */
     readonly #entered = new Map<string, number>();
-    /** Whether edits that couldn't be saved wait for Keep or Discard. */
+    /** Edits that couldn't be saved wait for Keep or Discard. */
     #held = false;
-    /**
-     * How the last workspace that arrived while a save was on its way lays
-     * edits over itself, or null: a failed save's edits lie over it too.
-     */
+    /** From a workspace that arrived mid-save; a failed save's edits use it. */
     #arrivedHold: Arrival["hold"] | null = null;
 
     constructor({
@@ -140,7 +90,6 @@ export class EditSession {
     }: {
         version: string | null;
         token: string | null;
-        /** When the workspace the page loaded was last saved, if known. */
         savedAt?: number | null;
         host?: SessionHost;
     }) {
@@ -150,27 +99,18 @@ export class EditSession {
         this.#host = host;
     }
 
-    /** Every view's edited layout, by key, for an engine to mount with. */
     layouts(): Record<string, EditedLayout> {
         return Object.fromEntries(this.#layouts);
     }
 
-    /** The edited layout of view `key`, or undefined before its first edit. */
     layoutOf(key: string): EditedLayout | undefined {
         return this.#layouts.get(key);
     }
 
-    /** Note the view the author has open. */
     setView(key: string) {
         this.#view = key;
     }
 
-    /**
-     * Take one layout change from the engine: lay `after` over the view's
-     * edited layout, mark it for the next save and start the autosave
-     * countdown again. Returns the view's edited layout, for the engine's
-     * `setLayout`.
-     */
     record(change: LayoutChange): EditedLayout {
         const history = this.#historyOf(change.view);
         history.done.push(change);
@@ -178,11 +118,7 @@ export class EditSession {
         return this.#apply(change.view, change.after);
     }
 
-    /**
-     * Undo the last change to view `key`: lay its `before` back as a change
-     * of its own, which waits for a save. Returns the view's edited layout,
-     * for the engine's `setLayout`, or `null` with nothing to undo.
-     */
+    /** Lays `before` back as a change of its own, which waits for a save. */
     undo(key: string): EditedLayout | null {
         const history = this.#history.get(key);
         const change = history?.done.pop();
@@ -191,7 +127,6 @@ export class EditSession {
         return this.#apply(key, change.before);
     }
 
-    /** Replay the last change undone on view `key`, like `undo`. */
     redo(key: string): EditedLayout | null {
         const history = this.#history.get(key);
         const change = history?.undone.pop();
@@ -200,7 +135,6 @@ export class EditSession {
         return this.#apply(key, change.after);
     }
 
-    /** Whether view `key` has a step to undo and one to redo. */
     history(key: string): { undo: boolean; redo: boolean } {
         const history = this.#history.get(key);
         return {
@@ -209,27 +143,19 @@ export class EditSession {
         };
     }
 
-    /**
-     * Forget view `key`'s undo and redo history, keeping its edited layout,
-     * as when its layout comes again from disk (spec 6.2, 16).
-     */
+    /** Keeps the edited layout (spec 6.2, 16). */
     clearHistory(key: string) {
         this.#entered.delete(key);
         if (!this.#history.delete(key)) return;
         this.#notify();
     }
 
-    /** Note where every view's history stands as the author enters editing. */
     enter() {
         this.#entered.clear();
         for (const [key, { done }] of this.#history)
             this.#entered.set(key, done.length);
     }
 
-    /**
-     * Whether the author changed anything since entering editing: a step
-     * past where any view's history stood then, or a change not saved yet.
-     */
     changedSinceEntering(): boolean {
         if (this.unsaved()) return true;
         for (const [key, { done }] of this.#history)
@@ -237,12 +163,7 @@ export class EditSession {
         return false;
     }
 
-    /**
-     * Undo every view back to where it stood when the author entered
-     * editing, each step waiting for a save like any undo; a view whose
-     * history a change on disk cleared goes back to that change. Returns the
-     * keys of the views it changed, for the engine.
-     */
+    /** A view whose history a change on disk cleared goes back to it. */
     revert(): string[] {
         const reverted: string[] = [];
         for (const [key, history] of this.#history) {
@@ -263,7 +184,6 @@ export class EditSession {
         return history;
     }
 
-    /** Lay `fields` over view `key`, mark them for a save and say so. */
     #apply(key: string, fields: EditedLayout): EditedLayout {
         const layout = mergeLayouts(this.#layouts.get(key), fields);
         this.#layouts.set(key, layout);
@@ -274,11 +194,8 @@ export class EditSession {
     }
 
     /**
-     * Take a workspace that arrived from disk (spec 6.2, 6.3). An edited
-     * layout already saved is part of it now, so it goes; the edits still
-     * waiting lie over it by id and are held. A view whose members or
-     * stored layout changed loses its history. Returns the keys of the
-     * views with held edits, for the engine's `setLayout`.
+     * Edits still waiting lie over the new workspace and are held, which stops
+     * the autosave until Keep or Discard (spec 6.2, 6.3).
      */
     takeWorkspace({ version, savedAt, hold, touched }: Arrival): string[] {
         this.#version = version;
@@ -300,15 +217,10 @@ export class EditSession {
         return [...pending.keys()];
     }
 
-    /** The views whose edits wait for Keep or Discard, or none. */
     held(): string[] {
         return this.#held ? [...this.#pending.keys()] : [];
     }
 
-    /**
-     * Discard the held edits (spec 6.2): their views take the file's layout
-     * and lose their history. Returns their keys, for the engine.
-     */
     discard(): string[] {
         const keys = this.held();
         for (const key of keys) {
@@ -328,15 +240,11 @@ export class EditSession {
         this.#notify();
     }
 
-    /** Whether changes wait for a save, a failed one included. */
     waiting(): boolean {
         return this.#pending.size > 0;
     }
 
-    /**
-     * Whether anything recorded isn't saved yet: changes waiting, a failed
-     * save or a save on its way (spec 7.4, 7.5).
-     */
+    /** Counts a save on its way too (spec 7.4, 7.5). */
     unsaved(): boolean {
         return this.waiting() || this.#inFlight !== null;
     }
@@ -355,7 +263,6 @@ export class EditSession {
         return status;
     }
 
-    /** Hear every change of `status()`. Returns a way to stop. */
     onStatus(listener: (status: SaveStatus) => void): () => void {
         this.#listeners.add(listener);
         return () => {
@@ -363,10 +270,6 @@ export class EditSession {
         };
     }
 
-    /**
-     * Save what waits now, after any save already on its way. Resolves with
-     * whether everything recorded so far is saved.
-     */
     save(): Promise<boolean> {
         this.#cancel();
         // Saving held edits keeps them (spec 6.2).
@@ -382,10 +285,8 @@ export class EditSession {
     }
 
     /**
-     * Wait for the workspace a stale save's refusal named, or `ARRIVAL_MS`.
-     * Its arrival lays the held edits over it and drops what the author
-     * never moved, which a save before it would write back over the other
-     * page's (spec 6.2).
+     * A save before that workspace arrives would write what the author never
+     * moved back over the other page's (spec 6.2).
      */
     #arrival(): Promise<void> {
         const awaited = this.#awaited;
@@ -403,18 +304,12 @@ export class EditSession {
         });
     }
 
-    /**
-     * Send what waits as the page goes away (spec 7.4). The browser keeps a
-     * `keepalive` request going after the page has gone, though nobody hears
-     * how it ends.
-     */
+    /** A `keepalive` request outlives the page, unheard (spec 7.4). */
     saveOnLeave() {
         if (!this.unsaved()) return;
         this.#cancel();
-        // The browser may cancel a save on its way as the page goes, so this
-        // one carries it too, under what changed since, against the version
-        // it was made against. Should that save land first after all, the
-        // server refuses this one as stale, and that save holds the rest.
+        // The browser may cancel a save on its way, so this one carries it too;
+        // should that one land first, the server refuses this one as stale.
         const views = new Map(this.#inFlight ?? []);
         for (const [key, layout] of this.#pending)
             views.set(key, mergeLayouts(views.get(key), layout));
@@ -422,7 +317,6 @@ export class EditSession {
         void this.#post(views, { keepalive: true, version }).catch(() => {});
     }
 
-    /** Stop the autosave countdown and forget every listener. */
     dispose() {
         this.#cancel();
         this.#listeners.clear();
@@ -485,9 +379,8 @@ export class EditSession {
                 this.#savedAt = this.#host.now();
             } else {
                 stale = response.status === 409;
-                // The server names the file's version now, so Keep saves
-                // against it, once that workspace arrives or `ARRIVAL_MS`
-                // passes (spec 6.2); one that arrived already is taken.
+                // Keep saves against the version the server names, once that
+                // workspace arrives or `ARRIVAL_MS` passes (spec 6.2).
                 if (
                     stale &&
                     typeof answer.version === "string" &&
@@ -513,8 +406,7 @@ export class EditSession {
         const arrived = this.#arrivedHold;
         this.#arrivedHold = null;
         if (failure !== null) {
-            // What failed waits again, under anything changed since, laid
-            // over a workspace that arrived meanwhile as its edits were.
+            // What failed waits again, under anything changed since.
             for (const [key, sent] of views) {
                 const layout = arrived ? arrived(key, sent) : sent;
                 if (isEmptyLayout(layout)) continue;

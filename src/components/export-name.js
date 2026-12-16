@@ -1,17 +1,11 @@
 /**
- * The one rule that names an export's file, which the toolbar export and
- * the CLI export share so both name a view's file alike. Plain JavaScript,
- * so the CLI in `scripts/` runs this same copy; `export-name.d.ts` types it
- * for the page.
+ * Names an export's file. Plain JavaScript, so the CLI in `scripts/` runs
+ * the same rule as the toolbar.
  */
 
 import { slugOf } from "../model/slug.js";
 
 /**
- * `text` in kebab-case: words split at spaces, punctuation and lower to
- * upper case changes, accents dropped, everything else outside a-z and 0-9
- * left out.
- *
  * @param {string} text
  * @returns {string}
  */
@@ -27,11 +21,8 @@ function kebab(text) {
 }
 
 /**
- * The export's file name:
- * `<workspace>-<view key>[-<perspective>][-step-N][-dark].<ext>`. The
- * workspace's name and the view's key go in kebab-case, the perspective's
- * name as its slug (ADR 30). A light export of the full view with no
- * perspective takes the plain name.
+ * `<workspace>-<view key>[-<perspective>][-step-N][-dark].<ext>`, with the
+ * perspective as its slug (ADR 30).
  *
  * @param {import("./export-name").ExportedView} exported
  * @returns {string}

@@ -19,7 +19,6 @@
     }
 }
 
-/* Keeps the page-theme toggle on the same row as the page links. */
 .navActions {
     display: flex;
     align-items: center;
@@ -62,7 +61,6 @@
     min-width: 0;
 }
 
-/* The way back up the workspace trail, ahead of the logo and the title. */
 .back {
     flex: none;
     padding: 0.2rem 0.6rem;
@@ -125,10 +123,8 @@
         gap: 2rem;
     }
 
-    /*
-     * The description sits beside the title while it keeps a readable
-     * width, and stacks under it, as on a phone, once it can't.
-     */
+    /* The description sits beside the title while it keeps a readable
+       width, and stacks under it once it can't. */
     .titleAndDesc {
         flex-direction: row;
         flex-wrap: wrap;

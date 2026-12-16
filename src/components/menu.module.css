@@ -28,8 +28,8 @@
         min-width: 0;
     }
 
-    /* Long entries wrap — decision titles are sentences — but they are capped,
-       so an over-long heading costs three lines of sidebar rather than thirty. */
+    /* Decision titles are sentences: they wrap, but an over-long one costs
+       three lines of sidebar rather than thirty. */
     a {
         display: -webkit-box;
         -webkit-box-orient: vertical;
@@ -44,10 +44,8 @@
         border-radius: 4px;
     }
 
-    /* A numbered entry, such as a decision, sets the number in a column of
-       its own, so wrapped lines keep to the title's edge rather than running
-       back under the number. The clamp moves to the title, since it has to
-       count the title's lines. */
+    /* Wrapped lines keep to the title's edge; the clamp moves to the title,
+       since it has to count the title's lines. */
     a.numbered {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
@@ -55,8 +53,7 @@
         align-items: baseline;
     }
 
-    /* Muted and monospaced, so numbers line up down the menu and leave the
-       title to carry the entry. */
+    /* Monospaced, so numbers line up down the menu. */
     .number {
         font-family: var(--font-mono);
         font-size: 0.9em;
@@ -80,16 +77,13 @@
         font-size: 0.8rem;
     }
 
-    /* The third level is the "on this page" anchors of the page being read;
-       they are a reading aid, not a list of destinations. */
+    /* "On this page" anchors: a reading aid, not destinations. */
     ul ul ul a {
         font-size: 0.78rem;
         color: var(--color-muted);
     }
 
-    /* An entry that owns a nested list is a group header — a documentation
-       section, or a page with headings. Flat menus, such as the Decisions
-       list, have none and are unaffected. */
+    /* A group header: a documentation section or a page with headings. */
     a:has(+ ul) {
         color: var(--color-foreground);
         font-weight: 600;
@@ -97,20 +91,18 @@
     }
 }
 
-/* The current selection: the section or page on screen. */
 .menu a.active {
     color: var(--color-primary-soft-foreground);
     background-color: var(--color-primary-soft);
     font-weight: 650;
 }
 
-/* Ancestors of the current selection. */
 .menu a.activeTrail {
     color: var(--color-foreground);
     font-weight: 650;
 }
 
-/* The heading currently in view, tracked by the scroll spy. */
+/* The heading in view, tracked by the scroll spy. */
 .menu a.current {
     color: var(--color-foreground);
     background-color: var(--color-surface-alt);
