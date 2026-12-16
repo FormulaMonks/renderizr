@@ -17,7 +17,7 @@ How to write the code in this repository. [CONTRIBUTING.md](CONTRIBUTING.md) cov
 - `const` by default, `for (const x of xs)` over `.forEach`, `??` and `?.` over manual checks, `readonly` on a field assigned once. Name an ignored parameter `__`.
 - A non-null assertion is for an element the same function just wrote into the DOM, or for state an earlier guard established. Everywhere else, narrow: `if (!this.container) return;`.
 - `any` appears only at the untyped-JSON boundary, each use behind a `biome-ignore` that says why. Past `WorkspaceModel`, everything is typed.
-- Module-level constants are `SCREAMING_CASE` with a doc comment. Small helpers are `const name = (...) => ...` one-liners; anything exported and longer than a line is a `function` declaration.
+- Module-level constants are `SCREAMING_CASE`. Small helpers are `const name = (...) => ...` one-liners; anything exported and longer than a line is a `function` declaration.
 - A component or page is an `export default class`. Functions and types are named exports. The two barrels are `src/model/index.ts` and `src/engine/index.ts`. Where there is no element to own, write a module of functions with module-level state, as `components/theme.ts` and `storage.ts` do.
 
 ## Browser code
@@ -66,9 +66,13 @@ A rendered page opens from `file://`, as one self-contained file, offline, under
 
 ## Comments
 
-- Every module opens with a docblock saying what it is and why it exists.
-- Comments say why. When a line exists because of a bug, name the bug ("which is how heading anchors ended up landing underneath it"). That is the reason the next reader will want to delete the line.
-- Cite decisions by number in parentheses where the code carries them out: `(ADR 3)`, `(spec 9.7)`.
+A comment is a smell: it says what the code could not. Before writing one, try a better name, a smaller function or a test.
+
+- No comment runs past two lines of prose. `pnpm lint:comments` enforces it in code, CSS, YAML and shell; JSDoc type tags (`@param {string} name`) and `biome-ignore` reasons do not count.
+- Every module opens with a docblock of one or two lines saying what it is for.
+- A comment says why, never what. When a line exists because of a bug, name the bug in a few words. That is the reason the next reader will want to delete the line.
+- Cite decisions by number in parentheses where the code carries them out: `(ADR 3)`, `(spec 9.7)`. The ADR holds the reasoning; the comment only points at it.
+- Research, history and walkthroughs belong in an ADR, the issue or the pull request, never in a comment.
 - Section a long file with `/* ---------------- name */` dividers. There are no `TODO` or `FIXME` comments in the tree: open an issue, or do the work.
 
 ## Test style

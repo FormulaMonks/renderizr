@@ -124,12 +124,14 @@ Output lands in `./structurizr-output` unless `--out` says otherwise. `pnpm rend
 
 ### Lint and format
 
-Biome is the only linter and the only formatter: no ESLint, no Prettier. The settings that matter: 4-space indent, `architecture/` and the workspaces copied from Structurizr excluded, `.gitignore` respected. See `biome.json`.
+Biome is the only linter and the only formatter: no ESLint, no Prettier. `pnpm lint` runs `biome ci .`, then `pnpm lint:comments`, which fails any comment longer than two lines. The settings that matter: 4-space indent, `architecture/` and the workspaces copied from Structurizr excluded, `.gitignore` respected. See `biome.json`.
 
 ```bash
 pnpm exec biome check .            # what's wrong
 pnpm exec biome check --write .    # fix what can be fixed
 ```
+
+`pnpm lint:comments` reads its baseline, `scripts/lint/comments-baseline.txt`, of files whose long comments predate the check. A file may never gain one. Once you shorten some, `pnpm lint:comments --update` lowers its count; it never raises one.
 
 `biome ci` never writes. When the pre-commit hook rejects your change, run `check --write` on the offending file and `git add` it again. The section below spells out the recipe.
 
@@ -172,11 +174,11 @@ pnpm exec czg
 
 Three hooks live in `.husky/`, and `pnpm hooks` installs all of them.
 
-| Hook                 | Runs                          | Purpose                                                                                                                              |
-| -------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `prepare-commit-msg` | `pnpm exec czg --hook`        | Opens the interactive message prompt when you did not pass `-m`. Skips itself on amend, on rebase, and when a message is already set |
-| `pre-commit`         | `pnpm exec lint-staged`       | Runs `biome ci` over staged `.json .ts .js .cjs .mjs .mts .css .tsx .jsx` files (`.lintstagedrc.json`)                               |
-| `commit-msg`         | `pnpm exec commitlint --edit` | Validates the message you just wrote                                                                                                 |
+| Hook                 | Runs                          | Purpose                                                                                                                                                             |
+| -------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prepare-commit-msg` | `pnpm exec czg --hook`        | Opens the interactive message prompt when you did not pass `-m`. Skips itself on amend, on rebase, and when a message is already set                                |
+| `pre-commit`         | `pnpm exec lint-staged`       | Runs `biome ci` over staged `.json .ts .js .cjs .mjs .mts .css .tsx .jsx` files, and the comment check over staged code, CSS, YAML and shell (`.lintstagedrc.json`) |
+| `commit-msg`         | `pnpm exec commitlint --edit` | Validates the message you just wrote                                                                                                                                |
 
 ### When a hook fails
 
