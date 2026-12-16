@@ -1,5 +1,8 @@
 {
     "*.{json,ts,js,cjs,mjs,mts,css,tsx,jsx,md,yml,yaml}": [
         "pnpm exec biome ci --no-errors-on-unmatched"
+    ],
+    "*.{ts,js,cjs,mjs,mts,tsx,jsx,css,yml,yaml,sh}": [
+        "node scripts/lint/comments.js"
     ]
 }
