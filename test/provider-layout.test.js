@@ -23,6 +23,7 @@ const { fittedBox, iconAnchor, iconRect, nameRect } = await importSrc(
     "engine/react-flow/leaf",
 );
 const { scaleSeparations } = await importSrc("engine/layout/provider-layout");
+const { isEditable } = await importSrc("model/editable");
 
 const LABELS = { descriptions: true, technologies: true };
 const ICON = "data:image/svg+xml,%3Csvg%20fill%3D%22%23FF9900%22%2F%3E";
@@ -410,6 +411,37 @@ test("no edge crosses an element's name or a boundary's band", () => {
                         !crosses(a, b, r),
                         `${key}: ${edge.id} crosses ${r.what}`,
                     );
+    }
+});
+
+test("the AWS fixture's edited Live view is editable and draws where the automatic one does", () => {
+    const fixture = JSON.parse(
+        readFileSync(
+            new URL("./__fixtures__/aws-provider-style.json", import.meta.url),
+            "utf-8",
+        ),
+    );
+    const model = new WorkspaceModel(fixture);
+    assert.ok(isEditable(model.findViewByKey("LiveEditable")));
+    const automatic = buildGraph(
+        model,
+        "AmazonWebServicesDeployment",
+        "light",
+        LABELS,
+    );
+    const edited = buildGraph(model, "LiveEditable", "light", LABELS);
+    assert.equal(edited.layout, "stored");
+    assert.deepEqual(
+        edited.elements.map((e) => e.id),
+        automatic.elements.map((e) => e.id),
+    );
+    for (const box of automatic.elements) {
+        const stored = element(edited, box.id);
+        for (const axis of ["x", "y"])
+            assert.ok(
+                Math.abs(stored[axis] - box[axis]) <= 1,
+                `${box.name}'s ${axis} is ${stored[axis]}, not ${box[axis]}`,
+            );
     }
 });
 

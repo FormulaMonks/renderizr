@@ -659,6 +659,68 @@
                     "renderizr.style": "amazon"
                 },
                 "description": "Names a provider style Renderizr does not know, so it warns and draws in the C4 look."
+            },
+            {
+                "elements": [
+                    {
+                        "id": "5"
+                    },
+                    {
+                        "id": "6"
+                    },
+                    {
+                        "id": "7",
+                        "x": 39,
+                        "y": 252
+                    },
+                    {
+                        "id": "8",
+                        "x": 475,
+                        "y": 252
+                    },
+                    {
+                        "id": "10"
+                    },
+                    {
+                        "id": "11"
+                    },
+                    {
+                        "id": "12",
+                        "x": 950,
+                        "y": 252
+                    },
+                    {
+                        "id": "14"
+                    },
+                    {
+                        "id": "15"
+                    },
+                    {
+                        "id": "16",
+                        "x": 1465,
+                        "y": 252
+                    }
+                ],
+                "environment": "Live",
+                "key": "LiveEditable",
+                "order": 4,
+                "relationships": [
+                    {
+                        "id": "13"
+                    },
+                    {
+                        "id": "17"
+                    },
+                    {
+                        "id": "9"
+                    }
+                ],
+                "softwareSystemId": "1",
+                "properties": {
+                    "renderizr.style": "aws"
+                },
+                "title": "Live, edited layout",
+                "description": "The Live deployment with a stored layout, so edit mode can edit it."
             }
         ],
         "containerViews": [
