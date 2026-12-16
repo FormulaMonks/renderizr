@@ -1,16 +1,9 @@
-/**
- * Axis-aligned boxes in model units, and the box around a set of them. Shared
- * by the boundary derivation and the graph's overall bounds, so both agree on
- * what "around" means.
- */
-
-/** How big something is, in model units. */
+/** Boxes in model units, shared so boundaries and graph bounds agree. */
 export type Size = { width: number; height: number };
 
-/** A box in model units: top-left corner, width and height. */
+/** `x` and `y` are the top-left corner. */
 export type Bounds = { x: number; y: number; width: number; height: number };
 
-/** The box around `boxes`, or undefined when there are none. */
 export function boundsOf(boxes: readonly Bounds[]): Bounds | undefined {
     if (!boxes.length) return undefined;
     const left = Math.min(...boxes.map((b) => b.x));

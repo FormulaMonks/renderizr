@@ -1,24 +1,7 @@
 /**
- * Automatic layout: Dagre in compound mode behind one function from a
- * compound graph and settings to boxes and edges (spec 7.1, ADR 4). This is
- * the only module that knows which library lays a view out, so a swap stays
- * a one-file change.
- *
- * It hands Dagre the graph Structurizr's renderer hands it through JointJS's
- * `DirectedGraph` adapter, so automatic layouts keep their look: one
- * `setParent` per boundary, nodes in the order upstream's cells are in, the
- * view's rank direction and separations mapped one to one, each edge's
- * label at the size upstream gives it, and each route's points kept as
- * vertices once the collinear ones and the two ends are dropped. The code
- * is written here, not copied from the adapter. Dagre places elements only;
- * the boxes it computes for boundaries are discarded and every boundary is
- * derived from its children afterwards (spec 8, ADR 9). A view of more than
- * `LARGE_VIEW_ELEMENTS` elements is ranked by tight-tree rather than
- * network simplex, which stops scaling there (ADR 14). When Dagre's
- * ordering step leaves two elements in one place on a rank, it runs again
- * here in a form that keeps every group on its ranks (see `order`).
+ * Automatic layout with Dagre in compound mode (spec 7.1, ADR 4), fed as
+ * Structurizr's JointJS adapter feeds it, so its look carries over.
  */
-
 import dagre from "@dagrejs/dagre";
 
 import type { AutomaticLayoutSettings } from "../../model/index";
@@ -38,23 +21,17 @@ import {
 
 export type { Point };
 
-/** An element Dagre places, at its drawn size, inside its boundary if any. */
 export type LayoutNode = {
     id: string;
     width: number;
     height: number;
-    /** The boundary drawn directly around it. */
     parent?: string;
 };
 
-/** A boundary: Dagre keeps its children together but never sizes it. */
 export type LayoutBoundary = {
     id: string;
     parent?: string;
-    /**
-     * Drawn behind everything else, as upstream draws a deployment node,
-     * which puts it first among the cells upstream hands Dagre.
-     */
+    /** Like a deployment node upstream, which hands it to Dagre first. */
     behind?: boolean;
 };
 
@@ -62,14 +39,10 @@ export type LayoutEdge = {
     id: string;
     source: string;
     target: string;
-    /**
-     * The room Dagre keeps for the edge's label, on a rank of its own
-     * between the two ends; none when absent.
-     */
+    /** Dagre keeps room for it on a rank of its own between the ends. */
     label?: Size;
 };
 
-/** Elements, the boundaries they nest in and the edges between elements. */
 export type CompoundGraph = {
     nodes: LayoutNode[];
     boundaries: LayoutBoundary[];
@@ -86,13 +59,12 @@ export type LayoutSettings = Pick<
 >;
 
 export type Layout = {
-    /** Each element's top-left and size, by id. */
+    /** Top-left corners, not Dagre's centers (spec 7.1). */
     boxes: Map<string, Bounds>;
-    /** Each edge's vertices by id, in order from source to target. */
+    /** Source to target, without the two ends. */
     edges: Map<string, Point[]>;
 };
 
-/** The view's rank direction as Dagre spells it. */
 const RANK_DIRECTION = {
     TopBottom: "TB",
     BottomTop: "BT",
@@ -100,25 +72,12 @@ const RANK_DIRECTION = {
     RightLeft: "RL",
 } as const;
 
-/**
- * How far off the line through its neighbors a point must be to stay a
- * vertex: the threshold today's renderer simplifies Dagre's routes with.
- */
+/** The threshold upstream simplifies Dagre's routes with. */
 const COLLINEAR_THRESHOLD = 0.001;
 
-/**
- * The most elements a view can have and still be ranked by network simplex,
- * Dagre's default and upstream's ranker (ADR 14). Up to here it ranks a
- * grouped view in a fraction of a second; past about 125 elements its time
- * grows without bound, so a larger view is ranked by tight-tree instead.
- */
+/** Network simplex stops scaling past about 125 elements (ADR 14). */
 export const LARGE_VIEW_ELEMENTS = 100;
 
-/**
- * The Dagre ranker for `graph`: network simplex, as upstream ranks every
- * view, unless the view has more than `LARGE_VIEW_ELEMENTS` elements.
- * Boundaries do not count.
- */
 export function rankerFor(
     graph: CompoundGraph,
 ): "network-simplex" | "tight-tree" {
@@ -128,15 +87,8 @@ export function rankerFor(
 }
 
 /**
- * Every boundary and element id of `graph` in the order upstream's cells
- * reach Dagre: each outermost one where its first element appears, then
- * everything inside it, breadth first, each level in order of appearance.
- * Upstream makes the boundaries drawn behind (deployment nodes) in a pass of
- * their own, in the order given: each is sent to the back as it is made, so
- * outermost ones come first with the last made first, and nested ones come
- * after whatever else their boundary holds. Dagre breaks ties by the order
- * it is given, which decides, among other things, which way a pair of
- * relationships running both ways points.
+ * The order upstream's cells reach Dagre, which breaks ties by it: boundaries
+ * drawn behind are sent to the back as made, so the last made comes first.
  */
 export function layoutOrder(graph: CompoundGraph): string[] {
     const parent = new Map<string, string | undefined>();
@@ -144,7 +96,6 @@ export function layoutOrder(graph: CompoundGraph): string[] {
         parent.set(boundary.id, boundary.parent);
     for (const node of graph.nodes) parent.set(node.id, node.parent);
 
-    /** Each one's children in order of appearance; "" holds the outermost. */
     const children = new Map<string, string[]>();
     const seen = new Set<string>();
     const appear = (id: string) => {
@@ -180,18 +131,14 @@ export function layoutOrder(graph: CompoundGraph): string[] {
 }
 
 /**
- * The key an id goes by inside Dagre. Graphlib keeps its nodes in an object,
- * which lists integer-like keys first and in numeric order. Structurizr's
- * element ids are integers and upstream's cell ids are not, so a bare id
- * would reach Dagre in another order than upstream's.
+ * Graphlib's node object lists integer-like keys first, so a bare element id
+ * would reach Dagre in another order than upstream's cell ids.
  */
 const keyOf = (id: string) => `#${id}`;
 
 /**
- * Lay out `graph` with Dagre. An edge that names a boundary at either end is
- * left out: Dagre throws on one (`Cannot set properties of undefined
- * (setting 'rank')`), which is how today's renderer loses Big Bank's whole
- * Live deployment layout (spec 10.6).
+ * Leaves out edges that end on a boundary: Dagre throws on them, which loses
+ * Big Bank's whole Live deployment layout upstream (spec 10.6).
  */
 export function layOut(graph: CompoundGraph, settings: LayoutSettings): Layout {
     const g = new dagre.graphlib.Graph({
@@ -252,7 +199,6 @@ export function layOut(graph: CompoundGraph, settings: LayoutSettings): Layout {
 
     const boxes = new Map<string, Bounds>();
     for (const node of graph.nodes) {
-        // Dagre gives centers; the view stores top-left corners (spec 7.1).
         const placed = g.node(keyOf(node.id));
         boxes.set(node.id, {
             x: placed.x - node.width / 2,
@@ -281,7 +227,6 @@ export function layOut(graph: CompoundGraph, settings: LayoutSettings): Layout {
     return { boxes, edges: routes };
 }
 
-/** What Dagre keeps on each node while it orders them. */
 type Ranked = {
     rank?: number;
     minRank?: number;
@@ -291,28 +236,8 @@ type Ranked = {
 const ranked = (g: Graph, v: string) => g.node(v) as unknown as Ranked;
 
 /**
- * Dagre's ordering step (`lib/order/index.ts` in 3.1.1), step for step and
- * with Dagre's own pieces (ported in `dagre-order.ts`), with one change: the constraint graph never
- * closes a cycle.
- *
- * Each sweep keeps a constraint graph between sibling boundaries: once a
- * rank puts one boundary left of another, later ranks keep it there. Dagre
- * adds constraints one rank at a time, between neighbors on that rank
- * only, and ranks hold different sets of boundaries, so on a grouped
- * view whose relationships run in cycles the constraints can close a
- * cycle. Dagre's
- * `resolveConflicts` walks the constraints in topological order and never
- * reaches the boundaries on a cycle, so it drops them from the rank. Their
- * elements keep the order of an earlier sweep, two elements end up in the
- * same place on a rank, and Dagre throws `Cannot read properties of
- * undefined (reading 'dummy')` in `findType2Conflicts`.
- *
- * Here a constraint that would close a cycle is left out, so every
- * boundary stays on its rank. On a view whose constraints never close one,
- * this orders every rank exactly as Dagre does. `layOut` runs it only after
- * Dagre's own ordering step has left two elements in one place, so every
- * view Dagre orders soundly keeps the layout it has always had, even one
- * whose sweeps dropped a group on the way.
+ * Dagre's ordering step (`lib/order/index.ts`, 3.1.1), except no constraint
+ * closes a cycle, which makes Dagre drop boundaries from a rank and throw.
  */
 function order(g: Graph): void {
     const maxRank = maxRankOf(g);
@@ -357,15 +282,14 @@ function order(g: Graph): void {
     assignOrder(g, best);
 }
 
-/** Whether every rank of `g` gives each of its places to one node. */
 function placesEachOnce(g: Graph): boolean {
     const counts = new Map<number, number>();
     for (const v of g.nodes()) {
         const { rank } = ranked(g, v);
         if (rank !== undefined) counts.set(rank, (counts.get(rank) ?? 0) + 1);
     }
-    // A layer is a sparse array: two nodes in one place leave a hole, which
-    // `every` would skip, so each index is read.
+    // Two nodes in one place leave a hole in the sparse layer, which `every`
+    // would skip.
     return buildLayerMatrix(g).every((layer, rank) => {
         if (layer.length !== (counts.get(rank) ?? 0)) return false;
         for (let i = 0; i < layer.length; i++)
@@ -374,11 +298,7 @@ function placesEachOnce(g: Graph): boolean {
     });
 }
 
-/**
- * One sweep of Dagre's ordering step over `layerGraphs`. Ties break to the
- * right; with `switchBias`, each rank that broke a tie hands the next one
- * the other side.
- */
+/** Ties break right; with `switchBias`, a rank that broke one flips it. */
 function sweep(layerGraphs: Graph[], switchBias: boolean): void {
     let biasRight = true;
     const constraints = new dagre.graphlib.Graph();
@@ -404,7 +324,6 @@ function sweep(layerGraphs: Graph[], switchBias: boolean): void {
     }
 }
 
-/** Whether a path in `g` leads from `from` to `to`. */
 function reaches(g: Graph, from: string, to: string): boolean {
     const seen = new Set([from]);
     const stack = [from];
@@ -426,10 +345,7 @@ function assignOrder(g: Graph, layering: string[][]): void {
         });
 }
 
-/**
- * Drop each point closer than `threshold` to the line through the last point
- * kept and the next one, so a straight run carries no vertices.
- */
+/** Drops each point within `threshold` of the line from last kept to next. */
 export function simplify(points: Point[], threshold: number): Point[] {
     if (points.length < 3) return points;
     const kept = [points[0]];
@@ -452,29 +368,18 @@ export function simplify(points: Point[], threshold: number): Point[] {
 
 /* ------------------------------------------------------- Mermaid diagrams */
 
-/** What laying out a Mermaid diagram's subgraphs one at a time needs from the caller. */
 export type ClusterOptions = {
-    /** The box a boundary takes around `placed`, its padding and label band included. */
+    /** Includes the boundary's padding and label band. */
     boxFor: (
         id: string,
         placed: ReadonlyMap<string, Bounds>,
     ) => Bounds | undefined;
-    /** A boundary's own direction, when its source sets one. */
     direction: (id: string) => LayoutSettings["rankDirection"] | undefined;
     /** Added to the rank separation inside a boundary laid out on its own. */
     rankBonus: number;
-    /**
-     * `sources` hands Dagre each graph's sources first (nodes with no
-     * incoming edge, in model order), then the rest in model order;
-     * `model` keeps model order.
-     */
     order: "sources" | "model";
 };
 
-/**
- * `graph`'s nodes with its sources first, in model order, then the rest in
- * model order; as they are when no node is a source.
- */
 export function sourcesFirst(graph: CompoundGraph): CompoundGraph {
     const fed = new Set(
         graph.edges.filter((e) => e.source !== e.target).map((e) => e.target),
@@ -488,11 +393,8 @@ export function sourcesFirst(graph: CompoundGraph): CompoundGraph {
 }
 
 /**
- * Mermaid's rule for subgraphs (spec: Flowchart and ERD layout). A boundary
- * no edge crosses is laid out on its own, in the flipped direction unless it
- * sets one and with `rankBonus` more between its ranks, and placed as one
- * node of the graph around it; every other boundary stays in Dagre's
- * compound graph. Each graph hands Dagre its nodes in `options.order`.
+ * Mermaid lays out a boundary no edge crosses on its own, in the flipped
+ * direction, then places it as one node (spec: Flowchart and ERD layout).
  */
 export function layOutClusters(
     graph: CompoundGraph,

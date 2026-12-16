@@ -1,8 +1,6 @@
 /**
- * The geometry of editing edges (spec 12): where along a route the pointer
- * is, which leg a double-click splits, where a dragged label lands, and the
- * side an edge-end drag picks with the vertex that holds it (ADR 19). Pure,
- * so it runs under `node --test`; only edit mode calls it.
+ * The geometry of editing edges in edit mode (spec 12, ADR 19): vertex
+ * insertion, label drags and edge-end side drops.
  */
 
 import {
@@ -15,13 +13,12 @@ import {
 import type { Point, Rect, Side } from "./shapes/types";
 import { snapToGrid } from "./snapping";
 
-/** How far out from a side the vertex that holds it sits (spec 12.4). */
+/** Spec 12.4. */
 export const SIDE_OFFSET = 20;
 
-/** The share of a side at either end a chosen side's vertex keeps out of. */
+/** The share of a side at either end a side vertex keeps out of. */
 const SIDE_INSET = 0.1;
 
-/** How far along `route`, by length from its start, the point nearest `point` is. */
 export function lengthTo(route: readonly Point[], point: Point): number {
     let best = Number.POSITIVE_INFINITY;
     let at = 0;
@@ -54,12 +51,7 @@ export function lengthTo(route: readonly Point[], point: Point): number {
     return at;
 }
 
-/**
- * Where a double-click at `point` on `route` puts its vertex among
- * `vertices`, the ones the route passes through (spec 12.3): after every
- * vertex that comes before it along the route, so it splits the leg the
- * pointer is on, whatever bends the routing mode adds within it.
- */
+/** Splits the leg under the pointer, whatever bends its mode adds (spec 12.3). */
 export const vertexIndex = (
     route: readonly Point[],
     vertices: readonly Point[],
@@ -69,31 +61,23 @@ export const vertexIndex = (
     return vertices.filter((vertex) => lengthTo(route, vertex) < at).length;
 };
 
-/**
- * The `position` a label dragged to `point` takes (spec 12.7): the whole
- * percent of `route`'s length from the source end to the point nearest it,
- * 0 to 100.
- */
+/** Whole percent of the route's length, 0 to 100 (spec 12.7). */
 export const labelPositionAt = (route: readonly Point[], point: Point) =>
     Math.round((100 * lengthTo(route, point)) / (lengthOf([...route]) || 1));
 
-/** The two ends of `side` of `box`, as its start and length on its own axis. */
 const sideOf = (box: Rect, side: Side) =>
     isHorizontal(side)
         ? { start: box.x, length: box.width }
         : { start: box.y, length: box.height };
 
-/** Where `side` of `box` runs, across its own axis. */
 const lineOf = (box: Rect, side: Side) => {
     const corner = sidePoint(box, side, 0);
     return isHorizontal(side) ? corner.y : corner.x;
 };
 
-/** The coordinate, across `side`, of the line 20 units out from it. */
 const outAt = (box: Rect, side: Side) =>
     lineOf(box, side) + (outward(side).x + outward(side).y) * SIDE_OFFSET;
 
-/** How far `point` is from the segment that is `side` of `box`. */
 function distanceToSide(box: Rect, side: Side, point: Point): number {
     const { start, length } = sideOf(box, side);
     const [along, across] = isHorizontal(side)
@@ -103,7 +87,7 @@ function distanceToSide(box: Rect, side: Side, point: Point): number {
     return Math.hypot(past, across - lineOf(box, side));
 }
 
-/** The side of `box` nearest `point`; a tie goes clockwise from the top (spec 12.4). */
+/** A tie goes clockwise from the top (spec 12.4). */
 export const nearestSide = (box: Rect, point: Point): Side =>
     SIDES.reduce((best, side) =>
         distanceToSide(box, side, point) < distanceToSide(box, best, point)
@@ -112,10 +96,8 @@ export const nearestSide = (box: Rect, point: Point): Side =>
     );
 
 /**
- * The vertex an edge-end drop at `pointer` on `side` of `box` saves (spec
- * 12.4): 20 units straight out from the side, at the pointer's place along
- * it, on the side's middle within `reach` model units, else on the 5-unit
- * grid, and then kept out of the side's outer 10%.
+ * Spec 12.4: snaps to the side's middle within `reach` model units, else to
+ * the grid, and stays out of the side's outer 10%.
  */
 export function sideVertex(
     box: Rect,
@@ -144,11 +126,7 @@ export function sideVertex(
         : { x: across, y: along };
 }
 
-/**
- * Whether `vertex` still sits exactly 20 units straight out from a side of
- * `box`, within the side's length: the vertex a side drop saved, which a
- * later drop on the same end replaces (spec 12.4).
- */
+/** Whether a side drop saved `vertex`, so a later drop replaces it (spec 12.4). */
 export const holdsSide = (box: Rect, vertex: Point) =>
     SIDES.some((side) => {
         const { start, length } = sideOf(box, side);

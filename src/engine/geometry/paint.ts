@@ -1,17 +1,11 @@
 /**
- * How an element's outline is painted (spec 9.4): which style colors each
- * part takes and its border dashes in model units. Shared by every shape, so
- * the SVG that draws one stays a matter of geometry. Opacity is not here: the
- * island applies it to all of an element's parts at once with `<g opacity>`.
+ * The style colors and border dashes each shape part takes (spec 9.4). The
+ * island applies opacity to the whole element with `<g opacity>`.
  */
 
 import type { Paint } from "./shapes/types";
 
-/**
- * The SVG `stroke-dasharray` for a style's `border` at `strokeWidth`:
- * `Dashed` is a dash and gap of 4× the stroke width and `Dotted` 1×, as the
- * spec says rather than upstream's `sw 2sw`. Anything else is solid.
- */
+/** Dash lengths follow the spec rather than upstream's `sw 2sw`. */
 export function borderDashes(
     border: string,
     strokeWidth: number,
@@ -21,7 +15,6 @@ export function borderDashes(
     return undefined;
 }
 
-/** What `paintPart` reads from an element's style. */
 export type PartStyle = {
     background: string;
     stroke: string;
@@ -29,7 +22,6 @@ export type PartStyle = {
     border: string;
 };
 
-/** The SVG paint of one drawn part. */
 export type PartPaint = {
     fill: string;
     stroke: string;
@@ -37,12 +29,7 @@ export type PartPaint = {
     strokeDasharray: string | undefined;
 };
 
-/**
- * How a shape part with paint role `paint` is drawn in `style` (see `Paint`
- * in `shapes/types.ts`). Border dashes go on the outline (`body`), on device
- * and window bezels (`frame`) and on Person and Robot arms (`rule`), as
- * upstream dashes them; panels, displays and the prompt stay solid.
- */
+/** Dashes go on `body`, `frame` and `rule` parts only, as upstream dashes them. */
 export function paintPart(paint: Paint, style: PartStyle): PartPaint {
     const { background, stroke, strokeWidth, border } = style;
     switch (paint) {

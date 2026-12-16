@@ -1,14 +1,6 @@
 /**
- * Avoidance (spec 10.2, ADR 7): routing an edge without vertices around
- * every element other than its own source and target, in plain TypeScript
- * (ADR 8). Direct is the shortest route through the corners of the padded
- * elements, Orthogonal the shortest axis-aligned route along their padded
- * sides, each with a penalty per bend so fewer bends win a near tie.
- *
- * Boundaries are never passed in, so they are never avoided. The edge's own
- * source and target are not padded obstacles; the route only keeps from
- * passing back through them, which is what would otherwise happen when the
- * side chosen faces away from the other end.
+ * Avoidance (spec 10.2, ADR 7, ADR 8): routes an edge without vertices around
+ * every element but its own source and target, which it only may not cross.
  */
 
 import type { Point, Rect, Side } from "../shapes/types";
@@ -27,20 +19,13 @@ import {
 } from "./path";
 import { BEND_PENALTY } from "./sides";
 
-/**
- * How far a route keeps from an element it goes around: 64 plus twice the
- * edge's thickness, so 68 at the default thickness of 2 (spec 10.2).
- */
+/** Spec 10.2. */
 export const obstaclePadding = (thickness: number): number =>
     64 + 2 * thickness;
 
 /**
- * Each element grown by `padding`, except where that would swallow one of
- * the route's `endPoints`: an element that close is kept at its own size,
- * or with `partial` grown by as much as still leaves every end point
- * outside it, and one an end point sits inside is left out, so the route
- * can always start. `partial` is for a Mermaid edge's straight ends, which
- * can land near another element (spec: End markers).
+ * Never grows an element over an end point, so the route can always start.
+ * `partial` grows it as far as it can instead (spec: End markers).
  */
 export function obstaclesFor(
     elements: Rect[],
@@ -64,10 +49,8 @@ export function obstaclesFor(
     return obstacles;
 }
 
-/** How far short of an end point a partly grown element stops. */
 const PARTIAL_MARGIN = 1;
 
-/** How far `point` sits outside `box`, along the farther axis. */
 function gapTo(box: Rect, point: Point): number {
     const dx = Math.max(box.x - point.x, 0, point.x - (box.x + box.width));
     const dy = Math.max(box.y - point.y, 0, point.y - (box.y + box.height));
@@ -78,10 +61,8 @@ const isClear = (a: Point, b: Point, blockers: Rect[]) =>
     !blockers.some((box) => crossesBox(a, b, box));
 
 /**
- * Run `attempt` with the obstacles near the two ends first, adding any
- * further obstacle its route crosses and trying again, so a route in a large
- * view is worked out against the handful of elements around it. `null` when
- * there is no route at all.
+ * Starts from the obstacles near the ends, adding any the route crosses, so
+ * large views stay fast.
  */
 function withinReach(
     from: Point,
@@ -105,12 +86,6 @@ function withinReach(
 
 /* ---------------- Direct */
 
-/**
- * Whether the Direct route from `from` to `to` is the straight line between
- * them: it crosses none of the `elements` grown by `padding`, nor
- * `sourceAndTarget`, the edge's own source and target boxes. Side choice
- * asks the same question before any end is placed (`chooseSides`).
- */
 export function isStraightClear(
     from: Point,
     to: Point,
@@ -123,17 +98,11 @@ export function isStraightClear(
     return isClear(from, to, [...obstacles, ...sourceAndTarget]);
 }
 
-/** The shares of the padding a route tries in turn, down to none. */
 const PADDING_SHARES = [1, 1 / 2, 1 / 4, 0];
 
 /**
- * The first route `router` finds from `from` to `to` past the `elements`
- * grown by `padding`, then by half and a quarter of it, then by nothing, so
- * a route squeezes through a gap narrower than twice the padding rather
- * than crossing an element. The router gets the padded elements near the
- * ends (`withinReach`) and the edge's own ends, both as they block and as
- * they are gone around. `null` when there is no route even hugging them.
- * `partial` keeps clearance near the ends as `obstaclesFor` does.
+ * Narrows the padding step by step, so a route squeezes through a gap rather
+ * than crossing an element.
  */
 function narrowingRoute(
     from: Point,
@@ -164,15 +133,7 @@ function narrowingRoute(
     return null;
 }
 
-/**
- * The Direct route from `from` to `to` (spec 10.2): straight when nothing is
- * in the way, otherwise the shortest route through the corners of the
- * `elements` grown by `padding`, with `BEND_PENALTY` per bend.
- * `sourceAndTarget` are the edge's own source and target boxes, which it may
- * touch but not pass through. Where the padded elements leave no way
- * through, the padding narrows (`narrowingRoute`); with no route even then, it
- * falls back to the straight segment between them.
- */
+/** Spec 10.2: straight when clear, else through padded corners, else straight. */
 export function directRoute(
     from: Point,
     to: Point,
@@ -199,10 +160,7 @@ export function directRoute(
     );
 }
 
-/**
- * The cheapest route from `from` to `to` through the corners of `around`
- * that crosses none of `blockers`, by A* over the visibility graph.
- */
+/** A* over the visibility graph of `around`'s corners. */
 function visibilityRoute(
     from: Point,
     to: Point,
@@ -258,7 +216,7 @@ function visibilityRoute(
 
 /* ---------------- Orthogonal */
 
-/** Up, right, down, left: the four headings an axis-aligned route can take. */
+/** Up, right, down, left. */
 const HEADINGS: readonly Point[] = [
     { x: 0, y: -1 },
     { x: 1, y: 0 },
@@ -269,15 +227,7 @@ const HEADINGS: readonly Point[] = [
 const headingOf = (direction: Point) =>
     HEADINGS.findIndex((h) => h.x === direction.x && h.y === direction.y);
 
-/**
- * The Orthogonal route from `from`, leaving perpendicular to `fromSide`, to
- * `to`, arriving perpendicular to `toSide` (spec 10.2): the shortest
- * axis-aligned route that clears the `elements` grown by `padding`, with
- * `BEND_PENALTY` per bend, touching but never crossing `sourceAndTarget`.
- * Where the padded elements leave no way through, the padding narrows
- * (`narrowingRoute`); with no route even then, it falls back to
- * `orthogonalThrough`.
- */
+/** Spec 10.2. Falls back to `orthogonalThrough` when nothing fits. */
 export function orthogonalRoute(
     from: Point,
     fromSide: Side,
@@ -312,13 +262,8 @@ export function orthogonalRoute(
 }
 
 /**
- * A* over the grid made by the sides of `around`, the two ends and a stub
- * `padding` out from each, so the route turns either at an end's stub or
- * alongside a padded element. A state is a grid point and a heading;
- * turning costs `BEND_PENALTY` and turning back is not allowed. With
- * `midway`, for a Mermaid edge between its straight ends, the grid also
- * holds the lines halfway between the ends, so a route between two facing
- * ends that don't line up steps across in the middle.
+ * A* over a grid of padded sides and end stubs, by point and heading. `midway`
+ * adds the halfway lines, so offset facing ends step across in the middle.
  */
 function gridRoute(
     from: Point,
@@ -435,13 +380,7 @@ function gridRoute(
     return null;
 }
 
-/**
- * An axis-aligned route through every one of `points` in order, with no
- * avoidance: how Orthogonal follows stored vertices (spec 10.3). It leaves
- * the first point along `firstSide`'s axis and reaches the last along
- * `lastSide`'s, turning at each point in between, so every vertex is a bend
- * or on a straight run.
- */
+/** How Orthogonal follows stored vertices, with no avoidance (spec 10.3). */
 export function orthogonalThrough(
     points: Point[],
     firstSide: Side,
@@ -454,7 +393,6 @@ export function orthogonalThrough(
         const a = points[i - 1];
         const b = points[i];
         if (i === points.length - 1 && horizontal === lastHorizontal) {
-            // Leaving and arriving on the same axis: a Z through the middle.
             if (horizontal) {
                 const middle = (a.x + b.x) / 2;
                 route.push({ x: middle, y: a.y }, { x: middle, y: b.y });
@@ -463,8 +401,7 @@ export function orthogonalThrough(
                 route.push({ x: a.x, y: middle }, { x: b.x, y: middle });
             }
         } else {
-            // An L whose first leg runs on the same axis every time, so each
-            // leg after a point is perpendicular to the leg before it.
+            // The first leg always runs on one axis, so legs alternate.
             route.push(horizontal ? { x: b.x, y: a.y } : { x: a.x, y: b.y });
         }
         route.push(b);
@@ -474,7 +411,6 @@ export function orthogonalThrough(
 
 /* ---------------- the open set */
 
-/** A binary min-heap of states by priority, for the A* open set. */
 class Queue {
     readonly #states: number[] = [];
     readonly #priorities: number[] = [];
