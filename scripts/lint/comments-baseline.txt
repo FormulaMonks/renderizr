@@ -64,7 +64,6 @@ scripts/escapes.test.js 9
 scripts/export/engine.js 2
 scripts/export/index.js 9
 scripts/export/raster.js 4
-scripts/export/text.js 6
 scripts/export/warnings.js 6
 scripts/font-cache.js 4
 scripts/fonts.js 4

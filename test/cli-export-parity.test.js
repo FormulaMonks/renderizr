@@ -129,23 +129,6 @@ const MACOS_DIFFERENCES = new Set(
     process.platform === "darwin" ? ["mermaid-flowchart Inter signup"] : [],
 );
 
-/**
- * Provider fixtures whose Arimo views differ on macOS: Chrome there sets
- * "Storefront" in Arimo bold at 25.25 px 0.9 px wider, and boxes fit names.
- */
-const MACOS_ARIMO_DIFFERENCES = new Set(
-    process.platform === "darwin"
-        ? [
-              "google-cloud-provider-style",
-              "azure-provider-style",
-              "oracle-cloud-provider-style",
-              "kubernetes-provider-style",
-              "openshift-provider-style",
-              "self-hosted-provider-style",
-          ]
-        : [],
-);
-
 /** The page's locale, pinned to Node's so both date the title block alike. */
 const LOCALE = Intl.DateTimeFormat().resolvedOptions().locale;
 
@@ -659,9 +642,7 @@ test("the CLI's SVG and PNG match the toolbar's for every view kind, scheme, per
 }, async () => {
     requireChrome();
     const cases = FIXTURES.flatMap((fixture) =>
-        FONTS.filter(
-            (font) => font !== "Arimo" || !MACOS_ARIMO_DIFFERENCES.has(fixture),
-        ).map((font) => ({ fixture, font })),
+        FONTS.map((font) => ({ fixture, font })),
     );
     const results = await compareCases(cases, new Date(), { png: true });
     for (const { fixture, font, compared } of results)
