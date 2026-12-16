@@ -26,7 +26,15 @@ workspace "Renderizr" {
     }
 
     views {
-        themes "https://formulamonks.github.io/scaffoldizr/assets/scaffoldizr-default.json" "https://formulamonks.github.io/scaffoldizr/assets/scaffoldizr-shapes.json" "https://formulamonks.github.io/scaffoldizr/assets/scaffoldizr-status.json"
+        # The release whose hosted themes the views use. release-please bumps it
+        # on each release pull request, and release.yml then runs
+        # `pnpm architecture:themes` to carry it into workspace.json.
+        # x-release-please-start-version
+        !const VERSION "3.5.0"
+        # x-release-please-end
+        # Where that release's hosted themes live (ADR 33).
+        !const THEME_BASE_URL "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v${VERSION}/themes"
+        themes "${THEME_BASE_URL}/default.json" "${THEME_BASE_URL}/shapes.json" "${THEME_BASE_URL}/status.json"
 
         !const AUTHOR "Author: Andrés Zorro <andres.zorro@monks.com>"
 

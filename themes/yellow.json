@@ -1,0 +1,45 @@
+{
+    "name": "Renderizr Yellow",
+    "description": "The default theme's people, software systems, containers and components, and the boundaries around them, in yellow, with lighter boundaries in the dark color scheme. Name it after default.json. Adapted from Scaffoldizr's yellow theme (https://github.com/FormulaMonks/scaffoldizr, MIT).",
+    "elements": [
+        {
+            "tag": "Boundary:Container",
+            "color": "#8a6d00"
+        },
+        {
+            "tag": "Boundary:SoftwareSystem",
+            "color": "#806000"
+        },
+        {
+            "tag": "Component",
+            "background": "#fff9c4",
+            "color": "#000000"
+        },
+        {
+            "tag": "Container",
+            "background": "#ffeb3b",
+            "color": "#000000"
+        },
+        {
+            "tag": "Person",
+            "background": "#b8860b",
+            "color": "#000000",
+            "shape": "Person"
+        },
+        {
+            "tag": "Software System",
+            "background": "#ffd700",
+            "color": "#000000"
+        },
+        {
+            "tag": "Boundary:Container",
+            "color": "#fff59d",
+            "colorScheme": "Dark"
+        },
+        {
+            "tag": "Boundary:SoftwareSystem",
+            "color": "#ffd700",
+            "colorScheme": "Dark"
+        }
+    ]
+}

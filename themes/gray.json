@@ -1,0 +1,45 @@
+{
+    "name": "Renderizr Gray",
+    "description": "The default theme's people, software systems, containers and components, and the boundaries around them, in gray, with lighter boundaries in the dark color scheme. Name it after default.json.",
+    "elements": [
+        {
+            "tag": "Boundary:Container",
+            "color": "#707070"
+        },
+        {
+            "tag": "Boundary:SoftwareSystem",
+            "color": "#575757"
+        },
+        {
+            "tag": "Component",
+            "background": "#e0e0e0",
+            "color": "#000000"
+        },
+        {
+            "tag": "Container",
+            "background": "#707070",
+            "color": "#ffffff"
+        },
+        {
+            "tag": "Person",
+            "background": "#3d3d3d",
+            "color": "#ffffff",
+            "shape": "Person"
+        },
+        {
+            "tag": "Software System",
+            "background": "#575757",
+            "color": "#ffffff"
+        },
+        {
+            "tag": "Boundary:Container",
+            "color": "#e0e0e0",
+            "colorScheme": "Dark"
+        },
+        {
+            "tag": "Boundary:SoftwareSystem",
+            "color": "#bdbdbd",
+            "colorScheme": "Dark"
+        }
+    ]
+}

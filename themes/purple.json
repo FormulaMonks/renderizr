@@ -1,0 +1,45 @@
+{
+    "name": "Renderizr Purple",
+    "description": "The default theme's people, software systems, containers and components, and the boundaries around them, in purple, with lighter boundaries in the dark color scheme. Name it after default.json.",
+    "elements": [
+        {
+            "tag": "Boundary:Container",
+            "color": "#8e44ad"
+        },
+        {
+            "tag": "Boundary:SoftwareSystem",
+            "color": "#6a1b9a"
+        },
+        {
+            "tag": "Component",
+            "background": "#e1bee7",
+            "color": "#000000"
+        },
+        {
+            "tag": "Container",
+            "background": "#8e44ad",
+            "color": "#ffffff"
+        },
+        {
+            "tag": "Person",
+            "background": "#4a148c",
+            "color": "#ffffff",
+            "shape": "Person"
+        },
+        {
+            "tag": "Software System",
+            "background": "#6a1b9a",
+            "color": "#ffffff"
+        },
+        {
+            "tag": "Boundary:Container",
+            "color": "#e1bee7",
+            "colorScheme": "Dark"
+        },
+        {
+            "tag": "Boundary:SoftwareSystem",
+            "color": "#ce93d8",
+            "colorScheme": "Dark"
+        }
+    ]
+}

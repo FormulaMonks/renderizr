@@ -16,6 +16,9 @@ set -euo pipefail
 REPO_URL="https://github.com/FormulaMonks/renderizr"
 CONFIG="release-please-config.json"
 MANIFEST=".release-please-manifest.json"
+# The branch release-please opens its pull request from (release.yml says why
+# it names the component).
+RELEASE_BRANCH="release-please--branches--main--components--renderizr"
 
 usage() {
     sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'
@@ -61,6 +64,22 @@ pr)
         --config-file="$CONFIG" \
         --manifest-file="$MANIFEST" \
         --token="$TOKEN" "${@:2}"
+    # release-please bumps VERSION in architecture/workspace.dsl; carry it
+    # into architecture/workspace.json on the release branch, as release.yml
+    # does, in a scratch worktree so this checkout stays as it is.
+    echo "Carrying the theme version into the architecture workspace..."
+    git fetch --quiet origin "$RELEASE_BRANCH"
+    worktree=$(mktemp -d)
+    git worktree add --quiet --detach "$worktree" FETCH_HEAD
+    (
+        cd "$worktree"
+        node architecture/scripts/themes.js
+        if ! git diff --quiet -- architecture/workspace.json; then
+            git commit --quiet --message "chore: carry the release's theme version into the architecture workspace" -- architecture/workspace.json
+            git push --quiet origin "HEAD:$RELEASE_BRANCH"
+        fi
+    )
+    git worktree remove --force "$worktree"
     echo
     echo "Review it, let ci finish, then merge it. Afterwards:"
     echo "  scripts/release.sh tag"

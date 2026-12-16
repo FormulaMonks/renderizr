@@ -72,6 +72,10 @@ _Avoid_: group (one kind of boundary), cluster, subflow
 Everything the workspace says about how a view should look: coordinates, tag styles, themes, shapes, routing and color schemes. The engine honors these; how it draws them is its own.
 _Avoid_: pixel parity, Structurizr look
 
+**Hosted theme**:
+A Structurizr theme Renderizr keeps in `themes/` and publishes at a release tag on jsDelivr: `https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v<version>/themes/<name>.json`. A workspace names it by that URL, so Structurizr opens the workspace too. The build reads the package's copy for any release tag, with no network. A release only adds element and relationship tags, or theme files, to the hosted themes.
+_Avoid_: built-in theme, Scaffoldizr theme, default theme (that is one hosted theme)
+
 **Drill-down**:
 Following an element from the view it appears in to the view that details it: a software system to its context or container view, a container or container instance to its component view.
 _Avoid_: zoom in (that is the viewport), navigation (the view drawer)

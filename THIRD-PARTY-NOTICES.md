@@ -128,6 +128,19 @@ Everything in this section is present, minified, inside every `index.html` Rende
 
 ---
 
+## Ships in a page that names a hosted theme
+
+The package carries ten hosted themes in `themes/`, and a build folds a theme's styles into the page of each workspace that names it. `purple.json`, `orange.json`, `magenta.json` and `gray.json` are Renderizr's own. `default.json` copies a Structurizr theme, and five adapt Scaffoldizr's:
+
+| Component                                                                                                                                                                    | Version                                                                                                                                                | License    | Copyright line as shipped                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------- |
+| [Structurizr default theme](https://github.com/structurizr/themes) (`themes/default.json`)                                                                                   | `default/theme.json`, with its name and description changed                                                                                            | Apache-2.0 | Copyright 2022 Structurizr Limited                            |
+| [Scaffoldizr themes](https://github.com/FormulaMonks/scaffoldizr) (`themes/shapes.json`, `themes/status.json`, `themes/red.json`, `themes/yellow.json`, `themes/green.json`) | `scaffoldizr-shapes.json`, `scaffoldizr-status.json`, `scaffoldizr-red.json`, `scaffoldizr-yellow.json` and `scaffoldizr-green.json` in `docs/assets/` | MIT        | Copyright (c) 2024-2025 Andrés Zorro <andres.zorro@monks.com> |
+
+The copyright line comes from the license section of the README of [structurizr/themes](https://github.com/structurizr/themes), which licenses every `theme.json` in that repository under Apache-2.0. Renderizr **modified** the file, as section 4(b) requires stating: `themes/default.json` keeps every style as published and changes the theme's name and description, which names the source. The repository ships no NOTICE file, so nothing is owed under section 4(d).
+
+The Scaffoldizr copyright line comes from that repository's `LICENSE`. `shapes.json` and `status.json` keep Scaffoldizr's styles and change each theme's name and description. `red.json`, `yellow.json` and `green.json` keep Scaffoldizr's fills, switch to black text where white text reads under 4.5:1, and add boundary styles for each color scheme.
+
 ## Build-time only
 
 These run on the machine performing the build. None of their code appears in the rendered output, so none of them creates an attribution obligation for anyone distributing a Renderizr-generated page. They are listed because distributing this _repository_ distributes the manifest that pulls them in.
@@ -378,11 +391,11 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <http://unlicense.org/>
 ```
 
-### Apache License 2.0: Structurizr, TypeScript, asciimath2tex
+### Apache License 2.0: Structurizr, the Structurizr default theme, TypeScript, asciimath2tex
 
 The full text is 11,357 bytes and is reproduced verbatim in this repository at [`licenses/Apache-2.0.txt`](licenses/Apache-2.0.txt), which is included in the published package. It is byte-identical to the `LICENSE` of [structurizr/structurizr](https://github.com/structurizr/structurizr) and is also available at <https://www.apache.org/licenses/LICENSE-2.0>.
 
-The modifications made to the Apache-2.0 licensed Structurizr code, as section 4(b) requires them to be stated, are described under [Details worth having](#details-worth-having) above.
+The modifications made to the Apache-2.0 licensed Structurizr code, as section 4(b) requires them to be stated, are described under [Details worth having](#details-worth-having) above, and those made to the Structurizr default theme under [Ships in a page that names a hosted theme](#ships-in-a-page-that-names-a-hosted-theme).
 
 ### SIL Open Font License 1.1 / Apache-2.0 / Ubuntu Font License: fonts
 

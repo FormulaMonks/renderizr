@@ -110,6 +110,44 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+      # release-please bumps the `VERSION` constant in
+      # architecture/workspace.dsl, which names the hosted themes' release tag
+      # (ADR 33). Structurizr writes the resolved theme URLs into
+      # architecture/workspace.json, which has no room for release-please's
+      # markers, so the next three steps carry the version into it on the
+      # release branch. The `structurizr` CI job then finds the two in step.
+      # They run only when release-please opened or updated its pull request
+      # in this run, since an update rebuilds the branch from `main`.
+      - name: Check out the release branch
+        if: steps.release.outputs.prs_created == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          token: ${{ secrets.RENOVATE_TOKEN }}
+          # The push below needs the token in git's configuration.
+          persist-credentials: true
+
+      - name: Set up Node
+        if: steps.release.outputs.prs_created == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # The script needs nothing outside Node, so no install runs.
+      - name: Carry the theme version into the architecture workspace
+        if: steps.release.outputs.prs_created == 'true'
+        env:
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+        run: |
+          node architecture/scripts/themes.js
+          if git diff --quiet -- architecture/workspace.json; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --message "chore: carry the release's theme version into the architecture workspace" -- architecture/workspace.json
+          git push origin "HEAD:${BRANCH}"
+
   # Attaches something downloadable to the Release: a source tarball of exactly
   # the files a consumer receives, and a rendered example of what Renderizr
   # actually produces, in both of the shapes it produces — a static site, and

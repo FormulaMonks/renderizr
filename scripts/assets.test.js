@@ -1131,19 +1131,69 @@ test("themes are merged into the styles and then cleared", async () => {
             const tags = configuration.styles.elements.map(
                 (style) => style.tag,
             );
-            // Theme styles are the base; the workspace's own styles win.
-            assert.deepEqual(tags, [
-                "From Theme Two",
-                "From Theme One",
-                "Themed",
-                "Local",
-            ]);
+            // Theme styles are the base, in the order the workspace names
+            // the themes; the workspace's own styles win.
+            assert.deepEqual(
+                tags,
+                ["From Theme One", "From Theme Two", "Themed", "Local"],
+                "the themes' styles are out of the order Structurizr reads them in",
+            );
             assert.deepEqual(
                 configuration.styles.relationships.map((style) => style.tag),
                 ["Theme Relationship", "Existing Relationship"],
             );
         },
     );
+});
+
+test("a later theme restyles a tag an earlier theme styles, as in Structurizr", async () => {
+    await withTempDir(async (dir) => {
+        const path = join(dir, "workspace.json");
+        await writeFile(
+            path,
+            JSON.stringify({
+                name: "Layered themes",
+                model: {
+                    people: [
+                        { id: "1", name: "Customer", tags: "Element,Person" },
+                    ],
+                },
+                views: {
+                    configuration: {
+                        themes: [
+                            "https://example.test/themes/base/theme.json",
+                            "https://example.test/themes/purple/theme.json",
+                        ],
+                    },
+                },
+            }),
+        );
+        await withFetch(
+            {
+                "https://example.test/themes/base/theme.json": {
+                    body: {
+                        elements: [{ tag: "Person", background: "#08427b" }],
+                    },
+                },
+                "https://example.test/themes/purple/theme.json": {
+                    body: {
+                        elements: [{ tag: "Person", background: "#4a148c" }],
+                    },
+                },
+            },
+            async () => {
+                const workspace = await loadWorkspace(path);
+                const person = workspace.views.configuration.styles.elements
+                    .filter((style) => style.tag === "Person")
+                    .at(-1);
+                assert.equal(
+                    person.background,
+                    "#4a148c",
+                    "the earlier theme won, where Structurizr draws the later one",
+                );
+            },
+        );
+    });
 });
 
 test("a theme that cannot be loaded warns and the build carries on", async () => {
