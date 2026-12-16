@@ -78,6 +78,28 @@
 }
 
 /*
+ * An icon-only element takes the pointer on its fitted box only, so its
+ * wider stored box never covers nearby edges and labels (ADR 34).
+ */
+.canvas :global(.react-flow__node-box[data-fitted]) {
+    pointer-events: none;
+}
+
+.canvas :global(.react-flow__node-box[data-fitted]:not([inert]))::before {
+    content: "";
+    position: absolute;
+    left: var(--fitted-x);
+    top: var(--fitted-y);
+    width: var(--fitted-width);
+    height: var(--fitted-height);
+    pointer-events: auto;
+}
+
+.canvas :global(.react-flow__node-box[data-fitted]) :is(a, button) {
+    pointer-events: auto;
+}
+
+/*
  * An icon-only element's frame goes around its fitted box, the icon and
  * name it draws, inside the wider box it stores (ADR 34).
  */

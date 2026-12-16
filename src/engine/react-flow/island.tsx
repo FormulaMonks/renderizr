@@ -1203,8 +1203,10 @@ function withPresence(
         if (!presence) return node;
         return {
             ...node,
-            style: presenceStyle(presence, transition),
-            ...(presence === "hidden" && { domAttributes: { inert: true } }),
+            style: { ...node.style, ...presenceStyle(presence, transition) },
+            ...(presence === "hidden" && {
+                domAttributes: { ...node.domAttributes, inert: true },
+            }),
         };
     });
 }
@@ -1996,6 +1998,12 @@ function toElementNodes(graph: Graph): BoxNode[] {
         width: element.width,
         height: element.height,
         data: element,
+        // An icon-only element's hit area and selection frame its fitted
+        // box, the icon and name it draws (ADR 34).
+        ...(element.fitted && {
+            style: fittedFrame(element.fitted),
+            domAttributes: { "data-fitted": "" } as BoxNode["domAttributes"],
+        }),
         draggable: false,
         selectable: false,
         connectable: false,
@@ -2479,19 +2487,10 @@ function Canvas({
                       ...node,
                       draggable: true,
                       selected: chosen.has(node.id),
-                      // An icon-only element's selection frames its fitted
-                      // box, the icon and name it draws (ADR 34).
-                      ...(node.data.fitted && {
-                          style: {
-                              ...node.style,
-                              ...fittedFrame(node.data.fitted),
-                          },
-                      }),
                       domAttributes: {
                           ...node.domAttributes,
                           "data-reference":
                               node.id === reference ? "" : undefined,
-                          "data-fitted": node.data.fitted ? "" : undefined,
                       },
                   }
                 : node.type === "boundary"
