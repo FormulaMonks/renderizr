@@ -109,7 +109,7 @@ Everything in this section is present, minified, inside every `index.html` Rende
 | [@dagrejs/dagre](https://github.com/dagrejs/dagre)                                                 | 3.1.1                                                                                                           | MIT          | Copyright (c) 2012-2014 Chris Pettitt                                          |
 | [@dagrejs/graphlib](https://github.com/dagrejs/graphlib)                                           | 4.0.5                                                                                                           | MIT          | Copyright (c) 2012-2014 Chris Pettitt                                          |
 | [Bootstrap Icons](https://github.com/twbs/icons) (`bootstrap-icons`)                               | 1.13.2, 57 icons                                                                                                | MIT          | Copyright (c) 2019-2024 The Bootstrap Authors                                  |
-| [Tabler Icons](https://github.com/tabler/tabler-icons) (`@tabler/icons`)                           | 3.x outline, 5 icons                                                                                            | MIT          | Copyright (c) 2020-2024 Paweł Kuna                                             |
+| [Tabler Icons](https://github.com/tabler/tabler-icons) (`@tabler/icons`)                           | 3.59.0, 5 outline icons                                                                                         | MIT          | Copyright (c) 2020-2026 Paweł Kuna                                             |
 | [history](https://github.com/remix-run/history)                                                    | 5.3.0                                                                                                           | MIT          | Copyright (c) React Training 2016-2020; Copyright (c) Remix Software 2020-2021 |
 | [Temml](https://github.com/ronkok/Temml) (`Temml-Local.css` and `Temml.woff2`)                     | 0.14.0                                                                                                          | MIT          | Copyright (c) 2020 Ron Kok                                                     |
 
@@ -123,7 +123,7 @@ Everything in this section is present, minified, inside every `index.html` Rende
 
 **Bootstrap Icons**: the SVGs the page imports from the `bootstrap-icons` package by Vite's `?raw` imports, so the SVG markup is embedded directly in the JavaScript, and the five alert icons the build writes into the documentation it renders (`scripts/documentation/alerts.js`), so they ride in the workspace payload of a workspace whose documentation holds an alert. Every file carries the `class="bi bi-<name>"` marker.
 
-**Tabler Icons**: five outline icons (`user`, `box`, `container`, `puzzle` and `server`) that `src/engine/react-flow/fallback-icons.ts` carries as SVG markup, which an element of a view with a provider style draws when no style gives it an icon. Each keeps the `class="icon icon-tabler icons-tabler-outline icon-tabler-<name>"` marker and draws in `currentColor`.
+**Tabler Icons**: one entry covers every Tabler icon Renderizr ships. The page bundles five outline icons (`user`, `box`, `container`, `puzzle` and `server`) that `src/engine/react-flow/fallback-icons.ts` carries as SVG markup, which an element of a view with a provider style draws when no style gives it an icon; each keeps the `class="icon icon-tabler icons-tabler-outline icon-tabler-<name>"` marker and draws in `currentColor`. `themes/self-hosted.json` carries eight more from the same release (`building`, `wall`, `load-balancer`, `router`, `server`, `stack-2`, `network` and `server-2`), which ship only in a page whose workspace names that theme. The copyright line comes from the package's `LICENSE`.
 
 **history**: `history/hash` only. Its optional `@babel/runtime` dependency is not pulled into the bundle.
 
@@ -146,14 +146,11 @@ The Scaffoldizr copyright line comes from that repository's `LICENSE`. `shapes.j
 
 ## Icon sets
 
-The hosted provider themes carry their icons inline, and a view with a provider style draws a bundled fallback icon for an element with no icon of its own. Every icon comes from one of these sets:
+The hosted provider themes carry their icons inline. The Tabler Icons in `themes/self-hosted.json` come from the same release as the bundled fallback icons, so the [Tabler Icons entry above](#ships-in-the-rendered-output) covers them. The OpenShift theme's icons come from this set:
 
 | Component                                                                                               | Version | License   | Copyright line as shipped          |
 | ------------------------------------------------------------------------------------------------------- | ------- | --------- | ---------------------------------- |
-| [Tabler Icons](https://github.com/tabler/tabler-icons) (`@tabler/icons`)                                | 3.59.0  | MIT       | Copyright (c) 2020-2026 Paweł Kuna |
 | [Red Hat icons](https://github.com/RedHat-UX/red-hat-icons) (`@rhds/icons`, in `themes/openshift.json`) | 2.3.1   | CC-BY-4.0 | © Red Hat, Inc. CC-BY-4.0 licensed |
-
-**Tabler Icons**: `themes/self-hosted.json` carries `building`, `wall`, `load-balancer`, `router`, `server`, `stack-2`, `network` and `server-2` from the outline set, and the page bundles `user`, `box`, `container`, `puzzle` and `server` as fallback icons. The copyright line comes from the package's `LICENSE`, and the MIT License text under [Full license texts](#full-license-texts) applies.
 
 **Red Hat icons**: `themes/openshift.json` carries `ui/build`, `standard/cluster`, `standard/container-image`, `standard/operator` and `ui/route`. Each SVG file in the package opens with the comment quoted as its copyright line, which licenses the artwork under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/); the package's own `LICENSE` puts its code under MIT, `Copyright 2022 Red Hat, Inc.`. Renderizr **modified** the icons, as CC-BY-4.0 asks to be indicated: the theme holds each one minified, without that comment, as a data URI. The theme's description credits Red Hat and names the license. The themes carry no Red Hat or OpenShift logo, since Red Hat's trademarks fall outside that license.
 
