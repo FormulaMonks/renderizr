@@ -247,17 +247,38 @@ function boxAt(route: Point[], size: Size, position: number): Bounds {
     };
 }
 
+/** The area two boxes share. */
+const sharedArea = (a: Bounds, b: Bounds) =>
+    Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+    Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+
 /**
  * Place every label of a view in view order. A label with a stored position
  * stays there; any other takes the first of `labelPositions` whose box
  * overlaps none of `obstacles` (the elements and boundary label bands) and
- * no label already placed, or its starting position if none is clear.
+ * no label already placed. With `keepLabelsApart`, a label with no such
+ * position takes the one clear of every placed label that covers the least
+ * of `obstacles`; otherwise, and when none is, it keeps its start.
  */
 export function placeEdgeLabels(
     labels: LabelPlacementInput[],
     obstacles: Bounds[],
+    keepLabelsApart = false,
 ): (PlacedLabel | undefined)[] {
     const placed: Bounds[] = [];
+    const covered = (box: Bounds) =>
+        obstacles.reduce((sum, o) => sum + sharedArea(box, o), 0);
+    const nearest = (route: Point[], size: Size, start: number) => {
+        let best: { position: number; covered: number } | undefined;
+        for (const p of labelPositions(start)) {
+            const box = boxAt(route, size, p);
+            if (placed.some((o) => overlaps(box, o))) continue;
+            const area = covered(box);
+            if (!best || area < best.covered)
+                best = { position: p, covered: area };
+        }
+        return best?.position;
+    };
     return labels.map(({ route, size, position, stored }) => {
         if (!size) return undefined;
         const clear = (box: Bounds) =>
@@ -267,7 +288,9 @@ export function placeEdgeLabels(
             ? position
             : (labelPositions(position).find((p) =>
                   clear(boxAt(route, size, p)),
-              ) ?? position);
+              ) ??
+              (keepLabelsApart ? nearest(route, size, position) : undefined) ??
+              position);
         const box = boxAt(route, size, found);
         placed.push(box);
         return { position: found, box };

@@ -4,7 +4,7 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { after } from "node:test";
 import { importSrc, srcTest as test } from "./support/ts.js";
 
@@ -459,6 +459,41 @@ function crosses(a, b, r) {
             x0 < r.x + r.width &&
             r.x < x1;
 }
+
+/* ---------------------------------------------------------- edge labels */
+
+const FIXTURES = new URL("./__fixtures__/", import.meta.url);
+
+/** Whether two boxes share any area; touching edges do not count. */
+const overlaps = (a, b) =>
+    a.x < b.x + b.width &&
+    b.x < a.x + a.width &&
+    a.y < b.y + b.height &&
+    b.y < a.y + a.height;
+
+test("no two edge labels overlap in any provider fixture view", () => {
+    const files = readdirSync(FIXTURES).filter((f) =>
+        f.endsWith("-provider-style.json"),
+    );
+    assert.ok(files.length >= 7, "every provider fixture is checked");
+    for (const file of files) {
+        const fixture = JSON.parse(
+            readFileSync(new URL(file, FIXTURES), "utf-8"),
+        );
+        const model = new WorkspaceModel(fixture);
+        for (const { key } of fixture.views.deploymentViews ?? []) {
+            const labeled = buildGraph(model, key, "dark", LABELS).edges.filter(
+                (e) => e.labelBox,
+            );
+            for (const [i, a] of labeled.entries())
+                for (const b of labeled.slice(i + 1))
+                    assert.ok(
+                        !overlaps(a.labelBox, b.labelBox),
+                        `${file} ${key}: ${a.id}'s label overlaps ${b.id}'s`,
+                    );
+        }
+    }
+});
 
 /* ---------------------------------------------------- calculate layout */
 

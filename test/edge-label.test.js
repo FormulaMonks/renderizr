@@ -292,6 +292,23 @@ describe("edge labels (edge-label.ts)", () => {
         assert.equal(placed.position, 30, "back at its start");
     });
 
+    test("kept apart, a label with no clear spot leaves the labels before it and covers the least", () => {
+        // Elements leave a gap from 560 to 600, too narrow for the label;
+        // at 60 it covers 30 of the right one, the least clear of the first.
+        const obstacles = [
+            { x: 0, y: -50, width: 560, height: 100 },
+            { x: 600, y: -50, width: 400, height: 100 },
+        ];
+        const labels = [
+            { route: ROUTE, size: SIZE, position: 50, stored: true },
+            { route: ROUTE, size: SIZE, position: 50, stored: false },
+        ];
+        const [, kept] = placeEdgeLabels(labels, obstacles, true);
+        assert.equal(kept.position, 60, "off the first, least covered");
+        const [, left] = placeEdgeLabels(labels, obstacles);
+        assert.equal(left.position, 50, "not kept apart, it keeps its start");
+    });
+
     test("an edge with no label places nothing", () => {
         assert.deepEqual(
             placeEdgeLabels(
