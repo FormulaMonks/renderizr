@@ -21,8 +21,8 @@ const { WorkspaceModel } = await importSrc("model/index");
 const { buildGraph, calculatedGraph } = await importSrc(
     "engine/react-flow/graph",
 );
-const { estimateText } = await importSrc("engine/geometry/boundary");
-const { iconAnchor, iconRect, nameRect } = await importSrc(
+
+const { fittedBox, iconAnchor, iconRect, nameRect } = await importSrc(
     "engine/react-flow/leaf",
 );
 const { scaleSeparations } = await importSrc("engine/layout/provider-layout");
@@ -200,7 +200,7 @@ const boundary = (graph, id) => graph.boundaries.find((b) => b.id === id);
 /** Where `id`'s icon center sits on the page. */
 const iconCenter = (graph, id) => {
     const box = element(graph, id);
-    const icon = iconRect(box, estimateText);
+    const icon = iconRect(box);
     return {
         x: box.x + icon.x + icon.width / 2,
         y: box.y + icon.y + icon.height / 2,
@@ -230,8 +230,8 @@ test("the separations scale by 120/450, so Structurizr's 300 becomes 80", () => 
 
 test("neighbors sit the scaled rank separation apart", () => {
     const graph = graphOf(workspace());
-    const lb = element(graph, "10");
-    const web = element(graph, "11");
+    const lb = fittedBox(element(graph, "10"));
+    const web = fittedBox(element(graph, "11"));
     near(web.x - (lb.x + lb.width), 80, "the gap from load balancer to web");
 });
 
@@ -254,7 +254,7 @@ test("sibling boundaries sit side by side along the ranks", () => {
 test("a boundary keeps 25 around its children", () => {
     const graph = graphOf(workspace());
     const pub = boundary(graph, "2");
-    const lb = element(graph, "10");
+    const lb = fittedBox(element(graph, "10"));
     near(lb.x - pub.x, 25, "the load balancer's inset in its subnet");
 });
 
@@ -269,8 +269,8 @@ test("neighbors' icon centers share one line, whatever their names", () => {
 test("an icon anchor is its icon's center below the box's top", () => {
     const graph = graphOf(workspace());
     const api = element(graph, "12");
-    const icon = iconRect(api, estimateText);
-    assert.equal(iconAnchor(api, estimateText), icon.y + icon.height / 2);
+    const icon = iconRect(api);
+    assert.equal(iconAnchor(api), icon.y + icon.height / 2);
 });
 
 /* -------------------------------------------------------------- routing */
@@ -319,7 +319,7 @@ test("an edge to an element below leaves its icon by a side, never the bottom", 
     );
     const edge = graph.edges.find((e) => e.id === "20");
     const lb = element(graph, "10");
-    const icon = iconRect(lb, estimateText);
+    const icon = iconRect(lb);
     assert.ok(
         edge.source.y < lb.y + icon.y + icon.height - 0.5,
         `the edge leaves at ${edge.source.y}, on the icon's bottom`,
@@ -339,7 +339,7 @@ test("an edge goes around another element's name", () => {
         }),
     );
     const api = element(graph, "12");
-    const name = nameRect(api, estimateText);
+    const name = nameRect(api);
     const r = { ...name, x: api.x + name.x, y: api.y + name.y };
     const edge = graph.edges.find((e) => e.id === "20");
     for (const [a, b] of edge.route.slice(1).map((p, i) => [edge.route[i], p]))
@@ -362,7 +362,7 @@ test("no edge ends on the bottom of an icon", () => {
                 [edge.targetId, edge.target],
             ]) {
                 const box = element(graph, id);
-                const icon = iconRect(box, estimateText);
+                const icon = iconRect(box);
                 const bottom = box.y + icon.y + icon.height;
                 assert.ok(
                     Math.abs(end.y - bottom) > 0.5,
@@ -385,7 +385,7 @@ test("no edge crosses an element's name or a boundary's band", () => {
         const graph = buildGraph(model, key, "light", LABELS);
         const keepOut = [
             ...graph.elements.map((box) => {
-                const icon = iconRect(box, estimateText);
+                const icon = iconRect(box);
                 const top = box.y + icon.y + icon.height + 4;
                 return {
                     what: `${box.name}'s name`,
@@ -452,8 +452,8 @@ test("Calculate layout lays a provider view out group-first, with the dialog's s
         undefined,
         { ...LAYOUT, rankSeparation: 100, nodeSeparation: 50 },
     );
-    const lb = element(graph, "10");
-    const web = element(graph, "11");
+    const lb = fittedBox(element(graph, "10"));
+    const web = fittedBox(element(graph, "11"));
     near(web.x - (lb.x + lb.width), 100, "the gap from load balancer to web");
     const [first, ...rest] = ["10", "11", "12", "13"].map(
         (id) => iconCenter(graph, id).y,

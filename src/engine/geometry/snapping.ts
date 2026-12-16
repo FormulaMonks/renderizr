@@ -36,11 +36,25 @@ export type Guide = { from: Point; to: Point };
 /** How far a moving box shifts to come to rest, and the guides it draws. */
 export type Snap = { offset: Point; guides: Guide[] };
 
+/**
+ * A box that snaps, and how far below its top its middle line sits: its
+ * icon's center in a provider view (ADR 34), half its height when left out.
+ */
+export type SnapBounds = Bounds & { middle?: number };
+
 /** A box's start, middle and end on one axis. */
 type Lines = [number, number, number];
 
-const linesX = (b: Bounds): Lines => [b.x, b.x + b.width / 2, b.x + b.width];
-const linesY = (b: Bounds): Lines => [b.y, b.y + b.height / 2, b.y + b.height];
+const linesX = (b: SnapBounds): Lines => [
+    b.x,
+    b.x + b.width / 2,
+    b.x + b.width,
+];
+const linesY = (b: SnapBounds): Lines => [
+    b.y,
+    b.y + (b.middle ?? b.height / 2),
+    b.y + b.height,
+];
 
 /**
  * The shift on one axis that puts one of `moving`'s lines on the nearest
@@ -72,11 +86,12 @@ const onLine = (lines: Lines, at: number) =>
  * left, center or right (top, middle or bottom) of a target within `reach`
  * model units, with a guide across the box and every target on that line;
  * otherwise the box's corner on the 5-unit grid. A selection snaps by the
- * box around it.
+ * box around it. The middle is a box's middle line, so in a provider view
+ * icon centers snap to icon centers.
  */
 export function snapBox(
-    box: Bounds,
-    targets: readonly Bounds[],
+    box: SnapBounds,
+    targets: readonly SnapBounds[],
     reach: number,
 ): Snap {
     const vertical = nearestLine(linesX(box), targets.map(linesX), reach);

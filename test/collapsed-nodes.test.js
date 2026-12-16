@@ -403,8 +403,8 @@ test("a collapsed element's fitted box measures its ×N name and its metadata li
     const size = (name, metadata) =>
         leafSize({ name, metadata, icon: true }, estimateText);
     assert.deepEqual(
-        { width: orders.width, height: orders.height },
-        size("Orders DB ×2", "Amazon RDS / MySQL"),
+        orders.fitted,
+        size("Orders DB ×2", "Amazon RDS / MySQL").fitted,
     );
-    assert.ok(orders.height > size("Orders DB ×2", "").height);
+    assert.ok(orders.fitted.height > size("Orders DB ×2", "").fitted.height);
 });

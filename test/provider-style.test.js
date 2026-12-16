@@ -10,6 +10,7 @@ import { importSrc, srcTest as test } from "./support/ts.js";
 
 const { WorkspaceModel, resolveView } = await importSrc("model/index");
 const { buildGraph } = await importSrc("engine/react-flow/graph");
+const { fittedBox } = await importSrc("engine/react-flow/leaf");
 const { boundaryStyleOf, providerStyleOf, PROVIDER_BOUNDARY_PADDING } =
     await importSrc("engine/react-flow/provider-style");
 
@@ -364,7 +365,8 @@ test("a provider boundary puts its name band on top, keeps 25 around its childre
     const graph = graphOf(vpcWorkspace("aws"));
     const zone = boundary(graph, "5");
     const vpc = boundary(graph, "4");
-    const web = graph.elements.find((e) => e.id === "6");
+    // A boundary goes around what its children draw: their fitted boxes.
+    const web = fittedBox(graph.elements.find((e) => e.id === "6"));
     assert.equal(PROVIDER_BOUNDARY_PADDING, 25);
     assert.equal(zone.band.y, 0, "the band sits on top");
     assert.equal(web.x - zone.x, PROVIDER_BOUNDARY_PADDING);

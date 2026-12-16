@@ -152,6 +152,71 @@ test("distribute breaks a tie on position by selection order", () => {
     assert.deepEqual(moved(positions), { b: { x: 50, y: 0 } });
 });
 
+/* ------------------------------------------------------- icon centers */
+
+// Provider view boxes: 240 wide, each icon's center 40 below its top, the
+// names below making the boxes different heights.
+const iconBox = (id, x, y, height) => ({
+    ...box(id, x, y, 240, height),
+    middle: 40,
+});
+
+test("align middle lines a provider view's icon centers up on the reference's", () => {
+    const positions = align(
+        [
+            iconBox("ref", 100, 100, 150),
+            iconBox("b", 400, 230, 110),
+            iconBox("c", 700, 30, 190),
+        ],
+        "middle",
+    );
+    // The reference's icon center sits at 140; a box's middle would be 175.
+    assert.deepEqual(moved(positions), {
+        b: { x: 400, y: 100 },
+        c: { x: 700, y: 100 },
+    });
+});
+
+test("align top and bottom keep the boxes' edges in a provider view", () => {
+    const selection = [
+        iconBox("ref", 100, 100, 150),
+        iconBox("b", 400, 230, 110),
+    ];
+    assert.deepEqual(moved(align(selection, "top")), {
+        b: { x: 400, y: 100 },
+    });
+    assert.deepEqual(moved(align(selection, "bottom")), {
+        ref: { x: 100, y: 190 },
+    });
+});
+
+test("distribute vertically spaces a provider view's icon centers evenly", () => {
+    const positions = distribute(
+        [
+            iconBox("a", 0, 0, 200),
+            iconBox("b", 0, 100, 110),
+            iconBox("c", 0, 500, 150),
+        ],
+        "vertical",
+    );
+    // Icon centers at 40 and 540 stay; b's goes halfway, to 290. Edge to
+    // edge, b would go to (650 - 460) / 2 + 200 = 295.
+    assert.deepEqual(moved(positions), { b: { x: 0, y: 250 } });
+});
+
+test("distribute horizontally keeps its gaps edge to edge in a provider view", () => {
+    const positions = distribute(
+        [
+            iconBox("a", 0, 0, 150),
+            iconBox("b", 300, 50, 150),
+            iconBox("c", 900, 0, 150),
+        ],
+        "horizontal",
+    );
+    // 1140 spanned, 720 wide in all: two gaps of 210.
+    assert.deepEqual(moved(positions), { b: { x: 450, y: 50 } });
+});
+
 /* ------------------------------------------------------------------ nudge */
 
 test("nudge moves every element of the selection by the step, with no snapping", () => {
