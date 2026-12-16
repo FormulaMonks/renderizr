@@ -31,13 +31,15 @@ The [architecture site](https://formulamonks.github.io/renderizr/) carries a sho
 
 That is the whole list. No IDE is required, no JDK, no global CLI.
 
-Development happens on Node 26, which `.mise.toml` and `.nvmrc` pin and the committed `mise.lock` resolves. If you have [mise](https://mise.jdx.dev) installed, `mise install` in the repository root gets you the exact Node and pnpm the maintainers use:
+Development happens on Node 26, which `.mise.toml` and `.nvmrc` pin and the committed `mise.lock` resolves. If you have [mise](https://mise.jdx.dev) installed, `mise install` in the repository root gets you the exact Node and pnpm the maintainers use, plus Java 21 and the Structurizr version CI checks against:
 
 ```bash
-mise install     # optional; installs Node 26 and pnpm per .mise.toml + mise.lock
+mise install     # optional; installs Node 26, pnpm, Java 21 and Structurizr per .mise.toml + mise.lock
 ```
 
 If you would rather not install mise, use any Node 22.13+ and pnpm 11 you already have. Nothing in the build reads mise.
+
+`pnpm architecture:merge`, `pnpm fixtures:acceptance` and `pnpm test:structurizr` need Structurizr's tools, and CI compares what the first two write byte for byte against the version `.mise.toml` pins. `mise install` puts that version on the `PATH` as `structurizr-cli`, so the scripts find it with no `STRUCTURIZR_CLI`. Another version writes the files differently, and CI fails.
 
 `.vscode/extensions.json` recommends the [Biome](https://biomejs.dev) extension and `.vscode/settings.json` wires up format-on-save. Both are conveniences — Biome has editor plugins for Zed, JetBrains, Neovim and others, and `pnpm exec biome check --write .` covers you from any editor at all.
 

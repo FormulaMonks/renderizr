@@ -10,7 +10,17 @@
 #
 # .nvmrc carries the same Node major for nvm, fnm and actions/setup-node's
 # `node-version-file`. Keep the two in step.
+#
+# Structurizr pinned here matches what CI checks against; it runs as `structurizr-cli` on Java 21
+# (Java 26 breaks `!script`). After a Renovate bump, `mise install` rewrites mise.lock.
 
 [tools]
 node = "26"
 "npm:pnpm" = "11"
+java = "temurin-21"
+
+[tools."http:structurizr"]
+version = "2026.09.19"
+url = "https://download.structurizr.com/structurizr-{{version}}.war"
+bin = "structurizr.war"
+postinstall = """printf '#!/bin/sh\nexec java -jar "$(dirname "$0")/structurizr.war" "$@"\n' > "$MISE_TOOL_INSTALL_PATH/structurizr-cli" && chmod +x "$MISE_TOOL_INSTALL_PATH/structurizr-cli""""
