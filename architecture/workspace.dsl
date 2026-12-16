@@ -32,7 +32,9 @@ workspace "Renderizr" {
         # x-release-please-start-version
         !const VERSION "3.5.0"
         # x-release-please-end
-        themes "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v${VERSION}/themes/default.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v${VERSION}/themes/shapes.json" "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v${VERSION}/themes/status.json"
+        # Where that release's hosted themes live (ADR 33).
+        !const THEME_BASE_URL "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v${VERSION}/themes"
+        themes "${THEME_BASE_URL}/default.json" "${THEME_BASE_URL}/shapes.json" "${THEME_BASE_URL}/status.json"
 
         !const AUTHOR "Author: Andrés Zorro <andres.zorro@monks.com>"
 
