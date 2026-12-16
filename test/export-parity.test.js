@@ -243,7 +243,9 @@ test("the toolbar exports every provider fixture view's icons and tiles where th
             for (const view of viewKeys(workspace)) {
                 for (const scheme of ["light", "dark"]) {
                     const page = await browser.open(viewUrl(site, view));
-                    await page.waitFor(`document.readyState === "complete"`);
+                    await page.waitFor(
+                        `location.protocol === "file:" && document.readyState === "complete"`,
+                    );
                     // The OS's own scheme reaches headless Chrome: pin it.
                     await page.evaluate(
                         `window.beforeReload = true; localStorage.setItem("renderizr:theme", "${scheme}"); location.reload()`,
