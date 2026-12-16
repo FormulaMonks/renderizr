@@ -53,6 +53,15 @@ test("a missing glyph measures as the font's missing glyph", async () => {
     });
 });
 
+test("a space measures apart from its words, as Chrome shapes it, so Arimo's kerning pair with a space never applies", async () => {
+    await withTempDir(async (dir) => {
+        const measure = await fontkitMeasure([await face(dir, ARIMO, "latin")]);
+        // "A" is 1366 units wide and the space 569; the " A" pair kerns -113.
+        assert.equal(measure("A A", 2048, false), 1366 + 569 + 1366);
+        assert.equal(measure("A  A", 2048, false), 1366 + 569 * 2 + 1366);
+    });
+});
+
 test("a label no face holds whole measures each character in a face that has it", async () => {
     await withTempDir(async (dir) => {
         const latin = await face(dir, ARIMO, "latin");
