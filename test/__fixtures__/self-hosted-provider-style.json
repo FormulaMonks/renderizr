@@ -644,48 +644,13 @@
                     {
                         "shape": "Cylinder",
                         "tag": "Database"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/building.svg",
-                        "tag": "Self-hosted - Data Center"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/wall.svg",
-                        "tag": "Self-hosted - Firewall"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/load-balancer.svg",
-                        "tag": "Self-hosted - Load Balancer"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/building.svg",
-                        "tag": "Self-hosted - Office"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/router.svg",
-                        "tag": "Self-hosted - Router"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/server.svg",
-                        "tag": "Self-hosted - Server"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/stack-2.svg",
-                        "tag": "Self-hosted - Storage"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/network.svg",
-                        "tag": "Self-hosted - Switch"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@tabler/icons@3.59.0/icons/outline/server-2.svg",
-                        "tag": "Self-hosted - Virtual Machine"
                     }
                 ]
             },
             "terminology": {},
             "themes": [
-                "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/amazon-web-services-2023.01.31/theme.json"
+                "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/amazon-web-services-2023.01.31/theme.json",
+                "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/self-hosted.json"
             ]
         },
         "deploymentViews": [

@@ -836,33 +836,14 @@
                     {
                         "shape": "Cylinder",
                         "tag": "Database"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@rhds/icons@2.3.1/ui/build.svg",
-                        "tag": "OpenShift - Build Config"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@rhds/icons@2.3.1/standard/cluster.svg",
-                        "tag": "OpenShift - Cluster"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@rhds/icons@2.3.1/standard/container-image.svg",
-                        "tag": "OpenShift - Image Stream"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@rhds/icons@2.3.1/standard/operator.svg",
-                        "tag": "OpenShift - Operator"
-                    },
-                    {
-                        "icon": "https://cdn.jsdelivr.net/npm/@rhds/icons@2.3.1/ui/route.svg",
-                        "tag": "OpenShift - Route"
                     }
                 ]
             },
             "terminology": {},
             "themes": [
                 "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/kubernetes-v0.3/theme.json",
-                "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/amazon-web-services-2023.01.31/theme.json"
+                "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/amazon-web-services-2023.01.31/theme.json",
+                "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/openshift.json"
             ]
         },
         "deploymentViews": [
