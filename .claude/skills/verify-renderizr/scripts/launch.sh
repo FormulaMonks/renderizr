@@ -1,23 +1,6 @@
 #!/usr/bin/env bash
-# Start one Renderizr instance for a verification run, and record what it
-# started so doctor.sh and cleanup.sh can find it.
-#
-#   launch.sh <run-dir> build <workspace> [render flags...]
-#   launch.sh <run-dir> serve
-#   launch.sh <run-dir> dev   <workspace> [dev flags...]
-#   launch.sh <run-dir> edit  <workspace.json|workspace.dsl|folder> [edit flags...]
-#
-# Run it from the repository root. Each mode writes into <run-dir>:
-#   build  site/ (pnpm render --out), then prints the path of site/index.html
-#   serve  serves site/ on a free port (verification scaffolding: python3's
-#          http.server), for a multi-file build that needs HTTP
-#   dev    pnpm dev on a free port, with --strictPort
-#   edit   copies the workspace (a file, or the whole folder of a DSL) into
-#          edit/ and runs `pnpm render edit` on the copy, on a free port,
-#          so saves never touch a tracked file
-#
-# Every background instance leaves <mode>.pid, <mode>.log and <mode>.url.
-# The pid leads its own process group, so cleanup.sh stops the whole tree.
+# Starts one Renderizr instance for a verification run and records it for
+# doctor.sh and cleanup.sh. SKILL.md lists the modes.
 set -euo pipefail
 
 run=${1:?run dir}
@@ -30,7 +13,6 @@ free_port() {
     python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'
 }
 
-# Start "$@" in its own process group, log to <name>.log, record the pid.
 start() {
     local name=$1
     shift
@@ -39,7 +21,6 @@ start() {
     echo $! >"$run/$name.pid"
 }
 
-# Wait until <pattern> appears in <name>.log, or fail with the log's tail.
 wait_for_log() {
     local name=$1 pattern=$2 tries=${3:-240}
     for _ in $(seq "$tries"); do
