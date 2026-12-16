@@ -1,25 +1,6 @@
 /**
- * The React island: one React Flow canvas drawing the geometry `graph.ts`
- * computed. Everything React stays in this file and `index.ts`; the page
- * talks to it through the `Engine` handle only (ADR 3).
- *
- * Boundaries are nodes too, drawn below every element, outer below inner,
- * and below the edges (spec 8). Their boxes are derived before React renders
- * with text measured on a canvas in the diagram font, and derived once more
- * when that font's faces load (spec 9.5).
- *
- * An image view is one node holding its picture at its natural size, or the
- * "Image not available" placeholder (spec 12). A view that cannot be drawn
- * shows an error panel in place of the canvas (spec 13).
- *
- * A step is drawn as opacity on whole nodes and edges, text and
- * icon included, eased over 200 ms or instant under reduced motion; hidden
- * items are inert. With `structurizr.zoomOnAnimation` each step is fitted,
- * and the view again on stop (spec 11).
- *
- * Only React `style` props and class names are used, never a runtime
- * `<style>` or `setAttribute("style")`, so the CSP stays what the output
- * already needs (spec 9.7).
+ * The React island: one React Flow canvas drawing what `graph.ts` computed (ADR 3).
+ * Styles go only through React `style` props and class names, keeping the CSP (spec 9.7).
  */
 
 import {
@@ -177,26 +158,16 @@ export type IslandState = {
     key: string;
     scheme: ColorScheme;
     labels: Labels;
-    /** The perspective the views draw under, or null for none. */
     perspective: string | null;
-    /** The step of the animation shown, or null for the full view (spec 11). */
+    /** Null for the full view (spec 11). */
     step: number | null;
-    /** Whether edit mode edits the view shown, when `isEditable` accepts it. */
     editing: boolean;
-    /**
-     * The page's edited layout of each view, by key (ADR 18). A view keeps
-     * its object until the page hands it a new one, so the graph of the view
-     * shown is built again only when its own layout changes.
-     */
+    /** By view key (ADR 18); a view's graph rebuilds only when its own object changes. */
     layouts: ReadonlyMap<string, EditedLayout>;
-    /**
-     * The workspace edit mode swapped in after mount (spec 6), drawn in
-     * place of the `model` prop. Builds never set it.
-     */
+    /** Edit mode's workspace swapped in after mount, over the `model` prop (spec 6). */
     model?: WorkspaceModel;
 };
 
-/** A tiny external store: the handle writes, the island reads. */
 export class IslandStore {
     #state: IslandState;
     #listeners = new Set<() => void>();
@@ -218,19 +189,19 @@ export class IslandStore {
     };
 }
 
-/** Commands the handle forwards; filled in once the canvas is mounted. */
+/** Filled in once the canvas is mounted. */
 export type IslandCommands = {
     fit(): void;
     zoomIn(): void;
     zoomOut(): void;
-    /** Edit mode's commands on the view shown (spec 9.2); no-ops in reading. */
+    /** Edit mode's commands (spec 9.2); no-ops in reading. */
     resizeCanvas?(command: CanvasCommand, recenter: boolean): void;
     bringBack?(): void;
     calculateLayout?(options: CalculateLayoutOptions): void;
     setRouting?(mode: RoutingMode): void;
     align?(edge: AlignEdge): void;
     distribute?(axis: DistributeAxis): void;
-    /** The island's own keys, which no button calls (spec 9.2). */
+    /** Keys only, no button calls these (spec 9.2). */
     nudge?(step: Point): void;
     selectAll?(): void;
 };
@@ -241,41 +212,29 @@ export type IslandProps = {
     model: WorkspaceModel;
     store: IslandStore;
     commands: IslandCommands;
-    /** The `--font` family, or null for the fallback stack alone. */
+    /** The `--font` family, or null for the fallback stack. */
     font: string | null;
-    /** Called once per view, after it has been fitted and painted. */
+    /** Once per view, after it is fitted and painted. */
     onPainted(key: string, graph: Graph): void;
-    /** Called when a painted view is drawn again, as after the font swap. */
+    /** A painted view drew again, as after the font swap. */
     onRedrawn(graph: Graph): void;
-    /** Escape on the canvas: stops the animation (spec 6.2, 11). */
+    /** Escape on the canvas stops the animation (spec 6.2, 11). */
     onEscape(): void;
-    /** An item with targets was clicked, or Enter or Space pressed on it. */
     onActivate(type: ActivationType, id: string, anchor: Anchor): void;
-    /**
-     * A drag ended and moved something (spec 9.2). The handle hands it to
-     * the page, which draws it through `setLayout` or lets it revert.
-     */
+    /** The page draws the change through `setLayout` or lets it revert (spec 9.2). */
     onLayoutChanged?(change: LayoutChange): void;
-    /** The selection changed in editing (spec 9.2, 10.2). */
+    /** Spec 9.2, 10.2. */
     onSelectionChanged?(selection: SelectionState): void;
 };
 
-/** Fraction of the container left around a fitted view. */
 const FIT_PADDING = 0.05;
 
-/**
- * How far below the scale that fits the whole canvas zooming out may go in
- * editing, so the canvas shows with room around it.
- */
+/** Lets editing zoom out past the canvas fit, so the canvas shows with room around it. */
 const EDIT_ZOOM_OUT = 0.8;
 
 /**
- * Tell the workspace author about a problem in what they wrote: an element
- * whose label overflows (spec 9.1), a relationship that cannot be routed
- * (spec 10.6), an element placed around a stored layout (spec 7.2) or an
- * image view that cannot be drawn (spec 13). The one console call in shipped
- * code, a deliberate exception to CODING_STANDARDS.md: the page has nowhere
- * else to report an authoring problem.
+ * The one console call in shipped code, a deliberate exception to CODING_STANDARDS.md:
+ * the page has nowhere else to report an authoring problem.
  */
 function warnAuthor(message: string) {
     console.warn(message);
@@ -286,12 +245,12 @@ function warnAuthor(message: string) {
 type IndicatorsProps = {
     targets: TargetKind[];
     color: string;
-    /** Where the row sits in its container; in the flow when absent. */
+    /** In the flow when absent. */
     box?: Bounds;
     style?: CSSProperties;
 };
 
-/** One glyph per kind of target, in a row; decoration for sighted readers. */
+/** Decoration for sighted readers. */
 function Indicators({ targets, color, box, style }: IndicatorsProps) {
     return (
         <div
@@ -328,21 +287,16 @@ function Indicators({ targets, color, box, style }: IndicatorsProps) {
     );
 }
 
-/** How wide the invisible stroke round an edge that takes its clicks is. */
 const EDGE_HIT_WIDTH = 12;
 
-/**
- * How much wider than its line the halo under a highlighted edge is, in
- * model units, and how strongly it takes the edge's color. A halo widens the
- * line without moving its arrowhead or its dashes.
- */
+/** A halo widens the line without moving its arrowhead or its dashes. */
 const EDGE_HALO_WIDTH = 8;
 const EDGE_HALO_OPACITY = 0.4;
 
-/** How far one arrow key pans the canvas, in screen pixels. */
+/** Screen pixels. */
 const PAN_STEP = 50;
 
-/** The arrow keys, as the direction each moves the diagram (spec 6.2). */
+/** Spec 6.2. */
 const PAN_KEYS: Partial<Record<string, { x: number; y: number }>> = {
     ArrowLeft: { x: 1, y: 0 },
     ArrowRight: { x: -1, y: 0 },
@@ -350,7 +304,7 @@ const PAN_KEYS: Partial<Record<string, { x: number; y: number }>> = {
     ArrowDown: { x: 0, y: -1 },
 };
 
-/** `+` zooms in, `-` out and `0` fits; `=` is `+` without Shift. */
+/** `=` is `+` without Shift. */
 const ZOOM_KEYS: Partial<Record<string, "fit" | "zoomIn" | "zoomOut">> = {
     "+": "zoomIn",
     "=": "zoomIn",
@@ -359,29 +313,19 @@ const ZOOM_KEYS: Partial<Record<string, "fit" | "zoomIn" | "zoomOut">> = {
     "0": "fit",
 };
 
-/** Reports an activation to the handle; the island never navigates. */
+/** The island never navigates; the handle does. */
 const Activate = createContext<IslandProps["onActivate"]>(() => {});
 
-/**
- * Whether the view shown is being edited. In editing a click never
- * activates (spec 10.3): pressing an element starts a drag.
- */
+/** In editing a click never activates: pressing an element starts a drag (spec 10.3). */
 const Editing = createContext(false);
 
-/** An item as the focus order and the DOM find it. */
 type FocusRef = Pick<FocusItem, "type" | "id">;
 
-/** The key an item is found by in the focus order and the DOM. */
 const focusKey = (item: FocusRef) => `${item.type}:${item.id}`;
 
-/** What an item without targets takes: nothing, so it stays inert. */
 const INERT: { onClick?: (event: MouseEvent) => void } = {};
 
-/**
- * What makes an item with targets activatable (spec 6.1, 6.2): a pointer,
- * a click, a place in the canvas's own Tab order and an accessible name.
- * An element activates itself; an edge names what it activates.
- */
+/** Spec 6.1, 6.2. An element activates itself; an edge names what it activates. */
 function useTargetProps(
     item: FocusRef,
     targets: TargetKind[],
@@ -418,12 +362,11 @@ type BoundaryNode = Node<BoundaryBox, "boundary">;
 type ImageNode = Node<{ src: string; alt: string }, "image">;
 type PlaceholderNode = Node<{ color: string }, "placeholder">;
 type CanvasNode = Node<Record<string, never>, "canvas">;
-/** One layer of a sequence diagram, laid over the graph's bounds. */
 type SequenceNode = Node<
     {
         shapes: SequenceShape[];
         origin: Bounds;
-        /** Each unit's presence at the step shown; none for the full view. */
+        /** None for the full view. */
         presence?: Record<string, Presence>;
         transition?: string;
     },
@@ -440,7 +383,7 @@ type LineEdge = Edge<
     EdgeLine & {
         presence: Presence;
         transition: string | undefined;
-        /** Whether it touches the hovered element, which widens its line. */
+        /** Touches the hovered element. */
         highlighted: boolean;
     },
     "line"
@@ -469,13 +412,12 @@ type FixedPartsProps = {
     name: string;
     metadata: string;
     fontSize: number;
-    /** The name's weight: bold unless a Mermaid node's source says. */
+    /** Bold unless a Mermaid node's source says otherwise. */
     fontWeight?: string;
     nameRef: RefObject<HTMLDivElement | null>;
     metadataRef: RefObject<HTMLDivElement | null>;
 };
 
-/** The name and the metadata under it: the label's fixed text parts. */
 function FixedParts({
     name,
     metadata,
@@ -515,7 +457,6 @@ function FixedParts({
     );
 }
 
-/** The rendered heights of a name block and an optional metadata block. */
 const heightsOf = (
     name: HTMLElement,
     metadata: HTMLElement | null,
@@ -525,8 +466,8 @@ const heightsOf = (
 });
 
 /**
- * The light tile an icon whose colors are all dark sits on,
- * on the dark canvas (`scheme-icon.ts`). The icon keeps its own colors.
+ * The light tile an all-dark icon sits on, on the dark canvas
+ * (`scheme-icon.ts`); the icon keeps its own colors.
  */
 const ICON_TILE_STYLE = {
     background: ICON_TILE.color,
@@ -536,16 +477,8 @@ const ICON_TILE_STYLE = {
 } as const;
 
 /**
- * The label template (spec 9.2): icon, name, metadata and description in a
- * vertically centered column, or a row beside a Left icon, laid over the
- * content area. Content never resizes the element (spec 9.1): the fixed
- * parts are measured and `fitLabel` says whether the icon stays and how many
- * description lines fit. All text goes in as React text, never as HTML.
- *
- * The icon is judged by the fixed parts at the text width it leaves, whether
- * it is drawn or not, so a dropped icon comes back once they shrink. Only a
- * dropped Left icon changes that width, so only then is a hidden copy of the
- * fixed parts kept at the narrower width to measure.
+ * Content never resizes the element (spec 9.1, 9.2). A dropped Left icon widens the text,
+ * so a hidden probe keeps measuring at the narrower width to bring the icon back.
  */
 function ElementLabel({
     id,
@@ -575,8 +508,7 @@ function ElementLabel({
     const warned = useRef(false);
     const probing = Boolean(icon) && !showIcon && layout.inset > 0;
 
-    // Measure again whenever the fixed parts change size, which is also how
-    // a late web font reflows the label (spec 9.5).
+    // Resizing is also how a late web font reflows the label (spec 9.5).
     useLayoutEffect(() => {
         const nameBlock = nameRef.current;
         if (!nameBlock) return;
@@ -596,13 +528,12 @@ function ElementLabel({
                 description: Boolean(description),
                 indicators,
             });
-            // A Left icon changes the text width, so the heights just read
-            // are stale: draw the icon as decided and measure again.
+            // A Left icon changes the text width, so these heights are stale.
             if (fit.icon !== showIcon) return setShowIcon(fit.icon);
             setLines(fit.descriptionLines);
             if (fit.overflows && !warned.current) {
                 warned.current = true;
-                // Spec 9.1 asks for a warning when name and metadata overflow.
+                // Spec 9.1.
                 warnAuthor(
                     `Element ${id} ("${name}"): its name and metadata do not fit its ${content.width}×${content.height} content area.`,
                 );
@@ -656,9 +587,7 @@ function ElementLabel({
         overflowWrap: "break-word",
     } as const;
 
-    // The indicator row sits at the bottom of the content area, above a
-    // Bottom icon and inset from the bottom edge, and the rest is centered
-    // in what is left (spec 9.2).
+    // The indicator row sits above a Bottom icon (spec 9.2).
     const iconLast = layout.after && image;
     return (
         <div
@@ -677,7 +606,6 @@ function ElementLabel({
                 textAlign: "center",
                 color,
                 fontSize,
-                // A Mermaid node's own family, ahead of the diagram's.
                 fontFamily: fontFamily
                     ? `${fontFamily}, var(--diagram-font)`
                     : undefined,
@@ -742,9 +670,8 @@ function ElementLabel({
                                 marginTop: DESCRIPTION_GAP,
                                 whiteSpace: "pre-line",
                                 overflow: "hidden",
-                                // Unclamped only until the first
-                                // measurement, which runs before paint,
-                                // so that state is never seen.
+                                // Unclamped only before the first
+                                // measurement, which runs before paint.
                                 ...(lines !== undefined && {
                                     display: "-webkit-box",
                                     WebkitBoxOrient: "vertical",
@@ -781,30 +708,21 @@ function ElementLabel({
 
 /* ---------------- ERD entities */
 
-/*
- * An ERD entity as the island draws it (spec: ERD entities): the rows and
- * text `layOutEntity` placed, over the box's own fill and border, and the
- * round toggle at its bottom center. Export draws the same layout without
- * the toggle (`export-svg.ts`).
- */
+/* Export draws the same entity layout without the toggle (`export-svg.ts`). */
 
-/** Flips one entity, by its element id; the canvas provides it. */
 const EntityToggle = createContext<(id: string) => void>(() => {});
 
-/** The focus key a toggle goes by in the canvas's Tab order. */
 const toggleFocusKey = (id: string) => `toggle:${id}`;
 
 type EntityBodyProps = {
     id: string;
     name: string;
     entity: EntityLayout;
-    /** The box's text color, which the toggle takes. */
     color: string;
-    /** The entity's own `font-family`, ahead of the diagram's. */
     fontFamily?: string;
 };
 
-/** The plus or minus inside the toggle, in a 16 unit box. */
+/** In a 16 unit box. */
 const PLUS = "M4 8h8M8 4v8";
 const MINUS = "M4 8h8";
 
@@ -863,8 +781,7 @@ function EntityBody({ id, name, entity, color, fontFamily }: EntityBodyProps) {
                 </div>
             ))}
             {entity.toggle && (
-                // Always the last child in both states, so the button stays
-                // the same element, and keeps focus, as the entity flips.
+                // Always the last child, so the button keeps focus as the entity flips.
                 <button
                     type="button"
                     className={`nodrag nopan ${styles.toggle}`}
@@ -915,12 +832,7 @@ function EntityBody({ id, name, entity, color, fontFamily }: EntityBodyProps) {
     );
 }
 
-/**
- * One element: its shape's parts in SVG behind the HTML label template, each
- * painted by its role. Opacity is real alpha on the parts' fill and stroke,
- * applied to them as one group so overlapping parts show no seams, and the
- * label and icon stay opaque (spec 9.4).
- */
+/** Opacity applies to the parts as one group, so overlaps show no seams (spec 9.4). */
 function BoxElement({ data }: NodeProps<BoxNode>) {
     const fullText = labelText(data.name, data.metadata, data.description);
     const target = useTargetProps(
@@ -978,8 +890,7 @@ function BoxElement({ data }: NodeProps<BoxNode>) {
                     fontFamily={data.fontFamily}
                 />
             ) : (
-                // A new name, metadata or icon is a new label: its fitting
-                // starts over from the icon drawn.
+                // A new name, metadata or icon restarts the label's fitting.
                 <ElementLabel
                     key={[data.name, data.metadata, data.icon].join("\n")}
                     {...data}
@@ -1001,16 +912,13 @@ type TextLinesProps = {
     block: TextBlock;
     bold?: boolean;
     color: string;
-    /** How far down the box the container the block is drawn in starts. */
+    /** Where the block's container starts down the box. */
     top?: number;
     /** Marks a deployment node's `x<instances>`. */
     instanceCount?: boolean;
 };
 
-/**
- * Lines already broken by the geometry (spec 8), one per row, so what is
- * drawn is exactly what was measured: nothing may wrap them again.
- */
+/** Lines the geometry broke (spec 8): nothing may wrap them again. */
 function TextLines({
     block,
     bold,
@@ -1042,15 +950,8 @@ function TextLines({
 }
 
 /**
- * A boundary: a rectangle around its children with the label band along its
- * bottom (spec 8). Opacity is real alpha on fill and stroke; the label and
- * icon stay opaque, as on elements.
- *
- * A boundary takes no interaction: no part of it takes pointer events, so a
- * drag anywhere on it pans, or in editing draws a marquee (spec 10.2). It
- * offers no targets, even when the element it is drawn for has some, and
- * sits outside the focus order; its label stays in the DOM, so a screen
- * reader still reads its name in document order.
+ * Takes no pointer events, so a drag on it pans or draws a marquee (spec 8, 10.2).
+ * It offers no targets, but its label stays in the DOM for screen readers.
  */
 function BoundaryElement({ data }: NodeProps<BoundaryNode>) {
     const { band } = data;
@@ -1138,26 +1039,17 @@ function BoundaryElement({ data }: NodeProps<BoundaryNode>) {
     );
 }
 
-/**
- * How a node or edge is drawn at a step (spec 11): real opacity
- * over the whole of it, text and icon included, and no pointer events once
- * it is hidden. `transition` eases the change, or is undefined under reduced
- * motion.
- */
+/** Spec 11. */
 const presenceStyle = (presence: Presence, transition: string | undefined) => ({
     opacity: PRESENCE_OPACITY[presence],
     transition,
     pointerEvents: presence === "hidden" ? ("none" as const) : undefined,
 });
 
-/** The CSS transition for opacity, or none under reduced motion. */
 const opacityTransition = (reduced: boolean) =>
     reduced ? undefined : `opacity ${TRANSITION_MS}ms ease`;
 
-/**
- * The media query for a reader who asks for reduced motion: opacity and
- * viewport changes are then instant rather than eased (spec 11).
- */
+/** Opacity and viewport changes are instant under it (spec 11). */
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 const subscribeReducedMotion = (callback: () => void) => {
@@ -1166,7 +1058,6 @@ const subscribeReducedMotion = (callback: () => void) => {
     return () => query.removeEventListener("change", callback);
 };
 
-/** Whether the reader asks for reduced motion, kept up to date. */
 const useReducedMotion = () =>
     useSyncExternalStore(
         subscribeReducedMotion,
@@ -1174,11 +1065,8 @@ const useReducedMotion = () =>
     );
 
 /**
- * `nodes` as `stepState` shows them: a faded or hidden element or boundary
- * takes its opacity on React Flow's own wrapper, so its label and icon fade
- * with it, and a hidden one is inert, out of the tab order and the
- * accessibility tree (spec 11). A sequence diagram's layers take each
- * unit's presence, which they draw per unit. Image nodes never animate.
+ * Opacity goes on React Flow's wrapper so label and icon fade too; hidden nodes go inert
+ * (spec 11). Image nodes never animate.
  */
 function withPresence(
     nodes: DiagramNode[],
@@ -1213,29 +1101,23 @@ function withPresence(
     });
 }
 
-/** The scheme's canvas color, which edge labels are backed with. */
+/** Backs edge labels. */
 const CanvasBackground = createContext("#ffffff");
 
 /**
- * One edge in any routing mode, drawn from the path data the router wrote
- * (spec 10.1): React Flow's own path helpers take no vertices. The line and
- * its arrowhead share one `<g opacity>`, so the alpha is real and not doubled
- * where they overlap, and a step fades them under one group with a sequence
- * message's number and dots; the label's text takes the same alpha over an opaque
- * backing in the canvas color (spec 10.10).
+ * Draws the router's path, as React Flow's path helpers take no vertices (spec 10.1).
+ * Line and arrowhead share one `<g opacity>` so overlaps don't double the alpha (spec 10.10).
  */
 function RouteEdge({ id, data }: EdgeProps<LineEdge>) {
     const background = useContext(CanvasBackground);
-    // Keyboard focus sits on the label, which is where the pointer can
-    // activate it too, as on the invisible stroke round the line (spec 10.9).
+    // Keyboard focus sits on the label (spec 10.9).
     const target = useTargetProps(
         { type: "edge", id },
         data?.targets ?? [],
         data?.name ?? "",
         data && { type: "relationship", id: data.id },
     );
-    // In editing every edge takes the pointer, to be selected, to take a
-    // vertex and to have its label dragged (spec 12.1, 12.3, 12.7).
+    // In editing every edge takes the pointer (spec 12.1, 12.3, 12.7).
     // biome-ignore lint/correctness/useHookAtTopLevel: the flag is a build-time constant, so every render calls the same hooks (ADR 15)
     const editing = __RENDERIZR_EDIT_MODE__ && useContext(Editing);
     if (!data) return null;
@@ -1319,9 +1201,7 @@ function RouteEdge({ id, data }: EdgeProps<LineEdge>) {
             {data.marks?.map(sequenceShape)}
             {labelBox && labelLines && (
                 <EdgeLabelRenderer>
-                    {/* Exactly the box placement kept clear, holding exactly
-                        the lines it was measured from: the browser never
-                        wraps them again (spec 10.8). */}
+                    {/* The browser never wraps these lines again (spec 10.8). */}
                     <div
                         data-relationship-label={data.id}
                         {...target}
@@ -1355,7 +1235,6 @@ function RouteEdge({ id, data }: EdgeProps<LineEdge>) {
                         )}
                         <div
                             style={{
-                                // The text column stops short of the glyphs.
                                 width: labelIndicators
                                     ? labelIndicators.x -
                                       EDGE_LABEL_PADDING -
@@ -1402,10 +1281,7 @@ function RouteEdge({ id, data }: EdgeProps<LineEdge>) {
     );
 }
 
-/**
- * An image view's picture at its natural size, never upscaled and with no
- * chrome (spec 12). The node takes no input and a drag on it pans.
- */
+/** Natural size, never upscaled (spec 12); a drag on it pans. */
 function ImagePicture({ data, width, height }: NodeProps<ImageNode>) {
     return (
         <img
@@ -1420,7 +1296,7 @@ function ImagePicture({ data, width, height }: NodeProps<ImageNode>) {
     );
 }
 
-/** What an image view draws when its picture cannot be shown (spec 12). */
+/** Spec 12. */
 function ImagePlaceholder({ data }: NodeProps<PlaceholderNode>) {
     return (
         <div
@@ -1441,29 +1317,18 @@ function ImagePlaceholder({ data }: NodeProps<PlaceholderNode>) {
     );
 }
 
-/**
- * The canvas in editing (spec 14): a frame behind the view, the size its
- * `dimensions` set, that lets every pointer event through.
- */
+/** Spec 14. Lets every pointer event through. */
 function CanvasFrame() {
     return <div data-canvas-frame="" className={styles.canvasFrame} />;
 }
 
-/**
- * One loading state for every render, so the nodes and bounds memoized on
- * it stay put; a fresh object each time rebuilt every view's nodes on every
- * render, which is how a ResizeObserver loop reached the console.
- */
+/** One shared object: a fresh one per render caused a ResizeObserver loop. */
 const LOADING: ImageState = { status: "loading" };
 
-/**
- * Where an image view's picture is: loading, loaded with its natural size,
- * or failed with the reason, which is logged once (spec 12). A new `src`, as
- * after `setColorScheme`, starts loading again. Loading for every other view.
- */
+/** Spec 12. A new `src`, as after `setColorScheme`, starts loading again. */
 function useImage(key: string, picture: GraphImage | undefined): ImageState {
     const src = picture?.src;
-    /** Which view and variant a state belongs to; any other is stale. */
+    /** A state for any other subject is stale. */
     const subject = picture ? `${key}\n${src ?? ""}` : null;
     const [state, setState] = useState<{
         subject: string | null;
@@ -1473,7 +1338,7 @@ function useImage(key: string, picture: GraphImage | undefined): ImageState {
     useEffect(() => {
         if (subject === null) return;
         const fail = (reason: string) => {
-            // Spec 13 asks for a warning when an image cannot be drawn.
+            // Spec 13.
             warnAuthor(`Image view "${key}": ${reason}`);
             setState({ subject, image: { status: "failed", reason } });
         };
@@ -1515,7 +1380,6 @@ function useImage(key: string, picture: GraphImage | undefined): ImageState {
         : LOADING;
 }
 
-/** What an image view's one node is in every state: at the origin, inert. */
 const STATIC_NODE_PROPS = {
     position: { x: 0, y: 0 },
     draggable: false,
@@ -1524,19 +1388,13 @@ const STATIC_NODE_PROPS = {
     focusable: false,
 };
 
-/** What the canvas draws for a view, and the bounds it fits. */
 type Drawing = { nodes: DiagramNode[]; bounds: Bounds | undefined };
 
-/** Nothing to draw and nothing to fit, as for a missing view. */
 const NOTHING: Drawing = { nodes: [], bounds: undefined };
 
 /**
- * What the canvas draws for `graph`. An image view draws nothing but its
- * picture, or the placeholder once it has failed, and fits that box; nothing
- * while it loads (spec 12). Any other view draws its boundaries and elements
- * and fits the canvas it stores, so the content sits where the author put it
- * on that canvas, with anything outside it; a view that stores none fits its
- * bounds.
+ * An image view draws nothing while it loads (spec 12). Other views fit their stored
+ * canvas too, so content sits where the author put it.
  */
 function drawingOf(graph: Graph | undefined, image: ImageState): Drawing {
     if (!graph) return NOTHING;
@@ -1554,10 +1412,7 @@ function drawingOf(graph: Graph | undefined, image: ImageState): Drawing {
     };
 }
 
-/**
- * The error panel (spec 13): replaces the canvas for this view only, naming
- * what is wrong, in the scheme's colors. Nothing is thrown out of the island.
- */
+/** Replaces the canvas for this view only; nothing is thrown out of the island (spec 13). */
 function ViewError({ graph }: { graph: Graph }) {
     return (
         <div
@@ -1581,7 +1436,6 @@ function ViewError({ graph }: { graph: Graph }) {
     );
 }
 
-/** An SVG attribute name as React spells it: `stroke-width` as `strokeWidth`, `data-` hooks as they are. */
 const reactName = (name: string) =>
     name.startsWith("data-")
         ? name
@@ -1589,11 +1443,7 @@ const reactName = (name: string) =>
               letter.toUpperCase(),
           );
 
-/**
- * One shape of a sequence diagram as `sequence-graph.ts` built it and the
- * export serializes it. Shapes are drawn in layout order and never reorder,
- * so the index keys them.
- */
+/** Shapes draw in layout order and never reorder, so the index keys them. */
 const sequenceShape = ({ tag, attrs, text }: SequenceShape, key: number) =>
     createElement(
         tag,
@@ -1610,11 +1460,8 @@ const sequenceShape = ({ tag, attrs, text }: SequenceShape, key: number) =>
     );
 
 /**
- * A Mermaid sequence diagram's `sequence` layer (spec: Sequence diagrams):
- * one node type drawn twice, behind the edges and in front of them. It
- * takes no pointer, and nothing in it is focusable. Each unit draws in a
- * group of its own, at its presence's opacity while a step is shown, so its
- * parts fade as one and don't show through each other.
+ * Drawn twice, behind and in front of the edges (spec: Sequence diagrams). Each unit
+ * fades as one group so its parts don't show through each other.
  */
 function SequenceLayer({ data }: NodeProps<SequenceNode>) {
     const { shapes, origin, presence, transition } = data;
@@ -1627,7 +1474,6 @@ function SequenceLayer({ data }: NodeProps<SequenceNode>) {
         >
             <g transform={`translate(${-origin.x} ${-origin.y})`}>
                 {sequenceGroups(shapes).map((group, i) => {
-                    // Groups are drawn in layout order and never reorder.
                     if (group.key === undefined)
                         return sequenceShape(group.shapes[0], i);
                     const shown = presence?.[group.key] ?? "shown";
@@ -1659,31 +1505,21 @@ const nodeTypes = {
 };
 const edgeTypes = { line: RouteEdge };
 /**
- * No React Flow badge on the canvas: the page's footer credits React Flow
- * ("drawn with React Flow"), and the badge would sit on every diagram. React
- * Flow only looks for its own badge, so in development (the dev server and
- * edit mode) the console warns that the attribution is hidden; built sites
- * never run that check.
+ * The page's footer credits React Flow instead. Development warns about the hidden
+ * badge; built sites never run that check.
  */
 const proOptions = { hideAttribution: true };
 const nodeOrigin: [number, number] = [0, 0];
 const zoomKeys = ["Meta", "Control"];
-/**
- * A marquee as React Flow draws it: its rectangle in screen pixels inside
- * the canvas, its starting corner in model units, and the viewport then.
- */
+/** `rect` in screen pixels, its start in model units, with the viewport then. */
 type MarqueeState = {
     rect: Bounds & { startX: number; startY: number };
     transform: [number, number, number];
 };
 
 /**
- * One frame of a gesture in editing (spec 10.1, 12): the edited layout it
- * draws, the alignment guides snapping draws (spec 11) and, while an edge
- * end is dragged, the side it would take (spec 12.4). An element drag also
- * keeps where the pointer has the elements (`raw`) and where they come to
- * rest once snapped (`positions`); an edge gesture keeps the change its
- * drop makes.
+ * One gesture frame in editing (spec 10.1, 11, 12). `raw` is where the pointer has the
+ * elements, `positions` where they rest once snapped; `side` is an edge end's (spec 12.4).
  */
 type Frame = {
     key: string;
@@ -1695,30 +1531,26 @@ type Frame = {
     side?: Guide;
 };
 
-/** The empty selection, one object so an empty selection never redraws. */
+/** One object, so an empty selection never redraws. */
 const NONE: SelectionOrder = [];
-/** Above every node React Flow draws, which sit at 0 and up. */
+/** Above every React Flow node, which sit at 0 and up. */
 const GUIDES_Z = 1000;
 /** In editing the middle and the right button pan (spec 10.1). */
 const EDIT_PAN_BUTTONS = [1, 2];
 
-/** Whether Shift, Cmd or Ctrl is held: a click toggles, a marquee adds. */
+/** A modified click toggles, a modified marquee adds. */
 const modified = (event: {
     shiftKey: boolean;
     metaKey: boolean;
     ctrlKey: boolean;
 }) => event.shiftKey || event.metaKey || event.ctrlKey;
 
-/** The id of the element node `target` is in, if any. */
 const elementNodeId = (target: EventTarget) =>
     target instanceof Element
         ? target.closest<HTMLElement>(".react-flow__node-box")?.dataset.id
         : undefined;
 
-/**
- * The alignment guides of a drag (spec 11): dashed lines in model units,
- * one screen pixel wide at any zoom, in `--color-primary` (spec 10.4).
- */
+/** Spec 10.4, 11. */
 function Guides({ guides }: { guides: Guide[] }) {
     return (
         <ViewportPortal>
@@ -1727,7 +1559,6 @@ function Guides({ guides }: { guides: Guide[] }) {
                 data-alignment-guides=""
                 width={1}
                 height={1}
-                // Above the elements, so a guide shows along their sides.
                 style={{
                     position: "absolute",
                     overflow: "visible",
@@ -1753,15 +1584,13 @@ function Guides({ guides }: { guides: Guide[] }) {
     );
 }
 
-/** How wide a vertex or edge-end handle is on screen, in pixels (spec 12.3). */
+/** Screen pixels (spec 12.3). */
 const HANDLE_SIZE = 10;
 
 type EdgeMarksProps = {
     graph: Graph;
     stepState: StepState | undefined;
-    /** The selected edge's key. */
     selected: string | undefined;
-    /** The side an edge-end drag would take, while one runs. */
     side: Guide | undefined;
     zoom: number;
     onVertex(event: PointerEvent<Element>, edge: EdgeLine, index: number): void;
@@ -1773,13 +1602,7 @@ type EdgeMarksProps = {
     ): void;
 };
 
-/**
- * The marks of editing edges, in `--color-primary` over `--color-surface`
- * (spec 10.4): the selected edge's highlight and its square edge-end
- * handles (spec 12.1, 12.4), a handle on every vertex (spec 12.3), and
- * the side an edge-end drag would take. Handles keep their size on screen
- * at any zoom.
- */
+/** Spec 10.4, 12.1, 12.3, 12.4. Handles keep their screen size at any zoom. */
 function EdgeMarks({
     graph,
     stepState,
@@ -1881,16 +1704,13 @@ function EdgeMarks({
     );
 }
 
-/**
- * Below the edges, which sit at 0, so an edge crossing a boundary is never
- * hidden by its fill; each level of nesting one higher.
- */
+/** Below the edges at 0, so a boundary's fill never hides an edge crossing it. */
 const BOUNDARY_Z = -1000;
 
-/** The canvas frame's node id, which no element id takes (ids are numbers). */
+/** No element id takes it: those are numbers. */
 const CANVAS_NODE = "canvas:frame";
 
-/** The canvas frame, behind every boundary (spec 14). */
+/** Behind every boundary (spec 14). */
 const canvasNode = ({ width, height }: Graph["canvas"]): CanvasNode => ({
     ...STATIC_NODE_PROPS,
     id: CANVAS_NODE,
@@ -1916,21 +1736,16 @@ function toBoundaryNodes(graph: Graph): BoundaryNode[] {
     }));
 }
 
-/** Boundaries first, so that at equal depth they are drawn underneath. */
+/** Boundaries first, so at equal depth they draw underneath. */
 function toNodes(graph: Graph): (BoxNode | BoundaryNode | SequenceNode)[] {
     return [
-        // A sequence diagram's layers: under the edges, then over them.
         ...toSequenceNodes(graph),
         ...toBoundaryNodes(graph),
         ...toElementNodes(graph),
     ];
 }
 
-/**
- * A sequence diagram's two layers as nodes: the back one with the
- * boundaries, under the edges, the front one over them and under the
- * participants.
- */
+/** The back layer sits with the boundaries; the front one over the edges, under participants. */
 function toSequenceNodes(graph: Graph): SequenceNode[] {
     const { sequence } = graph;
     if (!sequence) return [];
@@ -2009,9 +1824,8 @@ function toElementNodes(graph: Graph): BoxNode[] {
         draggable: false,
         selectable: false,
         connectable: false,
-        // The hidden handle's box, given up front so edges render without
-        // waiting for React Flow to measure it (React Flow's server-side
-        // rendering path). The edge draws its own geometry anyway.
+        // Given up front so edges render without waiting for React Flow
+        // to measure the hidden handle.
         handles: [
             {
                 type: "source" as const,
@@ -2046,25 +1860,20 @@ function toEdges(
     }));
 }
 
-/** The selection as the canvas uses it (spec 10.2). */
+/** Spec 10.2. */
 type EditSelection = {
-    /** The selection of the view shown, the reference element first. */
+    /** The reference element first. */
     selected: SelectionOrder;
-    /** What is drawn selected: the selection, or a marquee's while drawn. */
+    /** A marquee's selection while one is drawn. */
     shown: SelectionOrder;
     select(ids: SelectionOrder): void;
     startMarquee(event: MouseEvent | globalThis.MouseEvent): void;
     endMarquee(): void;
-    /**
-     * The selected edge as drawn (spec 12.1), never with elements selected;
-     * reading has none, and builds never read it (ADR 15).
-     */
+    /** Never with elements selected (spec 12.1); builds never read it (ADR 15). */
     edge?: EdgeLine;
-    /** Select the edge with key `key` alone, clearing the elements. */
     selectEdge?(key: string): void;
 };
 
-/** Reading selects nothing. */
 const READING_SELECTION: EditSelection = {
     selected: NONE,
     shown: NONE,
@@ -2073,38 +1882,30 @@ const READING_SELECTION: EditSelection = {
     endMarquee: () => {},
 };
 
-/** The element a focus item names, as `data-focus-item` holds it. */
 const focusedElement = (target: EventTarget | null) => {
     const item =
         target instanceof HTMLElement ? target.dataset.focusItem : undefined;
     return item?.startsWith("element:") ? item.slice(8) : undefined;
 };
 
-/** What the island hands its arranging commands and keys. */
 export type EditKeysOptions = {
     wrapper: RefObject<HTMLElement | null>;
     /** Where the engine's handle finds `align` and `distribute`. */
     commands: EditKeyCommands;
-    /** The view being edited as drawn, or null when nothing can be. */
+    /** Null when nothing can be edited. */
     view: Graph | null;
     viewKey: string;
     edited: EditedLayout | undefined;
     selected: SelectionOrder;
     select(ids: SelectionOrder): void;
-    /** The animation step shown, whose hidden elements select all skips. */
+    /** Select all skips the step's hidden elements. */
     stepState: StepState | undefined;
     onLayoutChanged?(change: LayoutChange): void;
 };
 
 /**
- * Align, distribute, nudge and select all on the view being edited, for
- * the engine's handle and the island's keys, and the keys themselves as a
- * key-down handler that says whether it took the key. Each arranging
- * command measures the selection as drawn, the reference element first,
- * and is one layout change (spec 13). A nudge with nothing selected is
- * left to pan (spec 13.3). A tap on Space, a press and release with no
- * pointer press between, adds the focused element to the selection or
- * takes it out; held while dragging, Space still pans.
+ * Each arranging command is one layout change; a nudge with nothing selected pans (spec 13).
+ * A Space tap with no pointer press between toggles the focused element; held, Space pans.
  */
 export function useEditKeys({
     wrapper,
@@ -2131,7 +1932,6 @@ export function useEditKeys({
         commands.align = (edge) => arrange({ align: edge });
         commands.distribute = (axis) => arrange({ distribute: axis });
         commands.nudge = (step) => arrange({ nudge: step });
-        // Every element the view draws now: a step's hidden ones aren't.
         commands.selectAll = () => {
             if (!view) return;
             select(
@@ -2194,11 +1994,8 @@ export function useEditKeys({
 }
 
 /**
- * Keep the viewport where it is when the edited layout of the view shown
- * changes (spec 10.1): a drop, a command, undo and redo draw through
- * `setLayout` and never refit the canvas. A workspace swapped in keeps it
- * too (spec 6.3), and paints the view again, so the page hears it from the
- * new workspace. A new view still fits.
+ * Edits and a swapped-in workspace never refit the canvas; only a new view fits (spec 6.3, 10.1).
+ * A swapped-in workspace paints again, so the page hears the new one.
  */
 export function useKeepViewport(
     viewKey: string,
@@ -2219,19 +2016,8 @@ export function useKeepViewport(
 }
 
 /**
- * The selection in editing, on the view it was made on (spec 10.2). It
- * lives in the island and is never saved or undone (ADR 18). Only the view
- * `drawn` shows while `editable` holds one: elements it no longer draws
- * drop out. The page hears every committed change, the reference element
- * first (spec 9.2).
- *
- * A marquee selects live, from `kept`, the selection a modifier held when
- * it started, and its drop commits the last one. React Flow draws it in
- * screen pixels with its starting corner in model units.
- *
- * The selected edge shares nothing with the elements: selecting either
- * clears the other (spec 10.2, 12.1). The page hears its relationship id and
- * the routing mode it is drawn in now (spec 9.2).
+ * Never saved or undone (ADR 18); selecting an edge or elements clears the other
+ * (spec 10.2, 12.1). A marquee selects live from `kept`, and its drop commits.
  */
 function useEditSelection(
     viewKey: string,
@@ -2274,8 +2060,7 @@ function useEditSelection(
                 width: marked.width / zoom,
                 height: marked.height / zoom,
             };
-            // A step's hidden elements aren't drawn, so a marquee can't take
-            // them; an icon-only element is inside when its fitted box is.
+            // An icon-only element is inside a marquee when its fitted box is.
             const boxes = drawn.elements
                 .filter(
                     (element) => stepState?.elements[element.id] !== "hidden",
@@ -2294,8 +2079,7 @@ function useEditSelection(
         [editable, marquee, transform, marking],
     );
 
-    // The marquee as React Flow last drew it, read straight from its store:
-    // the drop can come before React draws the last pointer move.
+    // Read from the store: the drop can come before React draws the last move.
     const flowStore = useStoreApi();
     const lastMarquee = useRef<MarqueeState | null>(null);
     useEffect(
@@ -2357,13 +2141,11 @@ function Canvas({
 }: IslandProps) {
     const state = useSyncExternalStore(store.subscribe, store.get);
     const model = (__RENDERIZR_EDIT_MODE__ && state.model) || mounted;
-    // A Mermaid diagram's source may name a family of its own, ahead of --font.
     const family = diagramFontFamily(
         font,
         mermaidFontFamily(model.findViewByKey(state.key)?.mermaid),
     );
-    // Set once the --font faces load; a new measure re-derives the
-    // boundaries with them (spec 9.5).
+    // A new measure re-derives the boundaries with the loaded faces (spec 9.5).
     const [fontsLoaded, setFontsLoaded] = useState(false);
     useEffect(
         () => whenFontLoads(document.fonts, font, () => setFontsLoaded(true)),
@@ -2379,13 +2161,10 @@ function Canvas({
         viewKey,
         stored,
     );
-    // Compiled out of builds, which never edit (ADR 15).
+    // Builds compile every editing branch out (ADR 15).
     const edited = __RENDERIZR_EDIT_MODE__
         ? state.layouts.get(viewKey)
         : undefined;
-    // False at build time in builds, so every editing branch compiles out.
-    // The flag is a build-time constant, so every render calls the same
-    // hooks, and builds call none of edit mode's (ADR 15).
     const editable =
         __RENDERIZR_EDIT_MODE__ &&
         // biome-ignore lint/correctness/useHookAtTopLevel: the flag is a build-time constant, so every render calls the same hooks (ADR 15)
@@ -2408,12 +2187,8 @@ function Canvas({
             ),
         [model, viewKey, scheme, labels, measure, edited, perspective],
     );
-    /**
-     * What a gesture in editing shows on the view it started on, frame by
-     * frame, laid out again here inside the island; only its drop reaches
-     * the page (spec 10.1, ADR 18). The flag is a build-time constant, so
-     * every render calls the same hooks, and builds call none (ADR 15).
-     */
+    // A gesture lays out each frame inside the island; only its drop
+    // reaches the page (spec 10.1, ADR 18).
     const [drag, setDrag] = __RENDERIZR_EDIT_MODE__
         ? // biome-ignore lint/correctness/useHookAtTopLevel: the flag is a build-time constant, so every render calls the same hooks (ADR 15)
           useState<Frame | null>(null)
@@ -2449,13 +2224,10 @@ function Canvas({
         () => (graph ? stepStateOf(graph, step) : undefined),
         [graph, step],
     );
-    // An image view is fitted to its picture once its size is known.
     const drawing = useMemo(() => drawingOf(graph, image), [graph, image]);
     const { bounds } = drawing;
     const selection = __RENDERIZR_EDIT_MODE__
-        ? // The flag is a build-time constant, so every render calls the
-          // same hooks, and builds call none (ADR 15).
-          // biome-ignore lint/correctness/useHookAtTopLevel: the flag is a build-time constant, so every render calls the same hooks (ADR 15)
+        ? // biome-ignore lint/correctness/useHookAtTopLevel: the flag is a build-time constant, so every render calls the same hooks (ADR 15)
           useEditSelection(
               viewKey,
               editable,
@@ -2475,11 +2247,8 @@ function Canvas({
     const nodes = useMemo(() => {
         const shown = withPresence(drawing.nodes, stepState, transition);
         if (!__RENDERIZR_EDIT_MODE__ || !editable) return shown;
-        // In editing every element drags, faded ones included (spec 18);
-        // boundaries never do (spec 8). Every node is a new object, since
-        // React Flow keeps selection flags on objects it has seen.
-        // A press on a boundary reaches the canvas, so a marquee can start
-        // inside one (spec 10.1).
+        // New objects, since React Flow keeps selection flags on ones it has
+        // seen; a marquee can start inside a boundary (spec 8, 10.1, 18).
         const chosen = new Set(shownSelection);
         const reference = shownSelection[0];
         const canvas = graph && !graph.image ? [canvasNode(graph.canvas)] : [];
@@ -2508,17 +2277,13 @@ function Canvas({
         return [...canvas, ...editableNodes];
     }, [drawing, stepState, transition, editable, shownSelection, graph]);
 
-    // The element under the pointer highlights its edges. The hover belongs
-    // to the view it happened in, so a view left with the pointer on an
-    // element highlights nothing when the reader comes back to it.
+    // Scoped to its view, so coming back to a view highlights nothing.
     const [hover, setHover] = useState<{ view: string; id: string } | null>(
         null,
     );
     const hovered = hover?.view === viewKey ? hover.id : undefined;
-    // Hovering hit-tests the elements as drawn rather than listening on their
-    // nodes: React Flow turns pointer events on for every node once it has a
-    // mouse handler, which would stop a drag from panning across an element
-    // with no targets and a marquee from starting inside a boundary.
+    // Hit-tested, not node handlers: those turn on pointer events for every
+    // node, which stops panning across elements and marquees in boundaries.
     const hoverable = useMemo(
         () =>
             nodes.flatMap((node): HoverableBox[] =>
@@ -2541,27 +2306,22 @@ function Canvas({
         [graph, stepState, transition, hovered],
     );
 
-    // Each authoring problem once per visit, however often the view redraws
-    // (a scheme or label change rebuilds the graph).
+    // Once per visit, however often a scheme or label change rebuilds the graph.
     const warned = useRef(new Set<string>());
     useEffect(() => {
         for (const warning of graph?.warnings ?? []) {
             if (warned.current.has(warning)) continue;
             warned.current.add(warning);
-            // Spec 10.6 asks for a warning naming the relationship.
+            // Spec 10.6.
             warnAuthor(warning);
         }
     }, [graph]);
 
     const flow = useReactFlow();
     const wrapper = useRef<HTMLDivElement>(null);
-    /** The toggle to hand focus back to once the flipped entity is drawn. */
+    /** Focus goes back to it once the flipped entity is drawn. */
     const refocus = useRef<string | null>(null);
-    /**
-     * Every expand or collapse refits the whole diagram once Dagre has run
-     * again, with no animation (spec: ERD entities), and focus stays on the
-     * toggle that did it.
-     */
+    /** Refits without animation, keeping focus on the toggle (spec: ERD entities). */
     const flipEntity = useCallback(
         (id: string) => {
             const active = document.activeElement as HTMLElement | null;
@@ -2583,32 +2343,24 @@ function Canvas({
             button.focus({ preventScroll: true });
     }, [graph, toggled]);
     const [size, setSize] = useState({ width: 0, height: 0 });
-    /** The key of the last view fully painted; `data-ready` is true only for it. */
+    /** `data-ready` is true only for this view. */
     const [readyKey, setReadyKey] = useState<string | null>(null);
-    /** Set once the reader zooms or pans; refits on resize stop until `fit()`. */
+    /** Once set by a zoom or pan, resizes stop refitting until `fit()`. */
     const moved = useRef(false);
-    /**
-     * The toolbar's button sets every entity, which refits the whole
-     * diagram as an entity's own toggle does, even after the reader moved
-     * it (spec: ERD entities).
-     */
+    // The toolbar's entity button refits even after the reader moved (spec: ERD entities).
     const fittedGeneration = useRef(generation);
     if (fittedGeneration.current !== generation) {
         fittedGeneration.current = generation;
         moved.current = false;
     }
-    // The descriptions toggle lays a sequence diagram out again with or
-    // without its notes, which refits it (spec: Toolbar and label toggles).
+    // Notes change a sequence diagram's layout (spec: Toolbar and label toggles).
     const notes = useRef(labels.descriptions);
     if (notes.current !== labels.descriptions) {
         notes.current = labels.descriptions;
         if (drawn?.sequence) moved.current = false;
     }
     const painted = useRef<string | null>(null);
-    // A change to the edited layout never refits, and align, distribute,
-    // nudge and select all arrange the selection, by command or by key
-    // (spec 10.1, 13, 17.2). The flag is a build-time constant, so builds
-    // call neither hook (ADR 15).
+    // Spec 10.1, 13, 17.2.
     if (__RENDERIZR_EDIT_MODE__)
         // biome-ignore lint/correctness/useHookAtTopLevel: the flag is a build-time constant, so every render calls the same hooks (ADR 15)
         useKeepViewport(viewKey, edited, model, moved, painted);
@@ -2630,17 +2382,8 @@ function Canvas({
           })
         : undefined;
 
-    /**
-     * React Flow reports a drag as position changes, for every selected
-     * element when the one pressed is selected; the nodes are controlled,
-     * so nothing moves until the drag state draws it. Each frame snaps the
-     * box around the moving elements to another element's alignment guide
-     * or to the grid (spec 11), and the drop turns into one layout change
-     * for the page (spec 9.2). A drop the page doesn't hand back through
-     * `setLayout` reverts, since the drag state goes either way. React
-     * Flow's own selection changes are ignored: the selection is the
-     * island's. Builds, which never edit, compile it out (ADR 15).
-     */
+    // Nodes are controlled, so nothing moves until the drag state draws it, and a drop
+    // the page doesn't hand back reverts (spec 9.2, 11). The island owns the selection.
     const onNodesChange = (changes: NodeChange<DiagramNode>[]) => {
         if (!__RENDERIZR_EDIT_MODE__ || !drawn) return;
         const current =
@@ -2667,7 +2410,7 @@ function Canvas({
             return;
         }
         if (!moving) return;
-        // A drag never refits the canvas (spec 10.1).
+        // Spec 10.1.
         moved.current = true;
         const box = movingBox(
             drawn.elements.flatMap((element) => {
@@ -2714,8 +2457,6 @@ function Canvas({
         return () => observer.disconnect();
     }, []);
 
-    // A view already painted and drawn again (a scheme, labels or the font
-    // swap) keeps its report in step with what is on screen.
     useEffect(() => {
         if (graph && painted.current === graph.key) onRedrawn(graph);
     }, [graph, onRedrawn]);
@@ -2741,8 +2482,7 @@ function Canvas({
     const zoom = useStore((flowState) => flowState.transform[2]);
     const limits = zoomLimits(fitted?.zoom ?? null, zoom, moved.current);
     const { ceiling } = limits;
-    // In editing, zooming out goes a little past the whole canvas, so the
-    // author can see the view sits on it (spec 14). Reading keeps its floor.
+    // Spec 14.
     const floor =
         __RENDERIZR_EDIT_MODE__ && editable && graph && size.width > 0
             ? Math.min(
@@ -2755,8 +2495,7 @@ function Canvas({
               )
             : limits.floor;
 
-    // With structurizr.zoomOnAnimation, a step is fitted to its elements
-    // (spec 11), however far in that takes the canvas.
+    // Spec 11.
     const zoomOnAnimation = graph?.animation?.zoom === true;
     const focus =
         zoomOnAnimation && step !== null ? stepState?.focus : undefined;
@@ -2774,11 +2513,7 @@ function Canvas({
                 : null,
         [graph, focus, size, ceiling],
     );
-    /**
-     * Where a resize or a redraw refits to: the current step with
-     * zoomOnAnimation, else the whole view. Read through a ref, so a step
-     * change alone never runs the refit below; the step effect eases it.
-     */
+    // A ref, so a step change alone never runs the refit below; the step effect eases it.
     const refitTo = useRef(fitted);
     refitTo.current = stepFitted ?? fitted;
 
@@ -2787,10 +2522,8 @@ function Canvas({
         if (fitted) flow.setViewport(fitted);
     }, [flow, fitted]);
 
-    // zoomOnAnimation fits each step and the whole view on stop, overriding
-    // the reader's viewport; otherwise a step never moves it (spec 11). The
-    // step only ever clears together with a new view's key (`showView`), so
-    // this never refits the outgoing view on its way out.
+    // Spec 11. The step clears only with a new view's key (`showView`), so
+    // the outgoing view never refits.
     const shownStep = useRef(step);
     useEffect(() => {
         if (shownStep.current === step) return;
@@ -2804,11 +2537,7 @@ function Canvas({
         });
     }, [step, zoomOnAnimation, fitted, stepFitted, flow, reducedMotion]);
 
-    /**
-     * Edit mode's commands on the whole view (spec 9.2, 14, 15), each one
-     * layout change for the page, as a drop is. Compiled out of builds
-     * (ADR 15); nothing happens in reading or on a view that can't be drawn.
-     */
+    // Spec 9.2, 14, 15; compiled out of builds (ADR 15).
     useEffect(() => {
         if (!__RENDERIZR_EDIT_MODE__) return;
         const view =
@@ -2819,8 +2548,7 @@ function Canvas({
         commands.resizeCanvas = (command, recenter) => {
             if (!view) return;
             run(canvasChange(viewKey, view, edited, command, recenter));
-            // "Fit the canvas to the diagram" also brings the whole canvas
-            // on screen, where the view stays until the author moves it.
+            // "Fit the canvas to the diagram" also brings the canvas on screen.
             const { clientWidth = 0, clientHeight = 0 } = wrapper.current ?? {};
             if (command !== "auto" || !clientWidth || !clientHeight) return;
             const canvas = resizedCanvas("auto", view.canvas, view.bounds);
@@ -2889,42 +2617,33 @@ function Canvas({
         };
     }, [commands, fit, flow, floor, ceiling]);
 
-    // A new view starts fitted, whatever the reader did to the last one.
     const key = graph?.key;
     useEffect(() => {
         if (key === undefined) return;
         moved.current = false;
     }, [key]);
 
-    // Name every unplaced element placed around a stored layout, once each
-    // time its view is shown, not again on a scheme, labels or font redraw.
+    // Once per showing, not again on a scheme, labels or font redraw.
     const placements = graph?.placements;
     const logged = useRef<string | null>(null);
     useEffect(() => {
         if (key === undefined || logged.current === key) return;
         logged.current = key;
-        // Spec 7.2 asks for a line naming each placed element.
+        // Spec 7.2.
         for (const { id, name, x, y } of placements ?? [])
             warnAuthor(
                 `Placed unplaced element ${id} ("${name}") at (${x}, ${y}) in view ${key}.`,
             );
     }, [key, placements]);
 
-    // Fit on every view change and container resize until the reader moves.
     // A view with nothing drawable has nothing to fit, but is still painted.
     const empty = bounds !== undefined && !(bounds.width > 0);
     useEffect(() => {
         if (key === undefined || (!fitted && !empty)) return;
         const viewport = refitTo.current;
         if (viewport && !moved.current) flow.setViewport(viewport);
-        // The next frame is when the view is on screen. A hidden tab, or a
-        // headless browser on virtual time, may never produce one; the
-        // timer stands in for it there, so mounting cannot hang. The page
-        // mounts its chrome once the view is painted, which resizes the
-        // canvas, so the view is ready only a frame later, with the canvas
-        // at the size it was fitted to. Otherwise it takes the canvas's
-        // size, without waiting for a resize observer that virtual time may
-        // never run, and fits to it first.
+        // The timer stands in for frames a hidden tab or virtual time never
+        // produces. Ready waits a frame more: the page's chrome resizes the canvas.
         const done = () => {
             cancelAnimationFrame(frame);
             clearTimeout(timer);
@@ -2949,7 +2668,6 @@ function Canvas({
         };
     }, [fitted, empty, key, flow, onPainted, graph, size]);
 
-    /** Each item with targets by its focus key. */
     const focusable = useMemo(
         () =>
             new Map(
@@ -2957,17 +2675,9 @@ function Canvas({
             ),
         [graph],
     );
-    /**
-     * Set while the pointer is what moves focus, so a click focuses its item
-     * where it is: panning it into view then would move the canvas under the
-     * pointer (spec 6.2). A key press hands focus back to the keyboard.
-     */
+    /** Pointer focus never pans into view, which would move the canvas under it (spec 6.2). */
     const pointing = useRef(false);
-    /**
-     * Where a modifier-press on a selected element landed, which a release
-     * with no movement turns into a click that takes the element out (spec
-     * 10.2), or null.
-     */
+    /** A release here with no movement takes the element out (spec 10.2). */
     const toggling = __RENDERIZR_EDIT_MODE__
         ? // biome-ignore lint/correctness/useHookAtTopLevel: the flag is a build-time constant, so every render calls the same hooks (ADR 15)
           useRef<{ id: string; x: number; y: number } | null>(null)
@@ -2980,13 +2690,9 @@ function Canvas({
               )
             : null;
 
-    /**
-     * Tab and Shift+Tab walk the items with targets in reading order, then
-     * leave the canvas (spec 6.2). The items are not in the page's own Tab
-     * order, so the canvas is one stop on the way through the page.
-     */
+    // The items stay out of the page's Tab order: the canvas is one stop (spec 6.2).
     const onTab = (event: KeyboardEvent<HTMLDivElement>) => {
-        // A step's hidden items are inert, so they leave the walk (spec 11).
+        // Spec 11.
         const order = (graph?.focusOrder ?? []).filter((item) => {
             const element = itemElement(item);
             return element && !element.closest("[inert]");
@@ -3015,8 +2721,7 @@ function Canvas({
         if (event.altKey || event.ctrlKey || event.metaKey) return;
         if (event.key === "Tab") return onTab(event);
         if (event.key === "Escape") {
-            // Escape empties the selection first, then stops the animation
-            // (spec 11, 18).
+            // The selection empties first (spec 11, 18).
             if (
                 __RENDERIZR_EDIT_MODE__ &&
                 (selected.length > 0 || selection.edge)
@@ -3032,14 +2737,13 @@ function Canvas({
         // In editing only Enter activates: Space pans (spec 10.3, 17.2).
         const activates =
             event.key === "Enter" || (!editable && event.key === " ");
-        // An entity's toggle flips it, by Enter alone in edit mode, which
-        // keeps Space for panning (spec: ERD entities).
+        // Edit mode keeps Space for panning (spec: ERD entities).
         const editing = __RENDERIZR_EDIT_MODE__;
         if (
             focused?.type === "toggle" &&
             (event.key === "Enter" || event.key === " ")
         ) {
-            // The button would click itself; the canvas says what flips it.
+            // Else the button would click itself too.
             event.preventDefault();
             if (event.key === "Enter" || !editing) flipEntity(focused.id);
             return;
@@ -3073,13 +2777,8 @@ function Canvas({
         }
     };
 
-    /**
-     * A press on an element sets the selection before React Flow starts a
-     * drag (spec 10.2), so the drag moves what is selected once the press
-     * lands: the element alone, the whole selection when it is in it, or
-     * with Shift, Cmd or Ctrl the selection with an unselected element
-     * added. A modifier-press on a selected element waits for the release.
-     */
+    // Selects before React Flow starts a drag, so the drag moves the new
+    // selection (spec 10.2). A modifier-press on a selected one waits for release.
     const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
         pointing.current = true;
         if (!__RENDERIZR_EDIT_MODE__ || !editable || event.button !== 0) return;
@@ -3092,11 +2791,7 @@ function Canvas({
             toggling.current = { id, x: event.clientX, y: event.clientY };
     };
 
-    /**
-     * A release that ends a modifier-click on a selected element takes it
-     * out of the selection (spec 10.2); one that ends a drag, past React
-     * Flow's 1 px threshold, leaves the selection as it is.
-     */
+    // Past React Flow's 1 px drag threshold, the selection stays (spec 10.2).
     const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
         const pressed = toggling?.current;
         if (!toggling || !pressed) return;
@@ -3110,12 +2805,8 @@ function Canvas({
 
     /* ---------------- editing edges (spec 12) */
 
-    /**
-     * The edge under `event`'s target, by its line's hit stroke or its
-     * label, and whether it was the label. A label names its relationship,
-     * which a dynamic view may list more than once, so the pointer picks
-     * among those by the label box it is in.
-     */
+    // A dynamic view may list a relationship more than once, so the label box
+    // under the pointer picks among them.
     const edgeAt = (event: MouseEvent<Element>) => {
         if (!drawn || !(event.target instanceof Element)) return undefined;
         const stroke = event.target
@@ -3145,21 +2836,15 @@ function Canvas({
         return edge && { edge, label: true };
     };
 
-    /**
-     * Run one pointer gesture in editing from `event` (spec 12.3, 12.4,
-     * 12.7): each move hands the pointer, in model units, to `frame`, which
-     * says what the frame draws and what change a drop there makes, and
-     * the release hands that change to the page (ADR 18).
-     */
+    // Only the release hands the change to the page (spec 12.3, 12.4, 12.7, ADR 18).
     const gesture = (
         event: PointerEvent<Element>,
         frame: (at: Point) => Pick<Frame, "change" | "guides" | "side">,
     ) => {
         event.stopPropagation();
-        // A drag selects no text on the way.
         event.preventDefault();
         const move = (moving: globalThis.PointerEvent) => {
-            // A gesture never refits the canvas (spec 10.1).
+            // Spec 10.1.
             moved.current = true;
             const next = frame(
                 flow.screenToFlowPosition({
@@ -3189,15 +2874,10 @@ function Canvas({
         window.addEventListener("pointerup", up);
     };
 
-    /** The change that sets `route` on edge `key` of the view drawn. */
     const changeRoute = (key: string, route: EditedRoute) =>
         drawn ? routeChange(viewKey, drawn, edited, key, route) : null;
 
-    /**
-     * Where a vertex of edge `key` at `index` (-1 for a vertex not there
-     * yet) comes to rest with the pointer at `at`, in whole units, snapped
-     * like an element (spec 11), and the alignment guides it draws.
-     */
+    // `index` is -1 for a new vertex; snaps like an element (spec 11).
     const snapVertex = (key: string, index: number, at: Point) => {
         const { offset, guides } = snapBox(
             { ...at, width: 0, height: 0 },
@@ -3211,12 +2891,7 @@ function Canvas({
         return { point, guides };
     };
 
-    /**
-     * A press on an edge's line or label selects that edge alone (spec
-     * 12.1); on its label it also starts sliding the label along the
-     * route (spec 12.7), which starts neither a marquee nor an element
-     * drag.
-     */
+    // A press on a label also slides it along the route (spec 12.1, 12.7).
     const pressEdge = (event: PointerEvent<HTMLDivElement>) => {
         const found = edgeAt(event);
         if (!found) return;
@@ -3231,7 +2906,7 @@ function Canvas({
         }));
     };
 
-    /** A drag on vertex `index` of `edge` moves it, snapped (spec 12.3). */
+    // Spec 12.3.
     const dragVertex = (
         event: PointerEvent<Element>,
         edge: EdgeLine,
@@ -3245,18 +2920,14 @@ function Canvas({
             return { guides, change: changeRoute(edge.key, { vertices }) };
         });
 
-    /** A double-click on a vertex's handle removes it (spec 12.3). */
+    // Spec 12.3.
     const removeVertex = (edge: EdgeLine, index: number) => {
         const vertices = edge.vertices.filter((__, i) => i !== index);
         const change = changeRoute(edge.key, { vertices });
         if (change) onLayoutChanged?.(change);
     };
 
-    /**
-     * A drag on the selected edge's `end` handle highlights the side of its
-     * element nearest the pointer, and the drop saves the vertex that holds
-     * that side (spec 12.4).
-     */
+    // The drop saves the vertex that holds the nearest side (spec 12.4).
     const dragEnd = (
         event: PointerEvent<Element>,
         edge: EdgeLine,
@@ -3286,10 +2957,7 @@ function Canvas({
         });
     };
 
-    /**
-     * In editing a double-click on an element or on an edge's label offers
-     * its activation targets, as a click does when reading (spec 10.3).
-     */
+    // In editing a double-click activates, as a click does when reading (spec 10.3).
     const onDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
         if (!__RENDERIZR_EDIT_MODE__ || !editable || !graph) return;
         const anchor = { x: event.clientX, y: event.clientY };
@@ -3300,7 +2968,7 @@ function Canvas({
                 onActivate("element", element.id, anchor);
             return;
         }
-        // A double-click on a line adds a vertex there, snapped (spec 12.3).
+        // Spec 12.3.
         const found = edgeAt(event);
         if (found && !found.label) {
             const { edge } = found;
@@ -3325,8 +2993,6 @@ function Canvas({
             onActivate("relationship", edge.id, anchor);
     };
 
-    // An item the keyboard focuses off screen is panned into view, zoom
-    // unchanged. One the pointer focuses is already where the reader is.
     const onFocus = (event: FocusEvent<HTMLDivElement>) => {
         if (pointing.current) return;
         const item = (event.target as HTMLElement).dataset?.focusItem;
@@ -3338,9 +3004,7 @@ function Canvas({
         flow.setViewport(panned);
     };
 
-    // The element under the pointer highlights its edges. A pointer with a
-    // button down is panning, drawing a marquee or dragging, so the hover
-    // stays as it was until the button comes up.
+    // A held button pans, marquees or drags: the hover waits for release.
     const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
         if (event.buttons !== 0) return;
         const id = elementAt(
@@ -3357,7 +3021,6 @@ function Canvas({
             ref={wrapper}
             data-view-key={key ?? ""}
             data-ready={readyFor(key, readyKey) ? "true" : "false"}
-            // One focusable region, labeled with the view's title (spec 6.2).
             role="group"
             aria-label={graph?.title}
             // biome-ignore lint/a11y/noNoninteractiveTabindex: the canvas is one Tab stop that pans, zooms and walks its items by key (spec 6.2)
@@ -3380,10 +3043,8 @@ function Canvas({
                     fontFamily: family,
                     "--diagram-font": family,
                     "--focus-ring": graph?.color,
-                    // In editing, the selection outline keeps its width on
-                    // screen, and what lies off the canvas is shaded toward
-                    // the scheme's text color: darker on a light scheme,
-                    // lighter on a dark one (spec 14).
+                    // `--zoom` keeps the selection outline's screen width;
+                    // off the canvas shades toward the text color (spec 14).
                     ...(__RENDERIZR_EDIT_MODE__ &&
                         editable && {
                             "--zoom": zoom,
@@ -3416,11 +3077,8 @@ function Canvas({
                                     nodesConnectable={false}
                                     nodesFocusable={false}
                                     edgesFocusable={false}
-                                    // In editing a plain drag on the canvas or a
-                                    // boundary draws a marquee, and Space, the
-                                    // middle or the right button pans (spec 10.1).
-                                    // React Flow's own selection key would turn
-                                    // a Shift-click into a marquee.
+                                    // Spec 10.1. React Flow's selection key would
+                                    // turn a Shift-click into a marquee.
                                     elementsSelectable={editable}
                                     selectionOnDrag={editable}
                                     selectionKeyCode={
@@ -3452,8 +3110,7 @@ function Canvas({
                                     colorMode={state.scheme}
                                     proOptions={proOptions}
                                     onMoveStart={(event) => {
-                                        // Programmatic moves carry no event; only
-                                        // the reader's do.
+                                        // Only the reader's moves carry an event.
                                         if (event) moved.current = true;
                                     }}
                                 >
@@ -3484,16 +3141,11 @@ function Canvas({
     );
 }
 
-/** No entity set otherwise by its own toggle. */
 const NO_OVERRIDES: Readonly<Record<string, boolean>> = {};
 
 /**
- * The entities a toggle flipped on the view shown, laid over the reader's
- * stored labels: for this visit only, and only until the stored
- * `entitiesCollapsed` preference changes, which starts every entity over
- * (spec: ERD entities). Each change of the preference starts a new
- * generation, so an override never comes back with an earlier value, and a
- * new view starts with none. `toggled` counts the flips.
+ * For this visit only; a new `entitiesCollapsed` starts a generation, so an old override
+ * never comes back (spec: ERD entities).
  */
 function useEntityOverrides(viewKey: string, stored: Labels) {
     const preference = useRef({

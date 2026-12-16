@@ -1,19 +1,6 @@
 /**
- * A Mermaid sequence diagram as the graph the island and the export draw
- * (spec: Sequence diagrams). Participants are element boxes and messages
- * edges, so the style cascade reaches them through their tags and they
- * draw as every element and edge does; everything else (boxes, fragments,
- * lifelines, activation bars, notes, message labels, sequence numbers and
- * central connection dots) is the graph's `sequence` layer. No Dagre and no
- * router: `geometry/sequence.ts` places everything.
- *
- * The layer is plain SVG shapes in two lists, one drawn behind the edges
- * and one in front of them, which the island renders and the export
- * serializes as they are, so the two can't drift apart.
- *
- * Colors are a silent source's (spec: Sequence diagrams), or the source's
- * palette's: its fills in both schemes, its canvas colors where
- * `sequenceOnCanvas` says.
+ * A Mermaid sequence diagram as a graph (spec: Sequence diagrams): participants
+ * and messages as elements and edges, the rest as plain SVG shapes both draw.
  */
 
 import {
@@ -68,24 +55,17 @@ import type { Point } from "../geometry/shapes/types";
 import type { Presence, StepState } from "./animation";
 import type { EdgeLine, ElementBox, Graph } from "./graph";
 
-/** One SVG shape of the sequence layer: its tag, its attributes and the text it holds. */
 export type SequenceShape = {
     tag: "rect" | "line" | "polygon" | "circle" | "text";
-    /** SVG attribute names, as the export writes them. */
     attrs: Record<string, string | number | undefined>;
     text?: string;
-    /**
-     * The unit an animation step shows or fades the shape with, as a whole.
-     * None on what never fades on its own (a `box` grouping).
-     */
+    /** None on what never fades on its own (a `box` grouping). */
     unit?: SequenceUnit;
 };
 
 /**
- * What an animation step shows or fades as a whole: a message's label, a
- * note, a bar, a fragment's frame or one of its sections (the first one's
- * condition is section 0), each with the messages it holds, so the steps it
- * shows at; or a lifeline, which fades with its participant's element.
+ * What an animation step shows or fades as a whole. A fragment's condition is
+ * section 0; a lifeline fades with its participant.
  */
 export type SequenceUnit =
     | {
@@ -101,10 +81,7 @@ export type SequenceUnit =
       }
     | { kind: "participant"; id: string };
 
-/**
- * The key `unit` goes by in a step's `sequence` and the page's `data-unit`:
- * `message:1`, `section:0:2`, `participant:mermaid:A`.
- */
+/** For example `message:1`, `section:0:2`, `participant:mermaid:A`. */
 export const unitKey = (unit: SequenceUnit): string =>
     unit.kind === "participant"
         ? `participant:${unit.id}`
@@ -112,39 +89,24 @@ export const unitKey = (unit: SequenceUnit): string =>
           ? `section:${unit.fragment}:${unit.index}`
           : `${unit.kind}:${unit.index}`;
 
-/** A participant's footer element: its header's id with `#footer`. */
 const footerId = (id: string) => `${id}#footer`;
 
-/** The participant a header or footer element draws. */
 const participantOf = (elementId: string) => elementId.replace(/#footer$/, "");
 
-/** What a sequence diagram draws around its participants and messages, back to front. */
 export type SequenceDrawing = {
     /** Behind the edges: boxes, `rect` fills, lifelines, activation bars, the other fragments. */
     back: SequenceShape[];
-    /**
-     * In front: notes and message labels. A message's number and central
-     * connection dots draw with its arrow (`EdgeLine.marks`).
-     */
+    /** In front: notes and message labels. Numbers and dots draw with the arrow. */
     front: SequenceShape[];
-    /**
-     * Each message's focus box, in message order, which `zoomOnAnimation`
-     * fits at its step: its row with the notes that step with it, as wide
-     * as its two participants' columns, padded.
-     */
+    /** What `zoomOnAnimation` fits at each message's step. */
     focus: Bounds[];
 };
 
-/**
- * A run of shapes in one layer that share a unit, by its key, or one shape
- * with none.
- */
 export type SequenceGroup = { key?: string; shapes: SequenceShape[] };
 
 /**
- * `shapes` in runs of one unit, in drawing order, so the island and the
- * export draw each unit under one opacity and its overlapping parts don't
- * show through each other. A unit's shapes always sit next to each other.
+ * One opacity per unit keeps its overlapping parts from showing through each
+ * other. Relies on a unit's shapes sitting next to each other.
  */
 export function sequenceGroups(shapes: SequenceShape[]): SequenceGroup[] {
     const groups: SequenceGroup[] = [];
@@ -157,17 +119,10 @@ export function sequenceGroups(shapes: SequenceShape[]): SequenceGroup[] {
     return groups;
 }
 
-/** `shapes`, each tagged with `unit`. */
 const inUnit = (shapes: SequenceShape[], unit: SequenceUnit): SequenceShape[] =>
     shapes.map((shape) => ({ ...shape, unit }));
 
-/**
- * What a sequence diagram shows at `step`, the 1-based index of its message.
- * The message shows, arrow and label, and every other one fades; its sender
- * and receiver show, header, footer and lifeline alike, and every other
- * participant fades; every other unit shows while the step is inside the
- * messages it holds and fades otherwise. Nothing hides.
- */
+/** `step` is the message's 1-based index. Everything not in it fades; nothing hides. */
 export function sequenceStepState(
     graph: Pick<Graph, "elements" | "edges" | "animation">,
     drawing: SequenceDrawing,
@@ -203,16 +158,14 @@ export function sequenceStepState(
     };
 }
 
-/** The room around a step's focus box. */
 const FOCUS_PADDING = 15;
 
-/** How deep a database's lid is, in place of the Cylinder's 30. */
+/** Shallower than the Cylinder's 30. */
 const DATABASE_LID = 12;
 
-/** How much taller than the participant row an actor's Person stands. */
 const ACTOR_SCALE = 1.5;
 
-/** A note's colors in each scheme: gray in place of Mermaid's yellow. */
+/** Gray in place of Mermaid's yellow. */
 const NOTE_COLORS: Record<
     ModelColorScheme,
     { fill: string; stroke: string; color: string }
@@ -221,16 +174,14 @@ const NOTE_COLORS: Record<
     Dark: { fill: "#474949", stroke: "#2f2f2f", color: "#e6e6e6" },
 };
 
-/** How far toward the canvas an activation bar's fill and border mix, per scheme. */
 const BAR_MIX: Record<ModelColorScheme, { fill: number; stroke: number }> = {
     Light: { fill: 0.85, stroke: 0.55 },
     Dark: { fill: 0.55, stroke: 0.3 },
 };
 
-/** How faint a `rect` with no color of its own tints the primary color. */
 const RECT_TINT = 0.85;
 
-/** `#rrggbb` mixed toward `toward` by `amount`, 0 to 1; any other color as it is. */
+/** Mixes `#rrggbb` only; any other color comes back as it is. */
 export function mix(color: string, toward: string, amount: number): string {
     const parse = (c: string) =>
         /^#[\da-f]{6}$/i.test(c)
@@ -251,7 +202,7 @@ export function mix(color: string, toward: string, amount: number): string {
 const markerOf = (name: string): EndMarker =>
     isEndMarker(name) ? name : "none";
 
-/** A participant's width: its name on one line in the C4 label template, at least Mermaid's. */
+/** Its name on one line in the C4 label template, at least Mermaid's width. */
 function participantWidth(
     name: string,
     style: ElementStyle,
@@ -268,10 +219,8 @@ function participantWidth(
 }
 
 /**
- * A participant's box in `row`: a database keeps the row with a shallow
- * lid, so its body reads as tall as the others'; an actor draws C4's
- * Person at its own square proportions, standing on the header row and
- * hanging from the footer row, so every lifeline starts on one line.
+ * A database's shallow lid keeps its body as tall as the others'. An actor's
+ * square Person stands on the header row, so every lifeline starts on one line.
  */
 function participantBox(
     id: string,
@@ -324,21 +273,16 @@ function participantBox(
         iconPosition: iconPositionOf(style.iconPosition),
         content: geometry.content,
         labelHeight: geometry.content.height,
-        // Participants never become activation targets.
         targets: [],
     };
 }
 
-/** `point` moved `by` along the unit vector `heading`. */
 const along = (point: Point, heading: Point, by: number): Point => ({
     x: point.x + heading.x * by,
     y: point.y + heading.y * by,
 });
 
-/**
- * A message's line as path data, stopping short of each marker by its
- * inset: straight, a self-message's cubic loop or its right angles.
- */
+/** Stops short of each marker by its inset. */
 function messagePath(message: SequenceMessage, thickness: number): string {
     const route = [...message.route];
     const last = route.length - 1;
@@ -360,7 +304,6 @@ function messagePath(message: SequenceMessage, thickness: number): string {
     return `M ${route.map(at).join(" L ")}`;
 }
 
-/** Each line of `text` as an SVG `<text>`, centered in its box. */
 function textShapes(
     text: SequenceText,
     line: number,
@@ -380,36 +323,25 @@ function textShapes(
     }));
 }
 
-/** The colors the layer draws in. */
 type Colors = {
     canvas: string;
-    /** Fragment titles and conditions, and box titles. */
     text: string;
-    /** Fragment lines. */
     line: string;
-    /** A fragment's tab and the keyword on it. */
     tab: { fill: string; color: string };
-    /** A `rect` with no color of its own. */
     rect: string;
-    /** How opaque a `rect`'s fill draws: a color from the source fades in dark mode. */
+    /** A color from the source fades in dark mode. */
     rectOpacity: (sourced: boolean) => number | undefined;
-    /** A sequence number's text, on its circle in the message's color. */
     number: string;
     note: { fill: string; stroke: string; color: string };
     box: ElementStyle;
 };
 
-/** Each participant's lifeline color and activation bar colors. */
 type Lanes = ReadonlyMap<
     string,
     { line: string; fill: string; stroke: string }
 >;
 
-/**
- * The colors in `scheme`: a silent source's (spec: Sequence diagrams), or
- * its `palette`'s fills in both schemes and its canvas colors where
- * `sequenceOnCanvas` says, the scheme's elsewhere.
- */
+/** A palette's fills apply in both schemes, its canvas colors where `sequenceOnCanvas` says. */
 function colorsOf(
     model: WorkspaceModel,
     scheme: ModelColorScheme,
@@ -445,14 +377,12 @@ function colorsOf(
     };
 }
 
-/** The shapes of `layout` behind the edges and in front of them. */
 function layerShapes(
     layout: SequenceLayout,
     colors: Colors,
     lanes: Lanes,
     edges: ReadonlyMap<string, EdgeLine>,
 ): Omit<SequenceDrawing, "focus"> & {
-    /** Each message's number and dots, by its edge's key. */
     marks: Map<string, SequenceShape[]>;
 } {
     const { size, line } = layout.text;
@@ -554,8 +484,7 @@ function layerShapes(
             },
         );
         const frame = inUnit(shapes, unit);
-        // The title is the first section's condition: it steps with that
-        // section, or with the frame when the fragment has no other.
+        // The title is section 0's condition, or the frame's with no sections.
         if (f.title)
             frame.push(
                 ...inUnit(
@@ -610,7 +539,6 @@ function layerShapes(
         if (f.fragment === "rect") back.push(...fragment(f, i));
     for (const lifeline of layout.lifelines)
         back.push({
-            // A lifeline fades with its participant.
             unit: { kind: "participant", id: mermaidNodeId(lifeline.id) },
             tag: "line",
             attrs: {
@@ -683,7 +611,7 @@ function layerShapes(
     for (const [i, message] of layout.messages.entries()) {
         const edge = edges.get(mermaidEdgeId(message.id));
         if (!edge) continue;
-        // A message's label draws with no backing, as Mermaid's.
+        // No backing, as in Mermaid.
         front.push(
             ...inUnit(
                 textShapes(message.label, line, {
@@ -698,7 +626,6 @@ function layerShapes(
                 },
             ),
         );
-        // Its dots and number draw with its arrow, so they fade together.
         const own: SequenceShape[] = [];
         marks.set(edge.key, own);
         for (const dot of message.dots)
@@ -749,11 +676,7 @@ function layerShapes(
     return { back, front, marks };
 }
 
-/**
- * Each message's focus box: its arrow, label, number and dots with the
- * notes that step with it, widened to the outer edges of its two
- * participants' columns, padded.
- */
+/** Widened to its two participants' columns. */
 function messageFocus(layout: SequenceLayout): Bounds[] {
     return layout.messages.map((message, i) => {
         const points = [
@@ -793,7 +716,6 @@ function messageFocus(layout: SequenceLayout): Bounds[] {
     });
 }
 
-/** A sequence diagram drawn: its participants, its messages and the layer around them. */
 export type SequenceGraph = {
     elements: ElementBox[];
     edges: EdgeLine[];
@@ -801,11 +723,7 @@ export type SequenceGraph = {
     bounds: Bounds;
 };
 
-/**
- * The sequence diagram `view` resolved to, as the graph draws it in
- * `scheme`. With `notes` off (the descriptions toggle) it lays out as if
- * the source had none, so the gaps they leave close.
- */
+/** With `notes` off (the descriptions toggle), it lays out as if the source had none. */
 export function drawSequence(
     model: WorkspaceModel,
     view: ResolvedView & { sequence: MermaidSequence },
@@ -929,9 +847,6 @@ export function drawSequence(
             const fill = styles.get(p.id)!.background;
             const redux = palette?.participants?.[i];
             const mixed = BAR_MIX[scheme];
-            // A lifeline takes the palette's line color where it applies,
-            // else the participant's fill; a bar the palette's colors, a
-            // redux-color participant's own, else a tint of the fill.
             const bar = redux
                 ? {
                       fill: redux.background ?? palette.colors.actorBkg,
