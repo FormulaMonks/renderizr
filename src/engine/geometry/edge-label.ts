@@ -1,12 +1,6 @@
 /**
- * An edge's label as plain numbers (spec 10.8): what it says, the lines it
- * wraps into at the style's `width` and how big they make it, and where
- * along the route it sits. The island draws exactly these lines, so the
- * label drawn is the box placement kept clear.
- * Placement runs over the whole view in view order, so each label can keep
- * clear of the elements, the boundary label bands and the labels placed
- * before it. Text is measured by the caller's `MeasureText`, as boundary
- * bands are, which keeps this module free of the DOM (ADR 8).
+ * Edge label wrapping and placement (spec 10.8). The caller's `MeasureText`
+ * keeps this module free of the DOM (ADR 8).
  */
 
 import { type MeasureText, wrapLines } from "./boundary";
@@ -16,34 +10,26 @@ import { LINE_HEIGHT, METADATA_SCALE, textSize } from "./label";
 import { pointAlong } from "./routing/path";
 import type { Point } from "./shapes/types";
 
-/** Space between the label's text and the edge of its backing. */
 export const EDGE_LABEL_PADDING = 4;
 
-/** Space between the description and the technology below it (upstream's). */
+/** Upstream's value. */
 export const TECHNOLOGY_GAP = 10;
 
-/** How far a label moves along its route per try, in percent. */
+/** Percent along the route. */
 const POSITION_STEP = 5;
 
-/** The earliest a searching label goes along its route, in percent. */
 const FIRST_POSITION = 10;
 
-/** The latest a searching label goes along its route, in percent. */
 const LAST_POSITION = 90;
 
-/** What an edge's label says, each part empty when hidden. */
+/** Each part is empty when hidden. */
 export type EdgeLabelText = {
-    /** With its order prefixed in a dynamic view; breaks like an element's. */
     description: string;
-    /** In the workspace's metadata symbols; never breaks (spec 9.3). */
+    /** Never breaks (spec 9.3). */
     technology: string;
 };
 
-/**
- * The label's two parts. In a dynamic view the description is prefixed
- * `order: `, and the order shows alone when there is no description to show,
- * so a step without one can still be told apart.
- */
+/** The order shows alone when there is no description, so steps stay apart. */
 export function edgeLabelText(parts: {
     description: string;
     technology: string;
@@ -57,24 +43,15 @@ export function edgeLabelText(parts: {
     };
 }
 
-/** A label wrapped into lines, and the size of its backing. */
 export type EdgeLabelLayout = {
-    /** At the style's `fontSize`. */
     description: string[];
-    /** At the metadata size, below the description. */
     technology: string[];
     size: Size;
-    /**
-     * The indicator row after the text, relative to the backing's top-left;
-     * absent when the relationship has no targets (spec 10.9).
-     */
+    /** Relative to the backing's top-left (spec 10.9). */
     indicators?: Bounds;
 };
 
-/**
- * Metadata wrapped between words only: any whitespace, a newline included,
- * runs on as a space, and the literal `\n` stays as written (spec 9.3).
- */
+/** Wraps between words only; a newline runs on as a space (spec 9.3). */
 function wrapMetadata(
     text: string,
     width: number,
@@ -95,14 +72,7 @@ function wrapMetadata(
     return line ? [...lines, line] : lines;
 }
 
-/**
- * The label's lines wrapped at `width`, the description at `fontSize`
- * (breaking at newlines like an element's) and the technology at the
- * metadata size below it, and its backing: the widest line and every line's
- * height, plus padding all round. `indicators` glyphs follow the text, which
- * wraps short of them; with no text they are the whole label (spec 10.9).
- * `undefined` for a label that says nothing and has no glyphs.
- */
+/** The text wraps short of the indicator glyphs that follow it (spec 10.9). */
 export function layoutEdgeLabel(
     text: EdgeLabelText,
     fontSize: number,
@@ -157,26 +127,14 @@ export function layoutEdgeLabel(
     };
 }
 
-/**
- * How much wider than the style's wrap width upstream reserves an edge's
- * label in an automatic layout.
- */
+/** Upstream's widening of the wrap width in an automatic layout. */
 const LAYOUT_WIDTH_SCALE = 1.2;
 
-/**
- * How tall upstream counts `lines` lines of text at `fontSize` when it sizes
- * a label for Dagre: the first line at the font size, each further one at
- * the line height.
- */
+/** Upstream counts the first line at the font size, the rest at the line height. */
 const upstreamHeight = (lines: number, fontSize: number) =>
     lines ? fontSize + (lines - 1) * fontSize * LINE_HEIGHT : 0;
 
-/**
- * The room an automatic layout keeps for an edge's label (spec 7.1), sized
- * the way upstream sizes it for Dagre: 1.2 times the style's wrap `width`
- * whatever the label says, and the height of its lines as upstream counts
- * them, without the backing's padding, or none when it says nothing.
- */
+/** Sized the way upstream sizes it for Dagre, without the backing's padding (spec 7.1). */
 export function layoutLabelRoom(
     label: EdgeLabelLayout | undefined,
     fontSize: number,
@@ -197,10 +155,7 @@ export function layoutLabelRoom(
     };
 }
 
-/**
- * The positions a label tries, in order: `start` (clamped to 10–90), then
- * 5% steps alternately later and earlier, each within 10–90.
- */
+/** `start` first, then alternately later and earlier. */
 export function labelPositions(start: number): number[] {
     const first = Math.min(LAST_POSITION, Math.max(FIRST_POSITION, start));
     const positions = [first];
@@ -214,29 +169,24 @@ export function labelPositions(start: number): number[] {
     return positions;
 }
 
-/** One edge's label as placement sees it. */
 export type LabelPlacementInput = {
-    /** The edge's final route, source first. */
     route: Point[];
-    /** From `layoutEdgeLabel`; `undefined` when the label says nothing. */
     size: Size | undefined;
-    /** Percent along the route: the view's, then the style's. */
+    /** Percent along the route. */
     position: number;
-    /** Whether the view stores the position, which is then never nudged. */
+    /** A stored position is never nudged. */
     stored: boolean;
 };
 
-/** Where a label landed: its position and its backing's box. */
 export type PlacedLabel = { position: number; box: Bounds };
 
-/** Whether two boxes share any area; touching edges do not count. */
+/** Touching edges do not count. */
 const overlaps = (a: Bounds, b: Bounds) =>
     a.x < b.x + b.width &&
     b.x < a.x + a.width &&
     a.y < b.y + b.height &&
     b.y < a.y + a.height;
 
-/** The label's box centered on the route `position` percent along it. */
 function boxAt(route: Point[], size: Size, position: number): Bounds {
     const center = pointAlong(route, position / 100);
     return {
@@ -248,10 +198,8 @@ function boxAt(route: Point[], size: Size, position: number): Bounds {
 }
 
 /**
- * Place every label of a view in view order. A label with a stored position
- * stays there; any other takes the first of `labelPositions` whose box
- * overlaps none of `obstacles` (the elements and boundary label bands) and
- * no label already placed, or its starting position if none is clear.
+ * In view order, each label takes the first position clear of `obstacles`
+ * and earlier labels, or its start if none is clear.
  */
 export function placeEdgeLabels(
     labels: LabelPlacementInput[],

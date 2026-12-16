@@ -25,10 +25,8 @@
  */
 
 /**
- * MobileDevicePortrait and MobileDeviceLandscape: a frame painted in the
- * stroke color around a display, with a round button and a speaker grille on
- * either end. Upstream centers the label on the whole frame; here it fills
- * the display, which the 30 label padding already kept it inside.
+ * MobileDevicePortrait and MobileDeviceLandscape. Upstream centers the label on
+ * the whole frame; here it fills the display, as the 30 label padding did.
  */
 
 import {
@@ -43,13 +41,10 @@ import {
 } from "./outline";
 import type { Point, Rect } from "./types";
 
-/** The frame's corner radius. */
 const FRAME_RADIUS = 20;
 
-/** The display's corner radius. */
 const DISPLAY_RADIUS = 5;
 
-/** The speaker grille's length. */
 const SPEAKER = 50;
 
 const device = (
@@ -92,7 +87,6 @@ const device = (
     };
 };
 
-/** The display 10 in from the sides and 40 from the ends. */
 export const mobileDevicePortrait: ShapeBuilder = (width, height) =>
     device(
         width,
@@ -102,7 +96,6 @@ export const mobileDevicePortrait: ShapeBuilder = (width, height) =>
         [point((width - SPEAKER) / 2, 20), point((width + SPEAKER) / 2, 20)],
     );
 
-/** The portrait device turned a quarter: button on the left, speaker right. */
 export const mobileDeviceLandscape: ShapeBuilder = (width, height) =>
     device(
         width,

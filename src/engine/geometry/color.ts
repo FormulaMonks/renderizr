@@ -1,21 +1,14 @@
 /**
- * Colors as every SVG reader takes them. Mermaid's theme math writes colors
- * such as `hsl(212.9411764706, 100%, 95%)`, and resvg draws an `hsl()` with
- * a fractional hue as black, so the export writes hex or `rgba()` instead.
- * resvg draws other colors it cannot read black too: `rgb()` in the space
- * syntax, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()` and
- * `rebeccapurple`, which a branding primary color or a Mermaid style can
- * carry. The export writes those as hex or `rgba()` as well.
+ * Rewrites colors resvg draws as black (fractional-hue `hsl()`, CSS Color 4
+ * functions, `rebeccapurple`) as hex or `rgba()`.
  */
 
-/** A color's red, green and blue channels, each 0 to 255. */
+/** Each channel 0 to 255. */
 export type Rgb = [number, number, number];
 
-/** One `hsl()` or `hsla()` color, in its comma or space syntax. */
 const HSL =
     /hsla?\(\s*([+-]?[\d.]+(?:e[+-]?\d+)?)(deg|grad|rad|turn)?\s*[,\s]\s*([\d.]+)%\s*[,\s]\s*([\d.]+)%\s*(?:[,/]\s*([\d.]+)(%?)\s*)?\)/gi;
 
-/** How many degrees one of each hue unit turns. */
 const DEGREES: Record<string, number> = {
     deg: 1,
     grad: 0.9,
@@ -23,10 +16,7 @@ const DEGREES: Record<string, number> = {
     turn: 360,
 };
 
-/**
- * The channels of the color at `hue` degrees, `saturation` and `lightness`
- * from 0 to 1, rounded as a browser rounds them. Any hue turns into 0 to 360.
- */
+/** `saturation` and `lightness` run 0 to 1; rounds as a browser does. */
 export function hslToRgb(hue: number, saturation: number, lightness: number) {
     const h = (((hue % 360) + 360) % 360) / 360;
     const q =
@@ -50,7 +40,6 @@ export function hslToRgb(hue: number, saturation: number, lightness: number) {
     return [channel(h + 1 / 3), channel(h), channel(h - 1 / 3)] as Rgb;
 }
 
-/** `rgb` as `#rrggbb`, each channel clamped to 0 to 255. */
 export const toHex = (rgb: Rgb) =>
     `#${rgb
         .map((c) =>
@@ -60,11 +49,7 @@ export const toHex = (rgb: Rgb) =>
         )
         .join("")}`;
 
-/**
- * `value` with every `hsl()`, and every color resvg cannot read, written as
- * hex, or as `rgba()` when it is translucent. Everything else in `value`,
- * the legacy `rgb()` and `rgba()` included, stays as it is.
- */
+/** Leaves legacy `rgb()` and `rgba()`, which resvg reads, as they are. */
 export const rgbColors = (value: string) =>
     value
         .replace(HSL, (_, hue, unit, s, l, alpha, percent) => {
@@ -85,7 +70,6 @@ export const rgbColors = (value: string) =>
         })
         .replace(REBECCA_PURPLE, "$1#663399");
 
-/** `rgb` as hex, or as `rgba()` with commas when `alpha` is under 1. */
 const written = (rgb: Rgb, alpha: number) =>
     alpha < 1
         ? `rgba(${rgb.map((c) => Math.round(Math.min(255, Math.max(0, c)))).join(", ")}, ${Math.max(0, alpha)})`
@@ -93,23 +77,16 @@ const written = (rgb: Rgb, alpha: number) =>
 
 /* ---------------- colors resvg cannot read (it draws them black) */
 
-/**
- * A color function resvg cannot read in some or all of its forms: `rgb()`
- * in the space syntax or with a percent alpha, and every CSS Color 4
- * function. The legacy `rgb(r, g, b)` and `rgba(r, g, b, a)` it reads stay.
- */
 const COLOR_FUNCTION = /\b(rgba?|hwb|lab|lch|oklab|oklch|color)\(([^()]*)\)/gi;
 
-/** The one CSS named color resvg does not know, standing alone in a value. */
+/** The one CSS named color resvg does not know. */
 const REBECCA_PURPLE = /(^|[\s:;,])rebeccapurple(?=$|[\s;,])/gi;
 
-/** One component: a number, maybe with a percent sign or an angle unit. */
 type Component = { value: number; unit: string };
 
 const COMPONENT =
     /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%|deg|grad|rad|turn)?$/i;
 
-/** The components of a color function's body and its alpha, or null. */
 function components(body: string) {
     const [main, alpha, extra] = body.split("/");
     if (extra !== undefined) return null;
@@ -135,14 +112,11 @@ function components(body: string) {
     };
 }
 
-/** A component as a number, where a percent is `full` at 100%. */
 const scaled = ({ value, unit }: Component, full: number) =>
     unit === "%" ? (value / 100) * full : value;
 
-/** A hue component in degrees. */
 const degrees = ({ value, unit }: Component) => value * (DEGREES[unit] ?? 1);
 
-/** A linear-light channel, 0 to 1, as gamma-encoded sRGB, 0 to 255. */
 const encoded = (linear: number) => {
     const abs = Math.abs(linear);
     const v =
@@ -152,11 +126,10 @@ const encoded = (linear: number) => {
     return Math.round(Math.min(1, Math.max(0, v)) * 255);
 };
 
-/** Multiply the 3 by 3 matrix `m` by `v`. */
 const times = (m: number[][], v: number[]) =>
     m.map((row) => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]);
 
-/** CIE Lab (D50) to linear sRGB, through XYZ and a Bradford adaptation. */
+/** Goes through XYZ and a Bradford adaptation from D50. */
 function labToLinear(l: number, a: number, b: number) {
     const kappa = 24389 / 27;
     const epsilon = 216 / 24389;
@@ -188,7 +161,6 @@ function labToLinear(l: number, a: number, b: number) {
     );
 }
 
-/** OKLab to linear sRGB. */
 function oklabToLinear(l: number, a: number, b: number) {
     const lms = times(
         [
@@ -208,17 +180,12 @@ function oklabToLinear(l: number, a: number, b: number) {
     );
 }
 
-/** Polar `chroma` and `hue` as the two axes of a Lab-like space. */
 const axes = (chroma: number, hue: number) => [
     chroma * Math.cos((hue * Math.PI) / 180),
     chroma * Math.sin((hue * Math.PI) / 180),
 ];
 
-/**
- * The color function `name` with `body` as sRGB channels and an alpha, or
- * null when resvg reads it already or the body is not one this reads.
- * Colors outside sRGB clip to it, channel by channel.
- */
+/** Null when resvg reads the color already. Out-of-gamut colors clip per channel. */
 function colorFunction(
     name: string,
     body: string,
@@ -305,6 +272,6 @@ function colorFunction(
     }
 }
 
-/** An `hwb()` whiteness or blackness, which is a percent or a bare 0 to 100. */
+/** `hwb()` whiteness and blackness may be bare numbers from 0 to 100. */
 const asPercent = (c: Component): Component =>
     c.unit === "%" ? c : { value: c.value, unit: "%" };

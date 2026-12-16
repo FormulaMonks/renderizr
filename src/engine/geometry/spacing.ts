@@ -1,58 +1,32 @@
 /**
- * Room for the boundaries of an automatic layout (spec 7.1, 8). Dagre
- * places elements only and never learns how big the boundaries derived
- * around them will be: 50 padding and a label band at the bottom (ADR 9).
- * With separations below the 300 Structurizr defaults to, that is enough
- * for a boundary to cover a sibling boundary, or an element it is not
- * drawn around, as Big Bank's Live deployment does at 100.
- *
- * This pass runs after Dagre and makes the room Dagre did not: for a pair
- * that comes closer than the gap, it picks a line between the elements of
- * one and those of the other and moves everything wholly past that line,
- * elements and Dagre's vertices alike, by the shortfall. Moving everything
- * past a line keeps Dagre's ranks and order and never brings two things
- * closer, so each move settles one pair for good and the pass ends.
+ * Makes the room for boundaries Dagre never sizes (spec 8, ADR 9): moves all
+ * past a line by the shortfall, keeping Dagre's ranks and order.
  */
-
 import type { Bounds } from "./bounds";
 import type { Point } from "./shapes/types";
 import type { DeriveBoundaries } from "./unplaced";
 
-/** An axis of the view: x runs left to right, y top to bottom. */
 export type Axis = "x" | "y";
 
 export type SpacingInput = {
-    /** Every element's box, by id, where Dagre put it. */
     elements: ReadonlyMap<string, Bounds>;
-    /**
-     * The boundary each element or boundary is drawn directly inside, by
-     * id; absent for one drawn inside none.
-     */
+    /** The boundary each item is drawn directly inside. */
     parent: ReadonlyMap<string, string>;
-    /** Every boundary's box, derived around the elements as they are. */
     boundaries: DeriveBoundaries;
-    /** Each edge's vertices, by edge key, in model units. */
     vertices: ReadonlyMap<string, readonly Point[]>;
-    /**
-     * The least room between a boundary and a sibling boundary, or an
-     * element it is not drawn around.
-     */
     gap: number;
-    /** The axis the view ranks along, which wins a tie. */
+    /** Wins a tie. */
     rankAxis: Axis;
 };
 
 export type Spaced = {
-    /** Every element's box, by id, moved where it needed room. */
     elements: Map<string, Bounds>;
-    /** Each edge's vertices, by edge key, moved with what they run past. */
     vertices: Map<string, Point[]>;
 };
 
-/** Two things that must keep the gap: a boundary and a boundary or element. */
 type Pair = { boundary: string; other: string };
 
-/** One move: everything starting at or past `line` on `axis` goes `by` further. */
+/** Everything starting at or past `line` on `axis` goes `by` further. */
 type Move = { axis: Axis; line: number; by: number };
 
 const SIZE = { x: "width", y: "height" } as const;
@@ -60,30 +34,21 @@ const SIZE = { x: "width", y: "height" } as const;
 const start = (box: Bounds, axis: Axis) => box[axis];
 const end = (box: Bounds, axis: Axis) => box[axis] + box[SIZE[axis]];
 
-/** How far apart `a` and `b` are along `axis`; negative where they overlap. */
+/** Negative where they overlap. */
 const distance = (a: Bounds, b: Bounds, axis: Axis) =>
     Math.max(start(b, axis) - end(a, axis), start(a, axis) - end(b, axis));
 
-/** Whether `a` and `b` come closer than `gap` along both axes at once. */
 const crowds = (a: Bounds, b: Bounds, gap: number) =>
     distance(a, b, "x") < gap && distance(a, b, "y") < gap;
 
-/** The extent of `boxes` along `axis`. */
 const extent = (boxes: readonly Bounds[], axis: Axis) => ({
     from: Math.min(...boxes.map((b) => start(b, axis))),
     to: Math.max(...boxes.map((b) => end(b, axis))),
 });
 
 /**
- * Space the elements of an automatic layout so that no boundary comes
- * closer than `gap` to a sibling boundary, or to an element it is not drawn
- * around. Where Dagre already left that much, nothing moves.
- *
- * For each pair that crowds, outermost first: on each axis along which the
- * elements of one lie wholly before those of the other, the line is where
- * the later ones start and the move is what the gap is short of. The
- * smaller move wins, the rank axis on a tie. A pair whose elements
- * interleave along both axes has no such line and is left as it is.
+ * Outermost pairs first; the smaller move wins. A pair whose elements
+ * interleave on both axes has no line, so it stays.
  */
 export function spaceBoundaries(input: SpacingInput): Spaced {
     const elements = new Map(input.elements);
@@ -100,7 +65,7 @@ export function spaceBoundaries(input: SpacingInput): Spaced {
             around.push(p);
         return around;
     };
-    /** The elements drawn inside each boundary, at any depth. */
+    /** At any depth. */
     const members = new Map<string, string[]>();
     for (const id of elements.keys())
         for (const boundary of ancestors(id))
@@ -110,7 +75,6 @@ export function spaceBoundaries(input: SpacingInput): Spaced {
     const related = (a: string, b: string) =>
         ancestors(a).includes(b) || ancestors(b).includes(a);
 
-    /** Pairs no line separates, left as they are. */
     const stuck = new Set<string>();
 
     const crowding = (boxes: ReadonlyMap<string, Bounds>): Pair[] => {
@@ -168,8 +132,7 @@ export function spaceBoundaries(input: SpacingInput): Spaced {
                 if (point[axis] >= line) point[axis] += by;
     };
 
-    // Each move settles its pair and brings no two things closer, so there
-    // are never more moves than pairs; the bound only guards against a bug.
+    // Moves never outnumber pairs; the bound only guards against a bug.
     for (let moves = 0; ; moves++) {
         const boxes = input.boundaries(elements);
         const [pair] = crowding(boxes);

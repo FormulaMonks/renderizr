@@ -1,8 +1,6 @@
 /**
- * The shared mechanics under every shape: building silhouettes out of lines
- * and elliptical arcs, writing them as SVG path data, and casting rays at
- * them. Every shape is lines plus arcs (a rounded corner is a quarter arc), so
- * the ray math is written once here instead of once per shape.
+ * Silhouettes made of lines and elliptical arcs, their SVG path data and the
+ * ray math every shape shares.
  */
 
 import type {
@@ -19,7 +17,6 @@ import type {
 /** How far a hit may miss an endpoint or a range and still count. */
 const TOLERANCE = 1e-9;
 
-/** A full turn in radians, for bringing an arc's angles into one range. */
 const TURN = 2 * Math.PI;
 
 /* ---------------- building silhouettes */
@@ -49,11 +46,9 @@ export const rect = (
 
 export const span = (from: number, to: number): Span => ({ from, to });
 
-/** The first point of a segment. */
 export const startOf = (segment: Segment): Point =>
     segment.kind === "line" ? segment.from : pointOnArc(segment, segment.start);
 
-/** The last point of a segment. */
 export const endOf = (segment: Segment): Point =>
     segment.kind === "line" ? segment.to : pointOnArc(segment, segment.end);
 
@@ -66,9 +61,8 @@ const pointOnArc = (
 });
 
 /**
- * A rectangle with corners rounded by `radius`, walked clockwise from the
- * start of its top side. The radius is clamped to half the shorter side, as
- * SVG clamps `rx`.
+ * Walked clockwise from the start of the top side. The radius clamps to half
+ * the shorter side, as SVG clamps `rx`.
  */
 export function roundedRect(
     x: number,
@@ -94,13 +88,12 @@ export function roundedRect(
     ].filter((segment) => !isEmptyLine(segment));
 }
 
-/** A whole ellipse, as two half arcs (one SVG arc cannot close on itself). */
+/** Two half arcs, since one SVG arc cannot close on itself. */
 export const ellipse = (center: Point, rx: number, ry: number): Segment[] => [
     arc(center, rx, ry, 0, Math.PI),
     arc(center, rx, ry, Math.PI, TURN),
 ];
 
-/** A closed polygon through `points`, in order. */
 export const polygon = (points: Point[]): Segment[] =>
     points.map((from, i) => line(from, points[(i + 1) % points.length]));
 
@@ -111,16 +104,12 @@ const isEmptyLine = (segment: Segment) =>
 
 /* ---------------- path data */
 
-/** A number for path data: three decimals, and never `-0`. */
+/** Three decimals, and never `-0`. */
 export const num = (n: number): string =>
     String(Math.round(n * 1000) / 1000 + 0);
 
 const at = ({ x, y }: Point) => `${num(x)} ${num(y)}`;
 
-/**
- * SVG path data for segments that chain end to start: one `M`, then an `L` or
- * an `A` per segment, closed with `Z` unless `open`.
- */
 export function pathOf(segments: Segment[], open = false): string {
     if (segments.length === 0) return "";
     const commands = [`M ${at(startOf(segments[0]))}`];
@@ -140,7 +129,6 @@ export function pathOf(segments: Segment[], open = false): string {
 
 /* ---------------- assembling a geometry */
 
-/** Everything a shape module works out; `outline` is derived from it. */
 export type ShapeDrawing = {
     parts: ShapePart[];
     segments: Segment[];
@@ -149,9 +137,8 @@ export type ShapeDrawing = {
 };
 
 /**
- * A finished geometry. It goes through a JSON round trip so that a computed
- * `-0` (from `cos` and `sin` of a quarter turn) is already `0`, and the
- * geometry deep-equals its own serialized copy in the engine report.
+ * The JSON round trip turns a computed `-0` into `0`, so the geometry
+ * deep-equals its serialized copy in the engine report.
  */
 export function finish(
     shape: Shape,
@@ -176,9 +163,8 @@ export function finish(
 /* ---------------- rays */
 
 /**
- * The parameters `t ≥ 0` at which the ray `origin + t·direction` meets any of
- * `segments`, in no particular order. A ray running along a straight segment
- * does not count as meeting it; it meets the segments at that one's ends.
+ * Every `t ≥ 0` where `origin + t·direction` meets `segments`, unordered. A ray
+ * along a line meets only the segments at its ends.
  */
 export function hits(
     segments: Segment[],
@@ -243,10 +229,8 @@ function hitArc(
 }
 
 /**
- * Where the ray from the box's center toward `toward` leaves the silhouette:
- * the edge end for an edge whose side is not chosen yet. The farthest hit
- * wins, so a ray that leaves Person's body and then crosses the head ends on
- * the head. Returns the center when `toward` is the center.
+ * The edge end for an edge whose side is not chosen yet. The farthest hit
+ * wins, so a ray that leaves Person's body and crosses the head ends there.
  */
 export function intersect(geometry: ShapeGeometry, toward: Point): Point {
     const center = point(geometry.width / 2, geometry.height / 2);
@@ -259,10 +243,8 @@ export function intersect(geometry: ShapeGeometry, toward: Point): Point {
 }
 
 /**
- * Where an edge end at `along` on `side` meets the silhouette, moving inward
- * from the bounding box perpendicular to the side (spec 10.5). Falls back to
- * the point on the bounding box when nothing is met, which only happens
- * outside the side's span.
+ * Moves inward from the bounding box, perpendicular to `side` (spec 10.5).
+ * Outside the side's span it can miss and stay on the box.
  */
 export function touch(
     geometry: ShapeGeometry,
@@ -284,26 +266,19 @@ export function touch(
 
 /* ---------------- spans */
 
-/** A shape module: what to draw in a `width` × `height` box. */
 export type ShapeBuilder = (
     width: number,
     height: number,
     strokeWidth: number,
 ) => ShapeDrawing;
 
-/**
- * The box a shape is drawn in, from its style's `width` and `height`, for a
- * shape whose box upstream derives rather than takes from the style.
- */
 export type SizeRule = (
     width: number,
     height: number,
 ) => { width: number; height: number };
 
-/** A square box as wide as the style: Circle, Diamond, Person and Robot. */
 export const squareFromWidth: SizeRule = (width) => ({ width, height: width });
 
-/** The same inset from both ends of every side: the straight sides of a rounded rectangle. */
 export const insetSpans = (
     width: number,
     height: number,
@@ -315,9 +290,6 @@ export const insetSpans = (
     left: span(inset, height - inset),
 });
 
-/**
- * The stretch of an ellipse's side within 45° of parallel to it: centered on
- * the side, `1/√2` of the radius either way.
- */
+/** Within 45° of parallel to the side: `1/√2` of the radius either way. */
 export const ellipseSpan = (center: number, radius: number): Span =>
     span(center - radius * Math.SQRT1_2, center + radius * Math.SQRT1_2);

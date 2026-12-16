@@ -76,6 +76,18 @@ const CASES = [
         [],
     ],
     [
+        "a license notice does not count",
+        "a.ts",
+        "/*\n * Derived from X.\n *\n * Copyright X. Licensed under the Apache License, Version 2.0.\n * More terms.\n */",
+        [],
+    ],
+    [
+        "an MIT notice does not count",
+        "a.js",
+        "/*\n * Copyright X.\n *\n * Permission is hereby granted, free of charge,\n * to any person.\n */",
+        [],
+    ],
+    [
         "a CSS block counts",
         "a.css",
         "/* One.\n   Two.\n   Three. */\na {}",
