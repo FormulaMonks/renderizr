@@ -1,17 +1,3 @@
-.claude/skills/verify-renderizr/scripts/cleanup.sh 1
-.claude/skills/verify-renderizr/scripts/doctor.sh 1
-.claude/skills/verify-renderizr/scripts/drive.mjs 1
-.claude/skills/verify-renderizr/scripts/launch.sh 1
-.github/actionlint.yaml 2
-.github/release.yml 1
-.github/workflows/ci.yml 16
-.github/workflows/codeql.yml 3
-.github/workflows/pages.yml 6
-.github/workflows/release.yml 10
-.github/workflows/renovate.yml 3
-.github/workflows/scorecard.yml 2
-architecture/scripts/merge.js 3
-architecture/scripts/themes.js 2
 test/acceptance-fixture.test.js 1
 test/acceptance.test.js 5
 test/activation-targets.test.js 2
@@ -110,4 +96,3 @@ test/unplaced.test.js 2
 test/view-types.test.js 1
 test/workspace-set.test.js 1
 test/workspace-trail.test.js 2
-vite.config.ts 2

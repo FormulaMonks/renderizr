@@ -1,51 +1,7 @@
 #!/usr/bin/env node
 /**
- * Drive a Renderizr page in headless Chrome through a list of steps, and
- * save what it saw as evidence.
- *
- *   node drive.mjs <run-dir> <steps.json | -> [--name <prefix>]
- *       [--size 1440x900] [--scheme light|dark]
- *
- * Run it from the repository root: it finds Chrome the way the repo's tests
- * do (test/support/browser.js, or CHROME_PATH). It talks to Chrome over the
- * DevTools protocol on a pipe, so it needs no dependency.
- *
- * Steps are a JSON array, run in order; the first failing step stops the run
- * and exits 1. `{{build}}`, `{{serve}}`, `{{dev}}` and `{{edit}}` in any string
- * expand to the URL launch.sh recorded in the run dir (`{{build}}` becomes a
- * file:// URL). The braces stay clear of JavaScript's `${}`.
- *
- *   { "open": "{{edit}}#/?page=diagrams&view=Container-001&mode=edit" }
- *   { "hash": "#/?page=docs&section=02-usage" }        set location.hash
- *   { "ready": true }            wait for the drawn view: [data-ready="true"]
- *                                and a canvas that holds still
- *   { "waitFor": "<js>" }        wait until the expression is truthy (30 s)
- *   { "click": "<css>" }         click the element's center; "shift": true
- *                                adds Shift (adds to an edit-mode selection)
- *   { "clickLabel": "Save and close" }  click [aria-label="..."]
- *   { "hover": "<css>" }         move the mouse over the element's center
- *                                without pressing (mouseover, :hover)
- *   { "drag": "<css>", "dx": 40, "dy": 0 }  press, move in steps, release
- *   { "key": "s", "code": "KeyS", "mods": ["Meta"] }  mods: Alt Ctrl Meta Shift
- *   { "eval": "<js>", "as": "name" }  save the value in results.json
- *   { "assert": "<js>", "message": "..." }  fail unless truthy
- *   { "links": "#adrs-graph", "highlighted": true, "expect": ["14>4 amend"] }
- *                                read the decision graph's links inside the
- *                                element as "<from>><to> <kind>", once
- *                                each: edge and join marks, and stretch
- *                                marks other than "reference" (one of those
- *                                only carries a lane up to a reference, so
- *                                its ends need not link);
- *                                "highlighted" keeps only lit ones; saves
- *                                them under "as" (default "links") and, with
- *                                "expect", fails unless they match in any
- *                                order
- *   { "shot": "name.png" }       screenshot of the viewport
- *   { "sleep": 500 }             only to let an animation end
- *
- * Evidence lands in <run-dir>/evidence/: each shot, <prefix>results.json
- * (every eval, every assert and the steps run) and <prefix>console.json
- * (console errors and uncaught exceptions the page raised).
+ * Drives a Renderizr page in headless Chrome through a list of steps and saves
+ * what it saw as evidence; SKILL.md lists the steps.
  */
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

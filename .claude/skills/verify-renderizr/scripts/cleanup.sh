@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-# Stop what this run started and drop its scratch state. Keeps the evidence.
-#
-#   cleanup.sh <run-dir>
-#
-# Stops each <mode>.pid's whole process group (the pid leads it), then
-# removes site/, edit/ and the pid files. evidence/ and the logs stay.
+# Stops what a run started and drops its scratch state, keeping evidence/ and
+# the logs. Usage: cleanup.sh <run-dir>
 set -uo pipefail
 
 run=${1:?run dir}
