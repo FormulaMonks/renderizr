@@ -133,6 +133,13 @@ import {
     type SequenceDrawing,
     type SequenceShape,
 } from "./sequence-graph";
+import {
+    centersName,
+    PROVIDER_BOUNDARY_PADDING,
+    providerBoundaryStyle,
+    providerEdgeStyle,
+    providerStyleOf,
+} from "./provider-style";
 
 export type { Bounds, ColorScheme, Labels, TargetKind };
 
@@ -822,6 +829,8 @@ function drawView(
               automaticLayout: { ...resolved.automaticLayout, ...calculate },
           }
         : resolved;
+    // A deployment view may ask for a provider style (ADR 34).
+    const provider = providerStyleOf(view);
     const animation = animationOf(model, view);
     if (view.image) {
         return {
@@ -1012,12 +1021,33 @@ function drawView(
                       mermaid.subgraphs.get(b.id),
                       colorScheme,
                   )
-                : boundaryStyle(model, b, colorScheme),
+                : provider
+                  ? providerBoundaryStyle(
+                        model,
+                        b,
+                        boundaryStyle(model, b, colorScheme),
+                        colorScheme,
+                        provider,
+                    )
+                  : boundaryStyle(model, b, colorScheme),
         ]),
     );
+    const resolvedBoundaries = new Map(view.boundaries.map((b) => [b.id, b]));
     const inputs = boundaryInputs(model, view.boundaries, styles, labels).map(
         (input) =>
-            mermaid ? { ...input, padding: MERMAID_GROUP_PADDING } : input,
+            mermaid
+                ? { ...input, padding: MERMAID_GROUP_PADDING }
+                : provider
+                  ? {
+                        ...input,
+                        padding: PROVIDER_BOUNDARY_PADDING,
+                        bandAtTop: true,
+                        centerName: centersName(
+                            provider,
+                            resolvedBoundaries.get(input.id)!,
+                        ),
+                    }
+                  : input,
     );
     const keys = edgeKeys(view.relationships, drawn);
     const edges: EdgeDraft[] = [];
@@ -1045,7 +1075,7 @@ function drawView(
         const to = drawn.get(toId);
         if (!from || !to) continue;
         const line = mermaid?.edges.get(placed.id);
-        const style: MermaidEdgeStyle =
+        const found: MermaidEdgeStyle =
             mermaid && line
                 ? mermaidEdgeStyle(model, mermaid, line, colorScheme)
                 : findRelationshipStyle(
@@ -1060,6 +1090,15 @@ function drawView(
                       [],
                       perspective,
                   );
+        const style = provider
+            ? providerEdgeStyle(
+                  model,
+                  relationship,
+                  found,
+                  colorScheme,
+                  provider,
+              )
+            : found;
         // Only a dynamic view tells its own story about a relationship. The
         // descriptions toggle is for elements: an edge keeps its description.
         const description = style.description
@@ -1540,7 +1579,11 @@ function layOutView(
         parent,
         boundaries,
         vertices: layout.edges,
-        gap: mermaid ? MERMAID_GROUP_PADDING : BOUNDARY_PADDING,
+        gap: mermaid
+            ? MERMAID_GROUP_PADDING
+            : providerStyleOf(view)
+              ? PROVIDER_BOUNDARY_PADDING
+              : BOUNDARY_PADDING,
         rankAxis:
             rankDirection === "LeftRight" || rankDirection === "RightLeft"
                 ? "x"

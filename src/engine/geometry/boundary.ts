@@ -134,6 +134,13 @@ export type BoundaryInput = {
     /** Ids of the elements and boundaries drawn directly inside it. */
     children: string[];
     label: BoundaryLabel;
+    /** The band runs along the top, as a provider boundary's (ADR 34). */
+    bandAtTop?: boolean;
+    /**
+     * The icon, name and metadata sit centered across the band, as a
+     * boundary style that says `centered` puts them, not at its left.
+     */
+    centerName?: boolean;
 };
 
 /** Lines of text set at one size, with the top-left of the first line. */
@@ -143,7 +150,7 @@ export type TextBlock = Bounds & { lines: string[]; fontSize: number };
 export type DerivedBoundary = Bounds & {
     id: string;
     children: string[];
-    /** The band along the bottom, which carries the label. */
+    /** The band along the bottom, or the top, which carries the label. */
     band: Bounds;
     name: TextBlock;
     metadata?: TextBlock;
@@ -343,6 +350,48 @@ function layoutBand(
 }
 
 /**
+ * A band's icon, name and metadata moved as one block to the middle of a
+ * band `width` wide, each text block narrowed to its widest line. Lines
+ * stay start-aligned inside the block, so the page and the export draw them
+ * where the geometry says. Unchanged without a width.
+ */
+function centered(
+    band: ReturnType<typeof layoutBand>,
+    width: number | undefined,
+    measure: MeasureText,
+): ReturnType<typeof layoutBand> {
+    if (width === undefined) return band;
+    const widest = (block: TextBlock | undefined, bold: boolean) =>
+        block
+            ? Math.max(
+                  0,
+                  ...block.lines.map((line) =>
+                      measure(line, block.fontSize, bold),
+                  ),
+              )
+            : 0;
+    const text = Math.min(
+        band.name.width,
+        Math.max(widest(band.name, true), widest(band.metadata, false)),
+    );
+    const start = band.iconBox?.x ?? band.name.x;
+    const block = band.name.x - start + text;
+    const shift = Math.max(0, (width - block) / 2 - start);
+    const move = <T extends Bounds>(box: T): T => ({
+        ...box,
+        x: box.x + shift,
+    });
+    return {
+        ...band,
+        name: { ...move(band.name), width: text },
+        ...(band.metadata && {
+            metadata: { ...move(band.metadata), width: text },
+        }),
+        ...(band.iconBox && { iconBox: move(band.iconBox) }),
+    };
+}
+
+/**
  * Derive every boundary's box from the drawn `elements`, deepest first: a
  * boundary inside another is derived before it, and its box is one of the
  * outer one's children. A boundary none of whose children are drawn is left
@@ -374,16 +423,30 @@ export function deriveBoundaries(
             around.width + 2 * padding,
             minimumWidth(input.label, measure),
         );
-        const bandTop = around.height + 2 * padding;
-        const band = layoutBand(input.label, width, bandTop, measure);
+        const bandTop = input.bandAtTop
+            ? BAND_MARGIN
+            : around.height + 2 * padding;
+        const band = centered(
+            layoutBand(input.label, width, bandTop, measure),
+            input.centerName ? width : undefined,
+            measure,
+        );
+        // On top, the band takes a margin above as well as below its text,
+        // and the children keep their padding under it.
+        const above = input.bandAtTop ? BAND_MARGIN + band.band.height : 0;
         const boundary: DerivedBoundary = {
             id: input.id,
             children: input.children,
             x: around.x - padding,
-            y: around.y - padding,
+            y: around.y - padding - above,
             width,
-            height: bandTop + band.band.height,
+            height: input.bandAtTop
+                ? above + around.height + 2 * padding
+                : bandTop + band.band.height,
             ...band,
+            ...(input.bandAtTop && {
+                band: { x: 0, y: 0, width, height: above },
+            }),
         };
         derived.set(input.id, boundary);
         return boundary;
