@@ -16,6 +16,8 @@ References [10. Place unplaced elements around a stored layout](0010-place-unpla
 
 References [16. Open workspace.dsl through Structurizr's merge](0016-open-workspace-dsl-through-structurizrs-merge.md): each good run hands the writer a merged workspace.
 
+Referenced by [34. Draw deployment views in provider styles](0034-draw-deployment-views-in-provider-styles.md).
+
 ## Context
 
 A workspace has to open the same way in Structurizr and in Renderizr, so edit mode saves only the layout fields Structurizr defines: element `x` and `y`; relationship `vertices`, `routing`, `position` and `jump`; view `dimensions` and `paperSize`. Structurizr Local rewrites the whole workspace on every DSL parse and every save, through Jackson, the Java JSON library behind Structurizr's writer, and builds read the model from `workspace.json`. Local also writes when the author edits nothing: opening a view stores default `dimensions`, random positions and Dagre layouts. And a Local page loaded before a DSL edit can autosave later and hide that edit.
