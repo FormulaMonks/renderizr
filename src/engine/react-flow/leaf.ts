@@ -165,9 +165,9 @@ export function leafSize(
     const widest = Math.max(leaf.icon ? ICON_SIZE : 0, text.widest);
     const label = (leaf.icon ? ICON_SIZE + ICON_TOP_GAP : 0) + text.height;
     const row = leaf.indicators ? INDICATOR_ROW_HEIGHT : 0;
-    const width = Math.ceil(
-        Math.min(widest, column) + 2 * SIDE_PADDING + LEAF_SLACK,
-    );
+    // Unrounded: rounding up turns the hundredths a browser and the CLI
+    // measure apart by into a whole unit of layout.
+    const width = Math.min(widest, column) + 2 * SIDE_PADDING + LEAF_SLACK;
     const height = Math.ceil(label + row + 2 * ICON_TOP_GAP);
     const top = ICON_TOP_GAP - LEAF_SLACK;
     return {
