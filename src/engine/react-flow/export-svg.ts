@@ -19,6 +19,7 @@ import type { TargetKind } from "../../model";
 import type { Bounds } from "../geometry/bounds";
 import type { MeasureText, TextBlock } from "../geometry/boundary";
 import { wrapLines } from "../geometry/boundary";
+import { wrapLeafLines } from "./leaf";
 import { rgbColors } from "../geometry/color";
 import { EDGE_LABEL_PADDING, TECHNOLOGY_GAP } from "../geometry/edge-label";
 import {
@@ -178,7 +179,9 @@ function textLines(block: Lines, text: TextSetting): string {
 
 /**
  * `text` wrapped at `width` the way CSS `overflow-wrap: break-word` does:
- * between words, and inside a word that is wider than the column.
+ * between words, and inside a word that is wider than the column. With
+ * `hyphens`, also after a hyphen inside a word, as the page breaks an
+ * icon-only element's text (`leaf.ts`).
  */
 function wrap(
     text: string,
@@ -186,8 +189,16 @@ function wrap(
     fontSize: number,
     bold: boolean,
     measure: MeasureText,
+    hyphens = false,
 ): string[] {
-    return wrapLines(text, width, fontSize, bold, measure).flatMap((line) => {
+    const lines = (hyphens ? wrapLeafLines : wrapLines)(
+        text,
+        width,
+        fontSize,
+        bold,
+        measure,
+    );
+    return lines.flatMap((line) => {
         if (measure(line, fontSize, bold) <= width) return [line];
         const pieces: string[] = [];
         let piece = "";
@@ -316,9 +327,17 @@ function elementLabel(element: ElementBox, text: TextSetting): string {
             nameSize,
             nameBold,
             measure,
+            element.iconOnly,
         );
         const metadata = metadataText
-            ? wrap(metadataText, width, metadataSize, false, measure)
+            ? wrap(
+                  metadataText,
+                  width,
+                  metadataSize,
+                  false,
+                  measure,
+                  element.iconOnly,
+              )
             : [];
         return {
             name,

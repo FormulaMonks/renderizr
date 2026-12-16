@@ -350,3 +350,42 @@ test("the notice names one element in the singular, and none with no names", () 
     );
     assert.equal(fallbackIconNotice("Live", []), undefined);
 });
+
+/* ---------------------------------------------------------------- export */
+
+test("the export breaks an icon-only name after its hyphens, as the page does", async () => {
+    const { exportSvg } = await importSrc("engine/react-flow/export-svg");
+    const { exportFrame } = await importSrc("engine/geometry/canvas");
+    const graph = graphOf(workspace("aws"));
+    const { svg } = exportSvg({
+        graph,
+        frame: exportFrame(undefined, graph.bounds),
+        titleBlock: { view: "Live", description: "", user: "", modified: "" },
+        text: {
+            measure: estimateText,
+            ascent: 0.9,
+            descent: 0.22,
+            family: "Helvetica, Arial, sans-serif",
+            fontFaces: "",
+        },
+    });
+    const web = svg.match(
+        /data-element-id="6"[\s\S]*?data-label="name">(.*?)<\/g>/,
+    );
+    assert.ok(web, "the web element's name");
+    const lines = [...web[1].matchAll(/<text [^>]*>(.*?)<\/text>/g)].map(
+        ([, line]) => line,
+    );
+    const box = element(graph, "6");
+    assert.deepEqual(
+        lines,
+        wrapLeafLines(
+            box.name,
+            box.content.width - 2 * SIDE_PADDING,
+            25.25,
+            true,
+            estimateText,
+        ),
+    );
+    for (const line of lines.slice(0, -1)) assert.match(line, /-$/);
+});
