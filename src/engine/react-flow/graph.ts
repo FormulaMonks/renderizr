@@ -1365,6 +1365,8 @@ function drawView(
                 y: b.y + b.band.y,
             })),
         ],
+        // Parallel edges in a provider view share short runs (ADR 34).
+        provider !== undefined,
     );
     const routed: EdgeLine[] = edges.map(
         (
