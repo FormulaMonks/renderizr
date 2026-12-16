@@ -1,7 +1,6 @@
 /**
- * `src/model/view-style.js`: the view property `renderizr.style` a
- * deployment view opts into a provider style with, and the warnings the
- * build, `pnpm dev`, edit mode and `renderizr export` print for it.
+ * `src/model/view-style.js`: the view property `renderizr.style` and the
+ * warnings every entry point prints for it.
  */
 
 import assert from "node:assert/strict";

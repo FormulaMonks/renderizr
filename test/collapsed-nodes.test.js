@@ -1,7 +1,6 @@
 /**
  * `src/engine/react-flow/collapse.ts`: under a provider style (ADR 34) a
- * service node with one drawn child folds into that child, a collapsed
- * node, and the element draws in its place.
+ * collapsed node draws as the one element it wraps.
  */
 
 import assert from "node:assert/strict";
@@ -37,11 +36,8 @@ const instance = (id, containerId, relationships = []) => ({
 });
 
 /**
- * An AWS region holding:
- * - `Amazon RDS` (`rds`) > `MySQL` (untagged, `mysql`) > `Orders DB` (11),
- * - `Web` (10) in an untagged `Web host`,
- * with relationships from `Web` to the RDS node (20), to `Orders DB` (21)
- * and from `Orders DB` to the MySQL node (22).
+ * An AWS region: `Amazon RDS` > `MySQL` > `Orders DB` (11), and `Web` (10)
+ * in `Web host`, with relationships 20 (to RDS), 21 and 22 (to MySQL).
  */
 function awsWorkspace({
     style = "aws",
@@ -183,7 +179,7 @@ const boundaryIds = (graph) => graph.boundaries.map((b) => b.id).sort();
 
 /* --------------------------------------------------------------- the rules */
 
-test("a service node with one drawn child that is not a boundary collapses into it", () => {
+test("a deployment node whose provider tag names no boundary style, with one drawn child that is not a boundary, collapses into it", () => {
     const graph = graphOf(awsWorkspace());
     assert.deepEqual(boundaryIds(graph), ["host", "region"]);
     assert.ok(element(graph, "11"), "the element draws in its place");
@@ -200,7 +196,7 @@ test("a service node with one drawn child that is not a boundary collapses into 
     assert.ok(!view.elements.some((e) => e.id === "rds" || e.id === "mysql"));
 });
 
-test("an untagged runtime node collapses only as a service node's only child", () => {
+test("an untagged runtime node collapses only as the only child of a node that collapses", () => {
     const { collapsed } = collapsedOf(awsWorkspace());
     assert.deepEqual(
         collapsed.get("11").map((node) => node.name),
@@ -210,7 +206,7 @@ test("an untagged runtime node collapses only as a service node's only child", (
     assert.ok(boundaryIds(graphOf(awsWorkspace())).includes("host"));
 });
 
-test("a service node whose only child is still a boundary stays one", () => {
+test("a deployment node whose only child is still a boundary stays one", () => {
     const workspace = awsWorkspace();
     const mysql = workspace.model.deploymentNodes[0].children[0].children[0];
     mysql.containerInstances.push(instance("12", "2"));
@@ -288,7 +284,7 @@ function serverWorkspace(children) {
     };
 }
 
-test("a service node with several drawn children stays a boundary in the fallback boundary style, its icon in the band", () => {
+test("a deployment node with several drawn children stays a boundary in the fallback boundary style, its icon in the band", () => {
     const graph = graphOf(serverWorkspace(["2", "3"]));
     const server = graph.boundaries.find((b) => b.id === "server");
     assert.ok(server, "the server stays a boundary");
@@ -300,20 +296,24 @@ test("a service node with several drawn children stays a boundary in the fallbac
 
 /* --------------------------------------------------------------- the element */
 
-test("the element keeps its name, and its metadata line names the collapsed nodes outermost first", () => {
+test("the element keeps its name, and its description line names the collapsed nodes outermost first", () => {
     const orders = element(graphOf(awsWorkspace()), "11");
     assert.equal(orders.name, "Orders DB");
     assert.equal(orders.metadata, "Amazon RDS / MySQL");
 });
 
-test("the technologies toggle hides the collapsed nodes' line", () => {
+test("the collapsed nodes' line shows whatever the technologies toggle says", () => {
     const graph = buildGraph(
         new WorkspaceModel(awsWorkspace()),
         "Live",
         "light",
         { ...LABELS, technologies: false },
     );
-    assert.equal(element(graph, "11").metadata, "");
+    assert.equal(
+        element(graph, "11").metadata,
+        "Amazon RDS / MySQL",
+        "the line stands for collapsed nodes, so it stays",
+    );
 });
 
 test("the element takes the innermost tagged node's icon when it has none", () => {
@@ -392,7 +392,7 @@ test("the element keeps its own activation targets; a collapsed node offers none
 
 /* ------------------------------------------------------------ icon-only */
 
-test("a collapsed element's fitted box measures its ×N name and its metadata line", async () => {
+test("a collapsed element's fitted box measures its ×N name and its description line", async () => {
     const { leafSize } = await importSrc("engine/react-flow/leaf");
     const { estimateText } = await importSrc("engine/geometry/boundary");
     const orders = element(

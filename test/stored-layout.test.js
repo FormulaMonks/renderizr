@@ -1,8 +1,6 @@
 /**
  * Stored layout in a provider view (ADR 17, ADR 34): `x` and `y` stay the
- * top-left of an element's box, a box 240 wide with its icon centered
- * `ICON_TOP_GAP` below its top and its name below. Layout, boundaries and
- * edit mode's selection go by the fitted box around the icon and name.
+ * top-left of a 240-wide box whose icon sits a fixed gap below its top.
  */
 
 import assert from "node:assert/strict";
@@ -48,11 +46,8 @@ const instance = (id, containerId, relationships = []) => ({
 const DEPLOYMENT_NODES = ["region", "rds", "mysql", "host"];
 
 /**
- * An AWS region holding `Amazon RDS` (`rds`) > `MySQL` (`mysql`) >
- * `Orders DB` (11), which collapses into the database, and `Web` (10), with
- * a long name, in an untagged `Web host` (`host`), with an edge from `Web`
- * to `Orders DB`. `replica` adds a second instance to `MySQL`, so nothing
- * collapses there.
+ * An AWS region: `Amazon RDS` > `MySQL` > `Orders DB` (11) collapses, and
+ * `Web` (10) sits in `Web host`; `replica` stops the collapse.
  */
 function workspace({ style = "aws", coordinates, replica = false } = {}) {
     const ids = [...DEPLOYMENT_NODES, "10", "11", ...(replica ? ["12"] : [])];

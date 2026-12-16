@@ -10,6 +10,12 @@ export type Size = { width: number; height: number };
 /** A box in model units: top-left corner, width and height. */
 export type Bounds = { x: number; y: number; width: number; height: number };
 
+/**
+ * A box and how far below its top its middle line sits: its icon's center
+ * in a provider view (ADR 34), half its height when left out.
+ */
+export type MiddleBounds = Bounds & { middle?: number };
+
 /** The box around `boxes`, or undefined when there are none. */
 export function boundsOf(boxes: readonly Bounds[]): Bounds | undefined {
     if (!boxes.length) return undefined;

@@ -1,9 +1,6 @@
 /**
- * Group-first layout (ADR 34, amending ADR 4): a deployment view with a
- * provider style lays each boundary's children out on their own, deepest
- * first, and places the boundary as one node of its parent's layout, lined
- * up on icons. The router draws every edge. Every other view keeps Dagre's
- * compound mode.
+ * Group-first layout (ADR 34, amending ADR 4): each boundary lays out its
+ * children on their own, deepest first, lined up on icons.
  */
 
 import assert from "node:assert/strict";
@@ -49,9 +46,8 @@ const instance = (id, containerId, relationships = []) => ({
 });
 
 /**
- * A live region holding a public subnet (a load balancer and a web server)
- * and a private subnet (an API with a long kebab-case name and its
- * database), with edges load balancer → web → API → database.
+ * A region with a public subnet (load balancer, web) and a private one (a
+ * kebab-case API, database), edges load balancer → web → API → database.
  */
 function workspace({ style = "aws", coordinates } = {}) {
     const ids = ["1", "2", "3", "10", "11", "12", "13", "14"];

@@ -32,7 +32,7 @@ views {
 - **Collapsed nodes.** A deployment node draws as the one element it wraps (see [Collapsed nodes](#collapsed-nodes)).
 - **Edges** route at right angles, solid and thin, in the provider style's edge color, else its text color.
 - **Layout.** Automatic layout lays out each boundary's children on their own, deepest first, and lines neighbors up on their icons. Rank, node and edge separations scale by 120/450, so the default 300 becomes 80. A stored layout keeps `x` and `y` as the top left of the element's box, which is 240 wide with its icon centered a fixed gap below the top, so equal `y` lines up icons. In edit mode, middle align, the middle snapping guide and vertical distribute work on icon centers.
-- **Colors.** A deployment node's stroke, border, fill and text color come from the themes first, then from the catalog, then from the workspace's own element styles. Your own style for a tag wins over the catalog.
+- **Colors.** A deployment node's stroke, border, fill and text color, an element's text color and an edge's style come from the themes and the workspace's styles on Structurizr's built-in tags (`Element`, `Deployment Node`, `Infrastructure Node`, `Container Instance`, `Software System Instance`, `Relationship` and the rest Structurizr adds) first, then from the catalog, then from the workspace's styles on your own tags. A style on a tag you gave wins over the catalog; a style on `Element` or `Relationship` does not.
 
 Every other view draws as before. On every view, C4 included, an icon on the dark scheme takes a `colorScheme: "Dark"` icon first; else an SVG drawn in `currentColor` takes the element's text color, and an SVG drawn in dark colors only sits on a light tile.
 
@@ -47,7 +47,7 @@ Every other view draws as before. On every view, C4 included, an icon on the dar
 
 - **What collapses.** A deployment node with a service tag of a listed provider style, and exactly one drawn child that is not itself a boundary, draws as that child. An untagged runtime node that is its only child collapses with it: `Cloud SQL > PostgreSQL 16 > Orders Database` draws as `Orders Database`.
 - **What stays a boundary.** A node with a service tag and several drawn children stays a boundary in its catalog's fallback boundary style, with its service icon in the band.
-- **The element** keeps its own name. Its metadata line names the nodes it stands for, outermost first, joined by a slash with a space on each side (`Amazon RDS / MySQL`). It keeps its own icon, else takes the innermost tagged node's icon. When a node it stands for has more than one instance, `×N` follows its name, from the outermost node with a count.
+- **The element** keeps its own name. Its description line names the nodes it stands for, outermost first, joined by a slash with a space on each side (`Amazon RDS / MySQL`). It keeps its own icon, else takes the innermost tagged node's icon. When a node it stands for has more than one instance, `×N` follows its name, from the outermost node with a count.
 - **Relationships** that end at a collapsed node move to its element. One that would loop back to the same element drops.
 - **Interaction.** The element keeps its own activation targets. A collapsed node offers none, as a boundary offers none.
 - **Stored layout.** The element holds the coordinates. When a view stops collapsing a node, the element keeps its place and the boundary forms around it.

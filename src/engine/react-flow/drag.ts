@@ -1,8 +1,6 @@
 /**
- * Dragging elements in edit mode (spec 9.1, 10.1, ADR 18), as plain
- * functions over a built graph. A drag moves elements inside the island frame
- * by frame and never crosses the contract; its drop becomes one layout change
- * for the page, which hands the layout back or lets the drop revert.
+ * Dragging elements in edit mode (spec 9.1, 10.1, ADR 18). Frames stay inside
+ * the island; only the drop crosses the contract, as one layout change.
  */
 
 import type {
@@ -17,14 +15,11 @@ import type { Graph } from "./graph";
 
 const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
 
-/** Where each dragged element is now, by element id. */
 export type DragPositions = ReadonlyMap<string, Point>;
 
 /**
- * The edited layout a drag frame draws: every element of `graph` where it is
- * drawn, the dragged ones where the pointer has them. Naming every element
- * keeps a view without coordinates, or with unplaced elements, from being
- * laid out again around the drag.
+ * Names every element, so a view with unplaced elements is not laid out
+ * again around the drag.
  */
 export function dragLayout(
     graph: Graph,
@@ -38,10 +33,8 @@ export function dragLayout(
 }
 
 /**
- * The stored vertices of every relationship of `graph` whose two ends
- * `positions` moves by the same amount, moved along with them, by
- * relationship key; `undefined` when there are none. Other vertices stay
- * (spec 12.3).
+ * Moves stored vertices only when both ends move by the same amount (spec
+ * 12.3).
  */
 export function carriedRoutes(
     graph: Graph,
@@ -72,20 +65,12 @@ export function carriedRoutes(
     return carried;
 }
 
-/** `point` as it would be saved: whole units, never on (0,0). */
 const saved = ({ x, y }: Point) =>
     offOrigin({ x: Math.round(x) || 0, y: Math.round(y) || 0 });
 
 /**
- * The layout change a drop on view `view` makes, or `null` when nothing
- * moved. `graph` is the view as drawn before the drag and `edited` its
- * edited layout.
- *
- * `before` holds what the engine drew, computed positions included. The
- * first change to a view (one whose edited layout doesn't place every
- * element) carries every element and the canvas, so the view looks the same
- * after a reload and its first save writes its canvas (spec 7.3, 14); a
- * later one carries only the elements that moved.
+ * A view's first change carries every element and the canvas, so it looks the
+ * same after a reload (spec 7.3, 14); later ones carry only what moved.
  */
 export function dropChange(
     view: string,

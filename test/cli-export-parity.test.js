@@ -43,7 +43,7 @@ import {
     writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { after, test } from "node:test";
 import { Resvg } from "@resvg/resvg-js";
 import { PNG } from "pngjs";
@@ -56,6 +56,7 @@ import { exportFileName } from "../src/components/export-name.js";
 import {
     BROWSERS,
     mapLimit,
+    PROVIDER_SET,
     prepareWorkspace,
     viewKeys,
     viewUrl,
@@ -103,6 +104,9 @@ const FIXTURES = [
     "mermaid-sequence",
     // Views under a perspective, and one that carries none of it.
     "perspectives",
+    // Deployment views in each provider style (ADR 34): icon-only elements,
+    // boundary styles and the light tile behind all-dark icons.
+    ...PROVIDER_SET.map(({ source }) => basename(source, ".json")),
 ];
 /** The perspectives each fixture also exports under, beside none. */
 const PERSPECTIVES = { perspectives: ["Security", "Ownership"] };
@@ -123,6 +127,23 @@ const TOLERANCE = 0.1;
  */
 const MACOS_DIFFERENCES = new Set(
     process.platform === "darwin" ? ["mermaid-flowchart Inter signup"] : [],
+);
+
+/**
+ * Provider fixtures whose Arimo views differ on macOS: Chrome there sets
+ * "Storefront" in Arimo bold at 25.25 px 0.9 px wider, and boxes fit names.
+ */
+const MACOS_ARIMO_DIFFERENCES = new Set(
+    process.platform === "darwin"
+        ? [
+              "google-cloud-provider-style",
+              "azure-provider-style",
+              "oracle-cloud-provider-style",
+              "kubernetes-provider-style",
+              "openshift-provider-style",
+              "self-hosted-provider-style",
+          ]
+        : [],
 );
 
 /** The page's locale, pinned to Node's so both date the title block alike. */
@@ -638,7 +659,9 @@ test("the CLI's SVG and PNG match the toolbar's for every view kind, scheme, per
 }, async () => {
     requireChrome();
     const cases = FIXTURES.flatMap((fixture) =>
-        FONTS.map((font) => ({ fixture, font })),
+        FONTS.filter(
+            (font) => font !== "Arimo" || !MACOS_ARIMO_DIFFERENCES.has(fixture),
+        ).map((font) => ({ fixture, font })),
     );
     const results = await compareCases(cases, new Date(), { png: true });
     for (const { fixture, font, compared } of results)

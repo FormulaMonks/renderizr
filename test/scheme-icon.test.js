@@ -1,7 +1,6 @@
 /**
- * `src/engine/react-flow/scheme-icon.ts`: an icon drawn in `currentColor`
- * takes the text color around it, and an icon whose every paint is dark sits
- * on a light tile on the dark canvas, its colors untouched.
+ * `src/engine/react-flow/scheme-icon.ts`: `currentColor` icons take the text
+ * color, and all-dark icons sit on a light tile on the dark canvas.
  */
 
 import assert from "node:assert/strict";
@@ -34,6 +33,22 @@ test("a currentColor icon replaces the color its root already sets", () => {
     const svg = svgOf(schemeIcon(icon, "#FFFFFF", "light").src);
     assert.match(svg, /color="#FFFFFF"/);
     assert.doesNotMatch(svg, /color="#000000"/);
+});
+
+test("a currentColor icon replaces a color set after its other attributes", () => {
+    const icon = uri(
+        TABLER.replace('fill="none"', 'fill="none" color="#000000" data-x="1"'),
+    );
+    const svg = svgOf(schemeIcon(icon, "#FFFFFF", "light").src);
+    const root = svg.slice(0, svg.indexOf(">") + 1);
+    assert.equal(
+        root.match(/\scolor=/g)?.length,
+        1,
+        `expected one color attribute on the root, got ${root}`,
+    );
+    assert.match(root, /color="#FFFFFF"/, "the root takes the text color");
+    for (const kept of ['viewBox="0 0 24 24"', 'fill="none"', 'data-x="1"'])
+        assert.ok(root.includes(kept), `the root keeps ${kept}: ${root}`);
 });
 
 test("a currentColor icon in base64 is recolored too", () => {

@@ -1,7 +1,6 @@
 /**
- * `src/engine/react-flow/provider-style.ts`: the catalogs a deployment view
- * draws its boundary styles from under `renderizr.style` (ADR 34), how a
- * deployment node matches one, and how the React Flow engine draws them.
+ * `src/engine/react-flow/provider-style.ts`: the catalogs (ADR 34), how a
+ * deployment node matches a boundary style, and how the engine draws them.
  */
 
 import assert from "node:assert/strict";
@@ -116,7 +115,7 @@ test("every theme spelling of a boundary style matches it", () => {
     }
 });
 
-test("a service node of a catalog with a fallback boundary style takes it; AWS has none", () => {
+test("a node whose provider tag names no boundary style takes its catalog's fallback boundary style; AWS has none", () => {
     assert.equal(
         matched("aws", node(["Amazon Web Services - EC2"])),
         undefined,
@@ -188,12 +187,27 @@ test("the first listed provider style whose prefix a tag carries gives the bound
     assert.deepEqual(matched("aws, kubernetes", both), AWS_REGION);
 });
 
+test("the first listed provider style whose prefix a tag carries resolves the node within its own catalog", () => {
+    const both = node([
+        "Amazon Web Services - Amazon EC2",
+        "Kubernetes - cluster",
+    ]);
+    assert.equal(
+        matched("aws, kubernetes", both),
+        undefined,
+        "AWS claims the node and has no boundary style or fallback for EC2",
+    );
+    assert.deepEqual(
+        matched("kubernetes, aws", both),
+        matched("kubernetes", node(["Kubernetes - cluster"])),
+    );
+});
+
 /* ---------------------------------------------------------------- drawing */
 
 /**
- * A deployment view of an AWS VPC holding one subnet with a container
- * instance in it, and a second instance outside, styled by `styles` and
- * asking for `style`.
+ * An AWS VPC holding one subnet with a container instance, and a second
+ * instance outside, styled by `styles` and asking for `style`.
  */
 function vpcWorkspace(style, styles = [], relationshipStyles = []) {
     return {
@@ -422,6 +436,21 @@ test("the first listed provider style gives names and edges", () => {
     assert.equal(graph.edges[0].color, "#4C4C4C");
 });
 
+test("a deployment node with no boundary style keeps its theme fill and colors", () => {
+    const styled = {
+        tag: "Deployment Node",
+        stroke: "#111111",
+        background: "#222222",
+        color: "#333333",
+        border: "Dotted",
+        fromTheme: true,
+    };
+    const plain = boundary(graphOf(vpcWorkspace(undefined, [styled])), "8");
+    const host = boundary(graphOf(vpcWorkspace("aws", [styled])), "8");
+    for (const key of ["stroke", "background", "color", "border"])
+        assert.equal(host[key], plain[key], `${key} stays the theme's`);
+});
+
 /* ------------------------------------------------------- color precedence */
 
 const VPC_TAG = "Amazon Web Services - VPC";
@@ -454,7 +483,7 @@ test("the workspace's own style beats the catalog, attribute by attribute", () =
             vpcWorkspace("aws", [
                 { tag: VPC_TAG, stroke: "#111111", fromTheme: true },
                 { tag: VPC_TAG, background: "#EEEEEE", border: "Dotted" },
-                { tag: "Deployment Node", color: "#123456" },
+                { tag: VPC_TAG, color: "#123456" },
             ]),
         ),
         "4",
@@ -465,18 +494,48 @@ test("the workspace's own style beats the catalog, attribute by attribute", () =
     assert.equal(vpc.color, "#123456");
 });
 
-test("the workspace's own relationship style beats the catalog's edges", () => {
-    const [edge] = graphOf(
-        vpcWorkspace(
-            "aws",
-            [],
-            [
-                { tag: "Relationship", color: "#111111", fromTheme: true },
-                { tag: "Relationship", color: "#ABCDEF" },
-            ],
+test("a workspace style on a built-in tag ranks below the catalog", () => {
+    const vpc = boundary(
+        graphOf(
+            vpcWorkspace("aws", [
+                { tag: "Element", stroke: "#111111", border: "Dotted" },
+                { tag: "Deployment Node", color: "#123456" },
+            ]),
         ),
-    ).edges;
-    assert.equal(edge.color, "#ABCDEF");
+        "4",
+    );
+    assert.equal(vpc.stroke, "#8C4FFF", "Element's stroke loses");
+    assert.equal(vpc.border, "Solid", "Element's border loses");
+    assert.equal(vpc.color, "#232F3E", "Deployment Node's color loses");
+});
+
+test("a workspace style on an author's own tag beats the catalog", () => {
+    const workspace = vpcWorkspace("aws", [
+        { tag: "Production", stroke: "#123456" },
+    ]);
+    workspace.model.deploymentNodes[0].tags += ",Production";
+    assert.equal(boundary(graphOf(workspace), "4").stroke, "#123456");
+});
+
+test("the workspace's own relationship style beats the catalog's edges, on the author's own tags only", () => {
+    const styled = (styles) => {
+        const workspace = vpcWorkspace("aws", [], styles);
+        workspace.model.softwareSystems[0].containers[0].relationships[0].tags =
+            "Relationship,Sync";
+        return graphOf(workspace).edges[0];
+    };
+    assert.equal(
+        styled([{ tag: "Relationship", color: "#ABCDEF" }]).color,
+        "#232F3E",
+        "a style on the built-in Relationship tag loses",
+    );
+    assert.equal(
+        styled([
+            { tag: "Relationship", color: "#111111", fromTheme: true },
+            { tag: "Sync", color: "#ABCDEF" },
+        ]).color,
+        "#ABCDEF",
+    );
 });
 
 /* ----------------------------------------------------- views left alone */

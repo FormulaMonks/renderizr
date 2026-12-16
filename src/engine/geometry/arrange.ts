@@ -5,15 +5,11 @@
  * of every element it moves, in whole units, and leaves the rest out.
  */
 
-import type { Bounds } from "./bounds";
+import type { MiddleBounds } from "./bounds";
 import type { Point } from "./shapes/types";
 
-/**
- * An element's box in model units, with its id, and how far below its top
- * its middle line sits: its icon's center in a provider view (ADR 34),
- * half its height when left out.
- */
-export type ArrangedBox = Bounds & { id: string; middle?: number };
+/** An element's box in model units, with its id and its middle line. */
+export type ArrangedBox = MiddleBounds & { id: string };
 
 /** Where align lines the selection up (spec 13.1). */
 export type AlignEdge =
@@ -68,11 +64,8 @@ function place(
 }
 
 /**
- * Align `boxes` on `edge` (spec 13.1). Left, right, top and bottom line the
- * selection up with its outermost element on that side, whichever it is;
- * the horizontal and vertical centers line it up with the first, the
- * reference element. The vertical center is each box's middle line, so a
- * provider view lines up icon centers. Nothing moves below `ALIGN_MINIMUM`.
+ * Align `boxes` on `edge` (spec 13.1): sides with the outermost element,
+ * centers with the first; the vertical center is each box's middle line.
  */
 export function align(
     boxes: readonly ArrangedBox[],
@@ -95,13 +88,8 @@ export function align(
 }
 
 /**
- * Distribute `boxes` along `axis` (spec 13.2): the outermost two by
- * position stay, and the others move so the gaps between neighbors are
- * equal, edge to edge. Neighbors go by position, a tie by selection order,
- * and the selection order itself is left alone. In a provider view, where
- * the boxes carry their middle lines, vertical distribute spaces those
- * (their icon centers) evenly instead. Nothing moves below
- * `DISTRIBUTE_MINIMUM`.
+ * Distribute `boxes` along `axis` (spec 13.2) with equal gaps between the
+ * outermost two; vertically, icon centers when boxes carry a middle line.
  */
 export function distribute(
     boxes: readonly ArrangedBox[],
@@ -140,10 +128,10 @@ function distributeMiddles(boxes: readonly ArrangedBox[]): Positions {
     const first = middle(sorted[0]);
     const step =
         (middle(sorted[sorted.length - 1]) - first) / (sorted.length - 1);
-    sorted.slice(1, -1).forEach((box, index) => {
+    for (const [index, box] of sorted.slice(1, -1).entries()) {
         const at = first + step * (index + 1);
         place(positions, box, "y", at - offsetOf(box, "middle"));
-    });
+    }
     return positions;
 }
 

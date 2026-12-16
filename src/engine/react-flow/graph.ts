@@ -1,17 +1,6 @@
 /**
- * The geometry the React Flow island draws, as plain numbers (ADR 3): which
- * elements a view puts where, at what size and in what colors, and which
- * edges join them. Nothing here knows about React.
- *
- * Edge labels are measured first. Elements are then placed, leaving room
- * for those labels: where the view stores them, by Dagre when it stores
- * nowhere (spec 7.1, ADR 4), or around the stored ones when only some are
- * unplaced (spec 7.2, ADR 10). Boundaries are then derived from their
- * children, before React renders (spec 8, ADR 9). Every edge is then routed
- * by `routeView` (spec 10), through Dagre's vertices where the automatic
- * layout keeps them, then its label is placed along the route and its
- * arrowhead drawn at its target (spec 10.8, 10.10), or a Mermaid edge's End
- * markers at both ends (spec: End markers).
+ * The geometry the React Flow island draws, as plain numbers (ADR 3).
+ * Nothing here knows about React.
  */
 
 import {
@@ -141,11 +130,12 @@ import {
     type SequenceDrawing,
     type SequenceShape,
 } from "./sequence-graph";
-import { fallbackIconNotice } from "./fallback-icons";
+import { fallbackIcon, fallbackIconNotice } from "./fallback-icons";
 import {
     fittedBox,
     iconAnchor,
     iconRect,
+    isIconOnly,
     leafOf,
     leafSize,
     nameRect,
@@ -162,16 +152,13 @@ export type { Bounds, ColorScheme, Labels, TargetKind };
 
 export type { Point };
 
-/** What was activated: an element (or its boundary) or a relationship. */
 export type ActivationType = "element" | "relationship";
 
-/** The element or relationship an item activates. */
 export type Activation = { type: ActivationType; id: string };
 
 /**
- * What the reader can activate, by keyboard as by pointer (spec 6.2): an
- * element or an edge's label, by its node id or edge key, with what it
- * activates and the box focusing it brings on screen, in model units.
+ * What the reader can activate, by keyboard as by pointer (spec 6.2), with
+ * the box focusing it brings on screen, in model units.
  */
 export type FocusItem =
     | {
@@ -182,9 +169,8 @@ export type FocusItem =
       }
     | {
           /**
-           * An ERD entity's toggle, by its entity's element id, which flips
-           * the entity rather than activating anything; `box` is the
-           * entity's (spec: ERD entities).
+           * An ERD entity's toggle: it flips the entity rather than
+           * activating anything (spec: ERD entities).
            */
           type: "toggle";
           id: string;
@@ -219,36 +205,22 @@ export type ElementBox = {
     border: string;
     /** Real alpha on fill and stroke, 0 to 1; text and icon stay opaque. */
     opacity: number;
-    /**
-     * Set when the graph's perspective fades it, as a whole: it doesn't
-     * carry the perspective. `stepStateOf` turns it into a faded presence.
-     */
+    /** Set when it doesn't carry the graph's perspective. */
     faded?: true;
     /** A URL or, at runtime, a data URI. */
     icon?: string;
     /** Draw the icon on a light tile (`scheme-icon.ts`). */
     iconTile?: true;
     iconPosition: IconPosition;
-    /**
-     * Drawn icon-only in a provider style (ADR 34): the icon at a fixed
-     * place in a 240-wide box, and edges ending on it (`leaf.ts`).
-     */
+    /** Drawn icon-only in a provider style (ADR 34), edges ending on the icon. */
     iconOnly?: true;
-    /**
-     * An icon-only element's box fitted to its icon and name, relative to
-     * its top-left: what layout, boundaries, label placement and edit
-     * mode's selection go by (`leaf.ts`, `leafSize`).
-     */
+    /** The icon and name's box, relative to the top-left (`leafSize`). */
     fitted?: Bounds;
-    /**
-     * The rect inside the box the label template fills, relative to the
-     * box's top-left: the shape's content area (spec 9.4).
-     */
+    /** The shape's content area, relative to the box's top-left (spec 9.4). */
     content: Bounds;
     /**
-     * How tall the label may grow, centered in `content`: all of it, or less
-     * on a deployment node so the label ends above its instance count, and
-     * on a Mermaid cylinder so its indicator row clears the bottom lid.
+     * Less than `content` on a deployment node, to clear its instance count,
+     * and on a Mermaid cylinder, to clear its bottom lid.
      */
     labelHeight: number;
     /** A deployment node's `x<instances>`, bottom-right inside its box. */
@@ -291,8 +263,7 @@ function routingElement(
     box: ElementBox,
     geometry: ShapeGeometry,
 ): RoutingElement {
-    if (!box.iconOnly || !box.icon)
-        return { id: box.id, x: box.x, y: box.y, geometry };
+    if (!isIconOnly(box)) return { id: box.id, x: box.x, y: box.y, geometry };
     const icon = iconRect(box);
     return {
         id: box.id,
@@ -311,9 +282,7 @@ function routingElement(
 
 /**
  * What the router keeps a provider view's edges out of but never ends one
- * on (ADR 34): the name below each icon-only element's icon, and the icon
- * and name in each boundary's band. Their ids start with `obstacle:`, so
- * no edge ends on one.
+ * on (ADR 34): icon-only names and boundary bands, ids under `obstacle:`.
  */
 function providerObstacles(
     leaves: readonly ElementBox[],
@@ -368,7 +337,6 @@ function iconFor(
 export type EdgeLine = {
     /** Unique within the graph: a dynamic view draws one relationship more than once. */
     key: string;
-    /** The relationship's id, which a dynamic view may repeat. */
     id: string;
     sourceId: string;
     targetId: string;
@@ -376,7 +344,6 @@ export type EdgeLine = {
     source: Point;
     /** The target end, where the arrowhead's tip lands: `route`'s last point. */
     target: Point;
-    /** The drawn route, as the points it passes through, source first. */
     route: Point[];
     /**
      * SVG path data for the line as drawn, curves and jump-overs included,
@@ -406,7 +373,6 @@ export type EdgeLine = {
      * that keeps them, which the route passes through.
      */
     vertices: Point[];
-    /** In a dynamic view, the order the view gives this edge. */
     order?: string;
     /** The label's first part, prefixed with its order in a dynamic view. */
     description: string;
@@ -428,7 +394,6 @@ export type EdgeLine = {
     /** Its accessible name: "source → target: description" (spec 6.2). */
     name: string;
     fontSize: number;
-    /** The label's wrap width: the style's `width`. */
     labelWidth: number;
     color: string;
     /** A Mermaid edge's label text color, when its source sets one; `color` otherwise. */
@@ -451,11 +416,9 @@ export type EdgeLine = {
     straight?: boolean;
 };
 
-/** What an image view draws: the variant for the scheme, if it has one. */
 export type GraphImage = {
     /** A data URI once the build has inlined it; undefined with no content. */
     src?: string;
-    /** The view's title, the picture's accessible name. */
     alt: string;
 };
 
@@ -479,7 +442,6 @@ type EdgeDraft = Omit<
     storedPosition?: number;
     /** Where the label search starts: the view's position, then the style's. */
     startPosition: number;
-    /** The label's lines and size; absent when it says nothing. */
     label?: EdgeLabelLayout;
     /** A Mermaid edge's End markers, which its `ends` fit the route to. */
     markers?: { start: EndMarker; end: EndMarker };
@@ -487,17 +449,14 @@ type EdgeDraft = Omit<
 };
 
 /**
- * The room along the rank direction a Mermaid edge keeps between its two
- * straight ends, so that the route can step across between ends that don't
- * line up without doubling back over them.
+ * Room between a Mermaid edge's two straight ends, so a route between ends
+ * that don't line up never doubles back over them.
  */
 const BEND_ROOM = 30;
 
 /**
- * The room Dagre keeps for a Mermaid edge: its label's, grown along the
- * rank direction so that the ranks it joins sit far enough apart (Dagre
- * spaces them `rankSeparation` plus this room) to hold both straight ends,
- * the label and a bend between them.
+ * Dagre spaces ranks `rankSeparation` plus this room, so it grows to hold
+ * both straight ends, the label and a bend between them.
  */
 function markerRoom(
     label: Size,
@@ -535,19 +494,13 @@ export type Graph = {
     key: string;
     title: string;
     /**
-     * Each perspective the elements and relationships the view draws carry,
-     * sorted; none on a Mermaid diagram, an image view or a view that cannot
+     * Sorted; none on a Mermaid diagram, an image view or a view that cannot
      * be drawn (spec: What a selected perspective draws).
      */
     perspectives: string[];
-    /**
-     * The perspective the view draws under: set only when one was asked for
-     * and something the view draws carries it. What doesn't carry it is
-     * `faded`.
-     */
+    /** Set only when one was asked for and something the view draws carries it. */
     perspective?: string;
     background: string;
-    /** The scheme's default text color, for what the canvas itself says. */
     color: string;
     /** Set on an image view, which draws this and nothing else (spec 12). */
     image?: GraphImage;
@@ -568,15 +521,13 @@ export type Graph = {
     /** The box around every element, every route and every edge label. */
     bounds: Bounds;
     /**
-     * The view's canvas (spec 14), with the edited layout's laid over it.
-     * Edit mode draws it as a frame behind the view; builds, which never
-     * edit, leave it empty (ADR 15).
+     * The view's canvas (spec 14), with the edited layout's laid over it;
+     * builds, which never edit, leave it empty (ADR 15).
      */
     canvas: Size;
     /**
-     * The canvas the view stores, its `dimensions` or its paper size, as the
-     * box the page fits and an export frames; none when it stores neither,
-     * and the page fits the content instead.
+     * The stored canvas the page fits and an export frames; none when the
+     * view stores neither `dimensions` nor a paper size.
      */
     frame?: Bounds;
     /** The paper size the view stores, which Decrease and Increase delete. */
@@ -591,7 +542,7 @@ export type Graph = {
      * for the console line that names it (spec 7.2).
      */
     placements: (Placement & { name: string })[];
-    /** Authoring problems found while drawing, for the island to log once. */
+    /** For the island to log once. */
     warnings: string[];
     /**
      * The one of `warnings` that names the elements drawing a fallback icon
@@ -606,16 +557,13 @@ export type Graph = {
 
 const SCHEME = { light: "Light", dark: "Dark" } as const;
 
-/** The canvas of a build, which never draws one. */
 const NO_CANVAS: Size = { width: 0, height: 0 };
 
-/** The `frame` of a view that stores a canvas, at the origin; else nothing. */
 function frameOf(view: ModelView, edited: EditedLayout | undefined) {
     const stored = storedCanvasOf(view, edited);
     return stored ? { frame: { x: 0, y: 0, ...stored } } : {};
 }
 
-/** The bounds of an empty view: nothing, at the origin. */
 const NO_BOUNDS: Bounds = { x: 0, y: 0, width: 0, height: 0 };
 
 /**
@@ -657,10 +605,8 @@ const LENGTH = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*([a-z%]*)\s*$/i;
 /** An SVG root tag, quoted attribute values and all (a `>` may be in one). */
 const SVG_ROOT = /<svg\b(?:[^>"']|"[^"]*"|'[^']*')*>/i;
 
-/** One attribute of a tag and its quoted value. */
 const ATTRIBUTE = /([^\s=<>"']+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 
-/** The value of `name` on an SVG root tag, if it has one. */
 function svgAttribute(root: string, name: string): string | undefined {
     for (const [, key, double, single] of root.matchAll(ATTRIBUTE)) {
         if (key === name) return double ?? single;
@@ -680,9 +626,8 @@ function absoluteLength(value: string | undefined): number | undefined {
 }
 
 /**
- * The text of a `data:` URI, or undefined when it is not one. A browser
- * loads a `%` that starts no escape as itself, as in a minimally encoded
- * `width="100%"`, so it is escaped before decoding.
+ * A browser loads a `%` that starts no escape as itself, as in a minimally
+ * encoded `width="100%"`, so it is escaped before decoding.
  */
 function dataUriText(src: string): string | undefined {
     const comma = src.indexOf(",");
@@ -698,13 +643,8 @@ function dataUriText(src: string): string | undefined {
 }
 
 /**
- * The size an SVG picture was drawn at, when its root leaves the browser to
- * guess one: a missing or relative `width` or `height` is read from its
- * `viewBox`, keeping the other side's length when that one is absolute.
- * Mermaid exports `width="100%"` and no `height`, which a browser sizes at
- * its 150 px default. Undefined for anything else, whose natural size the
- * browser already knows: a raster picture, an SVG sized in absolute units,
- * one with no `viewBox` or a picture that is not a `data:` URI.
+ * An SVG picture's size from its `viewBox` when its `width` or `height` is
+ * missing or relative: Mermaid's `width="100%"` gets a browser's 150 px default.
  */
 export function svgSize(src: string): Size | undefined {
     if (!/^data:image\/svg\+xml[;,]/i.test(src)) return undefined;
@@ -731,9 +671,8 @@ export function svgSize(src: string): Size | undefined {
 }
 
 /**
- * Where an image view's picture is, as the island learns it. A loaded one
- * carries the `src` it loaded, so what draws it never has to re-check that
- * the view had one.
+ * A loaded picture carries the `src` it loaded, so what draws it never has
+ * to re-check that the view had one.
  */
 export type ImageState =
     | { status: "loading" }
@@ -743,10 +682,6 @@ export type ImageState =
 /** The size of the "Image not available" placeholder, a default element's. */
 export const IMAGE_PLACEHOLDER = { width: 450, height: 300 } as const;
 
-/**
- * The one box an image view draws, typed as the island's node of that kind:
- * the picture at its natural size, or the placeholder.
- */
 export type ImageBox =
     | {
           type: "image";
@@ -762,10 +697,8 @@ export type ImageBox =
       };
 
 /**
- * What an image view draws in each state (spec 12): the picture at its
- * natural size once loaded, the placeholder in `color` once it has failed,
- * and nothing while it loads, so the view is neither fitted nor painted
- * before its size is known. The canvas fits the box it returns.
+ * Nothing while the picture loads, so the view is neither fitted nor painted
+ * before its size is known (spec 12).
  */
 export function imageBox(
     picture: GraphImage,
@@ -791,15 +724,10 @@ export function imageBox(
     }
 }
 
-/**
- * The most the canvas may zoom in to fit `graph`: an image view is shown at
- * its natural size at most, never upscaled (spec 12); any other view is
- * fitted however small it is.
- */
+/** An image view is never upscaled past its natural size (spec 12). */
 export const fitMaxZoom = (graph: Graph) =>
     graph.image ? 1 : Number.POSITIVE_INFINITY;
 
-/** The style a boundary of any kind is drawn in. */
 function boundaryStyle(
     model: WorkspaceModel,
     boundary: ResolvedBoundary,
@@ -815,11 +743,7 @@ function boundaryStyle(
     }
 }
 
-/**
- * What a boundary's band says under its name: an element's metadata, unless
- * its style or the technologies toggle hides it. A group and the enterprise
- * boundary show their name alone (spec 8).
- */
+/** A group and the enterprise boundary show their name alone (spec 8). */
 function boundaryMetadata(
     model: WorkspaceModel,
     boundary: ResolvedBoundary,
@@ -832,18 +756,8 @@ function boundaryMetadata(
 }
 
 /**
- * Lay out one view for drawing, measuring boundary labels with `measure`
- * (canvas `measureText` in the island). `undefined` when the workspace has
- * no view with that key. A view that cannot be drawn is an empty graph with
- * its `error`; an image view an empty graph with its `image`.
- *
- * In edit mode `edited` is the view's edited layout, laid over the stored
- * one before anything is laid out (ADR 18). Boundaries re-derive and every
- * edge routes again from what it says, so a drag frame costs one call.
- *
- * Under `perspective`, what carries it takes the author's `Perspective`
- * styles and the rest is `faded`. A view that draws nothing carrying it,
- * and a Mermaid diagram, draw as with no perspective.
+ * `edited` lays over the stored layout before anything is laid out, so a
+ * drag frame costs one call (ADR 18).
  */
 export function buildGraph(
     model: WorkspaceModel,
@@ -860,10 +774,8 @@ export function buildGraph(
 }
 
 /**
- * View `key` laid out once by `settings`, the way an automatic layout would
- * lay it out, whatever coordinates it stores: the graph "Calculate layout"
- * turns into a calculated layout (spec 15). Every edge's `vertices` are
- * Dagre's, none with `settings.vertices` off.
+ * View `key` laid out as an automatic layout would, whatever it stores: what
+ * "Calculate layout" turns into a calculated layout (spec 15).
  */
 export function calculatedGraph(
     model: WorkspaceModel,
@@ -885,11 +797,9 @@ export function calculatedGraph(
     );
 }
 
-/** What `drawView` may take besides the view and its layout. */
 type DrawOptions = {
     /** The settings "Calculate layout" lays the view out by (spec 15). */
     calculate?: LayoutSettings;
-    /** The perspective the reader asked for, or none. */
     perspective?: string | null;
 };
 
@@ -903,6 +813,7 @@ function drawView(
     { calculate, perspective: asked }: DrawOptions = {},
 ): Graph | undefined {
     const colorScheme = SCHEME[scheme];
+    const otherScheme = SCHEME[scheme === "light" ? "dark" : "light"];
     const defaults = SCHEME_DEFAULTS[colorScheme];
     const empty = (view: {
         key: string;
@@ -953,21 +864,21 @@ function drawView(
               automaticLayout: { ...resolved.automaticLayout, ...calculate },
           }
         : resolved;
-    // A deployment view may ask for a provider style (ADR 34), which
-    // collapses its service nodes into the elements they run.
-    // Its automatic layout scales the view's separations to icon-only
-    // elements; "Calculate layout" keeps the dialog's.
+    // A provider style (ADR 34) collapses deployment nodes and scales the
+    // separations; "Calculate layout" keeps the dialog's.
     const provider = providerStyleOf(laid);
-    const { view: folded, collapsed } = provider
+    const { view: collapsedView, collapsed } = provider
         ? collapseNodes(laid, provider)
         : { view: laid, collapsed: undefined };
     const view: ResolvedView =
         provider && !calculate
             ? {
-                  ...folded,
-                  automaticLayout: scaleSeparations(folded.automaticLayout),
+                  ...collapsedView,
+                  automaticLayout: scaleSeparations(
+                      collapsedView.automaticLayout,
+                  ),
               }
-            : folded;
+            : collapsedView;
     const animation = animationOf(model, view);
     if (view.image) {
         return {
@@ -999,9 +910,8 @@ function drawView(
     // A Mermaid diagram's nodes, edges and subgraphs take their styles and
     // sizes from its source (ADR 24); nothing else about drawing it differs.
     const { mermaid } = view;
-    // A Mermaid diagram ignores the perspective. Elements drawn as
-    // boundaries carry none, and neither does a relationship that ends at
-    // one, which is never drawn.
+    // A Mermaid diagram ignores the perspective, and so do boundaries and
+    // the relationships ending at one, which are never drawn.
     const drawsEnds = (relationship: ModelRelationship) =>
         !boundaries.has(relationship.sourceId) &&
         !boundaries.has(relationship.destinationId);
@@ -1026,7 +936,6 @@ function drawView(
     const elements: ElementBox[] = [];
     /** The names of the elements that draw a fallback icon. */
     const fallbacks: string[] = [];
-    /** Each element by id, with the geometry its edge ends touch. */
     const drawn = new Map<
         string,
         { box: ElementBox; geometry: ShapeGeometry }
@@ -1041,8 +950,13 @@ function drawView(
             : kindsFor(placed.element);
         // The collapsed nodes it stands for, outermost first.
         const nodes = collapsed?.get(placed.id);
-        const name = nodes
-            ? collapsedName(placed.element.name, nodes)
+        // An icon-only element shows its own count after its name too, so
+        // the count never pushes its icon out of place.
+        const name = provider
+            ? collapsedName(placed.element.name, [
+                  ...(nodes ?? []),
+                  placed.element,
+              ])
             : placed.element.name;
         const found: MermaidNodeStyle =
             mermaid && node
@@ -1054,9 +968,8 @@ function drawView(
                       [],
                       perspective,
                   );
-        // A provider style draws every element icon-only (ADR 34).
-        // Its own icon, else a collapsed node's, else a fallback; the line
-        // under its name names the nodes it stands for.
+        // A provider style draws every element icon-only (ADR 34), with its
+        // own icon, else a collapsed node's, else a fallback.
         const leaf =
             provider &&
             leafOf(
@@ -1071,10 +984,22 @@ function drawView(
                 },
                 colorScheme,
                 provider,
-                nodes && labels.technologies ? collapsedMetadata(nodes) : "",
+                nodes ? collapsedMetadata(nodes) : "",
             );
         const style: MermaidNodeStyle = leaf ? leaf.style : found;
-        if (leaf?.fallback) fallbacks.push(name);
+        // The notice names an element lacking an icon in either scheme, so
+        // both schemes print the same one.
+        const iconIn = (scheme: ModelColorScheme) =>
+            findElementStyle(model, placed.element, scheme, [], perspective)
+                .icon ||
+            (nodes &&
+                provider &&
+                collapsedIcon(model, nodes, scheme, provider));
+        const fallsBack =
+            leaf &&
+            (leaf.fallback ||
+                (fallbackIcon(placed.element.type) && !iconIn(otherScheme)));
+        if (fallsBack) fallbacks.push(placed.element.name);
         // An unknown shape draws as a Box, at the style's size.
         const shape = style.shape ?? "Box";
         const entity = mermaid?.entities.get(placed.id);
@@ -1128,7 +1053,9 @@ function drawView(
               : (fit ?? shapeSize(shape, style.width, style.height));
         const strokeWidth = style.strokeWidth ?? defaults.strokeWidth;
         const geometry = shapeGeometry(shape, width, height, strokeWidth);
-        const count = formatInstanceCount(placed.element.instances);
+        const count = leaf
+            ? undefined
+            : formatInstanceCount(placed.element.instances);
         const instances =
             count === undefined
                 ? undefined
@@ -1147,9 +1074,8 @@ function drawView(
             shape: geometry.shape,
             parts: geometry.parts,
             name,
-            // The technologies toggle hides the whole line, the type with it.
-            // An icon-only element's line names the collapsed nodes it
-            // stands for, if any.
+            // The technologies toggle hides the whole line, the type with it;
+            // an icon-only element's line names its collapsed nodes, if any.
             metadata: leaf
                 ? leaf.metadata
                 : style.metadata && labels.technologies
@@ -1358,10 +1284,8 @@ function drawView(
             edges.map((edge) => [
                 edge.key,
                 {
-                    // A Mermaid edge keeps the room its label needs, and
-                    // none without one (spec: Flowchart and ERD layout),
-                    // but its ranks never come closer than its straight
-                    // ends (spec: End markers).
+                    // A Mermaid edge's ranks never come closer than its
+                    // straight ends (spec: End markers).
                     room: mermaid
                         ? markerRoom(
                               edge.label?.size ?? { width: 0, height: 0 },
@@ -1384,9 +1308,7 @@ function drawView(
         // A provider view lines its elements up on their icons (ADR 34).
         provider
             ? new Map(
-                  elements
-                      .filter((e) => e.iconOnly && e.icon)
-                      .map((e) => [e.id, iconAnchor(e)]),
+                  elements.filter(isIconOnly).map((e) => [e.id, iconAnchor(e)]),
               )
             : undefined,
     );
@@ -1419,7 +1341,7 @@ function drawView(
             ),
             ...(provider
                 ? providerObstacles(
-                      elements.filter((e) => e.iconOnly && e.icon),
+                      elements.filter(isIconOnly),
                       drawnBoundaries,
                   )
                 : []),
@@ -1525,9 +1447,8 @@ function drawView(
 }
 
 /**
- * The size every collapsed entity of an ERD draws at: the largest any of
- * them needs in its own style (spec: ERD entities); `undefined` on any
- * other view.
+ * Every collapsed entity of an ERD draws at the largest size any of them
+ * needs (spec: ERD entities).
  */
 function collapsedEntitySize(
     model: WorkspaceModel,
@@ -1561,9 +1482,8 @@ function collapsedEntitySize(
 }
 
 /**
- * Every item with targets in reading order (spec 6.2): by the top, then the
- * left, of an element's box or an edge's label.
- * An ERD entity's toggle takes its entity's place (spec: ERD entities).
+ * By the top, then the left, of an element's box or an edge's label (spec
+ * 6.2); an ERD entity's toggle takes its entity's place.
  */
 function readingOrder(elements: ElementBox[], edges: EdgeLine[]): FocusItem[] {
     const items: FocusItem[] = [
@@ -1604,10 +1524,8 @@ function readingOrder(elements: ElementBox[], edges: EdgeLine[]): FocusItem[] {
 /* --------------------------------------------------------------- layout */
 
 /**
- * The key each relationship of the view is drawn under, by index, or
- * `undefined` for one that is not drawn: one that ends at a boundary or at
- * something the view does not draw (spec 10.6). A dynamic view may draw one
- * relationship more than once, so a repeat gets `#1`, `#2` and so on.
+ * `undefined` for a relationship not drawn (spec 10.6). A dynamic view may
+ * draw one more than once, so a repeat gets `#1`, `#2` and so on.
  */
 function edgeKeys(
     relationships: ResolvedRelationship[],
@@ -1623,17 +1541,14 @@ function edgeKeys(
     });
 }
 
-/** Where the view's layout moves elements, and the vertices Dagre kept. */
 type Positions = {
-    /** The new top-left of each element that moves, by id. */
+    /** The new top-left of each element that moves. */
     moved: Map<string, Point>;
     /** Dagre's vertices by edge key, in an automatic layout. */
     vertices: Map<string, Point[]>;
-    /** Where each unplaced element went, in view order. */
     placements: Placement[];
 };
 
-/** What placement knows of an edge's label, by edge key. */
 type LabelRoom = {
     /** What an automatic layout keeps for it, as upstream sizes it. */
     room: Size;
@@ -1642,12 +1557,8 @@ type LabelRoom = {
 };
 
 /**
- * Where the view's layout puts `elements` (spec 7): all of them by Dagre in
- * an automatic layout, only the unplaced ones in a stored layout that has
- * some, none otherwise. Both leave room for each edge's label in `labels`.
- * Layout spaces each element's fitted box (`fittedBox`) and answers with
- * the top-left of its box, the one an edit stores (ADR 17), so `anchors`
- * count from the top of the box too.
+ * Dagre places every element in an automatic layout; a stored layout places
+ * only its unplaced ones (spec 7). Both answer with the top-left an edit stores.
  */
 function positionElements(
     view: ResolvedView,
@@ -1704,10 +1615,8 @@ function positionFittedBoxes(
     const parent = new Map<string, string>();
     for (const boundary of view.boundaries)
         for (const child of boundary.children) parent.set(child, boundary.id);
-    // A self-relationship is a loop at its element's corner (spec 10.7): it
-    // neither ranks Dagre's layout nor makes an element its own neighbor. A
-    // dynamic view's response step runs the way it is drawn, back to the
-    // source, as upstream hands it to Dagre.
+    // Dagre never sees a self-relationship's loop (spec 10.7). A response
+    // step runs back to the source, as upstream hands it to Dagre.
     const edges = view.relationships.flatMap((placed, index) => {
         const id = keys[index];
         const { sourceId, destinationId } = placed.relationship;
@@ -1766,11 +1675,8 @@ function positionFittedBoxes(
 }
 
 /**
- * The whole of `view` laid out by `settings`: the one function an automatic
- * layout and "Calculate layout" share (spec 15). Dagre places the elements
- * (`layOut`, with ADR 14's ranker), then `spaceBoundaries` makes room for
- * the boundaries derived around them. Returns every element's new top-left
- * and Dagre's vertices, both by id and edge key.
+ * The one layout an automatic layout and "Calculate layout" share (spec 15):
+ * Dagre with ADR 14's ranker, then `spaceBoundaries`.
  */
 function layOutView(
     view: ResolvedView,
@@ -1819,11 +1725,8 @@ function layOutView(
         },
         settings,
     );
-    // Dagre never sees how big a derived boundary is, so make the room it
-    // did not leave between a boundary and its neighbors: the padding a
-    // boundary keeps from its own children. At Structurizr's 300
-    // separations Dagre leaves at least that, and nothing moves; spec 7.2's
-    // 60 would move Big Bank's Live deployment.
+    // Dagre never sees a derived boundary's size, so make room for its
+    // padding. At Structurizr's 300 separations nothing moves.
     const { rankDirection } = settings;
     const spaced = spaceBoundaries({
         elements: layout.boxes,
@@ -1846,9 +1749,8 @@ function layOutView(
 }
 
 /**
- * The view's boundaries as automatic layout takes them. Upstream draws a
- * deployment node behind everything else, sending each to the back as it
- * makes it in view order, so they are marked and given in that order.
+ * Upstream sends each deployment node to the back as it makes it in view
+ * order, so they are marked and given in that order.
  */
 function layoutBoundaries(view: ResolvedView): LayoutBoundary[] {
     const listed = new Map(view.elements.map((e, index) => [e.id, index]));
@@ -1870,7 +1772,6 @@ function layoutBoundaries(view: ResolvedView): LayoutBoundary[] {
 
 /* ----------------------------------------------------------- boundaries */
 
-/** What deriving each boundary of the view needs: its children and label. */
 function boundaryInputs(
     model: WorkspaceModel,
     resolved: ResolvedBoundary[],
@@ -1895,10 +1796,7 @@ function boundaryInputs(
     });
 }
 
-/**
- * Every boundary of the view derived around the drawn `elements` and
- * styled, outer before inner. Children never move (spec 8).
- */
+/** Outer before inner. Children never move (spec 8). */
 function boundaryBoxes(
     resolved: ResolvedBoundary[],
     inputs: BoundaryInput[],
@@ -1939,10 +1837,8 @@ function boundaryBoxes(
     return boxes;
 }
 
-/** One notch of `zoomIn` and `zoomOut`. */
 export const ZOOM_STEP = 1.2;
 
-/** The next zoom one notch in or out, never below `floor`. */
 export function stepZoom(
     zoom: number,
     direction: "in" | "out",
@@ -1954,8 +1850,6 @@ export function stepZoom(
 }
 
 /**
- * The zoom range the canvas allows. Zooming out stops at `fitted`, the scale
- * that shows the whole view, and zooming in at four times that (at least 4).
  * Once the reader has moved, `fitted` still shifts with every resize, so the
  * range widens to take in their `zoom`: a resize never clamps it.
  */
@@ -1987,9 +1881,8 @@ function shiftInto(start: number, end: number, length: number): number {
 }
 
 /**
- * The viewport that brings `box` (model units) on screen in a canvas of
- * `size`, moved as little as possible and at the same zoom; `null` when it
- * is already in view (spec 6.2).
+ * Moves as little as possible, at the same zoom; `null` when `box` is
+ * already in view (spec 6.2).
  */
 export function panIntoView(
     viewport: Viewport,
@@ -2005,10 +1898,6 @@ export function panIntoView(
     return { x: viewport.x + dx, y: viewport.y + dy, zoom };
 }
 
-/**
- * Whether the canvas showing `viewKey` is ready: only once that same view,
- * and not an earlier one, has been painted.
- */
 export function readyFor(
     viewKey: string | undefined,
     paintedKey: string | null | undefined,

@@ -1,10 +1,6 @@
 /**
- * One view's export with no page around it (ADR 32): what the engine's
- * `exportView` does for the toolbar, given the text setting from outside.
- * The CLI's `renderizr export` bundles this module for Node, so nothing it
- * reaches may touch the DOM. It calls the same `buildGraph`, `exportFrame`,
- * `titleBlockText` and `exportSvg` as the toolbar, so the two exports stay
- * one serializer (ADR 21).
+ * One view's export with no page around it, for `renderizr export` (ADR 32).
+ * The CLI bundles it for Node, so nothing it reaches may touch the DOM.
  */
 
 import {
@@ -26,36 +22,25 @@ import { buildGraph } from "./graph";
 import { parseViewStyle, STYLE_PROPERTY } from "../../model/view-style.js";
 
 export { setMermaidPrimaryColor, WorkspaceModel };
-/** The PNG's size for an export, which the CLI's raster shares with the toolbar's. */
 export { pngSize } from "./export-file";
 
-/**
- * What an export shows that a page reader could hide: every description
- * and technology, and every ERD entity expanded.
- */
 export const EXPORT_LABELS: Labels = {
     descriptions: true,
     technologies: true,
     entitiesCollapsed: false,
 };
 
-/** How the export sets its text, which the page reads off its canvas. */
 export type ExportText = {
     measure: MeasureText;
     ascent: number;
     descent: number;
-    /**
-     * The family the SVG names and embeds, or null to name the fallback
-     * stack and embed nothing, as the toolbar does without `--font`.
-     */
+    /** Null names the fallback stack and embeds nothing, as without `--font`. */
     font: string | null;
-    /** The `@font-face` rules to embed, with `data:` sources. */
     fontFaces: string;
 };
 
 export type ExportViewOptions = {
     scheme: ColorScheme;
-    /** The perspective the view draws under, by name; none when null. */
     perspective?: string | null;
     text: ExportText;
     /** The date the title block falls back to without `lastModifiedDate`. */
@@ -63,25 +48,15 @@ export type ExportViewOptions = {
     version: string | null;
 };
 
-/**
- * What exporting a view gave: the export, or why the view has none. An
- * image view draws a picture rather than a diagram, and a view with an
- * error draws only its message.
- */
 export type ViewExport =
     | { kind: "svg"; exported: ExportedSvg; perspective: string | null }
     | { kind: "image" }
     | { kind: "error"; message: string };
 
-/** Every view the page lists, in drawer order: all but filtered views' bases. */
 export const exportableViews = (model: WorkspaceModel): ModelView[] =>
     model.getViews();
 
-/**
- * View `key` of `workspace`, the raw workspace JSON, exported the way the
- * toolbar exports it at its full view, with `labels` (everything shown by
- * default).
- */
+/** Exports view `key` the way the toolbar does at its full view (ADR 21). */
 export function exportView(
     model: WorkspaceModel,
     workspace: Record<string, unknown>,
@@ -120,8 +95,7 @@ export function exportView(
             measure,
             ascent,
             descent,
-            // The SVG names a Mermaid source's family as the page does; the
-            // text is measured in the run's font all the same.
+            // Names a Mermaid source's family, but measures in the run's font.
             family: diagramFontFamily(font, mermaidFontFamily(view.mermaid)),
             fontFaces: font ? fontFaces : "",
         },
@@ -130,9 +104,8 @@ export function exportView(
 }
 
 /**
- * The notice of every view of `model` whose elements draw a fallback icon
- * (ADR 34), as the page warns of them, for the build to print once per
- * view. Only a deployment view with a provider style draws one.
+ * The fallback-icon notice of every view of `model` that has one (ADR 34),
+ * for the build to print once per view.
  */
 export function fallbackIconNotices(model: WorkspaceModel): string[] {
     return model.getViews().flatMap((view) => {

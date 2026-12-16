@@ -1,11 +1,9 @@
 /**
- * The view property a deployment view opts into a provider style with
- * (ADR 34), and the warnings it earns. Plain JavaScript, so the page's
- * engine and `prepareWorkspace` (`scripts/assets.js`), which the build,
- * `pnpm dev`, edit mode and `renderizr export` all load workspaces through,
- * read the property with this one copy; `view-style.d.ts` types it for the
- * page.
+ * The view property `renderizr.style` (ADR 34) and its warnings, in plain
+ * JavaScript so the page and the build scripts read it with one copy.
  */
+
+import { prose } from "./prose.js";
 
 /** The view property a deployment view asks for a provider style with. */
 export const STYLE_PROPERTY = "renderizr.style";
@@ -35,9 +33,8 @@ const VIEW_COLLECTIONS = [
 ];
 
 /**
- * The provider styles `value` names, in its order and each once, and the
- * names it gives that no provider style has. `value` is one name or a
- * comma-separated list, with spaces around commas allowed.
+ * The provider styles `value` names (one or a comma-separated list), in
+ * order and each once, and the names no provider style has.
  *
  * @param {string | undefined} value
  * @returns {{ names: string[], unknown: string[] }}
@@ -54,16 +51,9 @@ export function parseViewStyle(value) {
     return { names, unknown };
 }
 
-/** `items` joined as prose: `A`, `A and B`, `A, B and C`. */
-const prose = (items) =>
-    items.length < 2
-        ? items.join("")
-        : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-
 /**
- * What `renderizr.style` does wrong on each view of `workspace`, one warning
- * per view at most: a name no provider style has, or the property on a view
- * that is not a deployment view. Neither fails the build.
+ * One warning per view of `workspace` that names an unknown provider style
+ * or sets `renderizr.style` on a view other than a deployment view.
  *
  * @param {{ views?: Record<string, unknown> }} workspace
  * @returns {string[]}

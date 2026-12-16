@@ -2416,3 +2416,50 @@ test("on the index, the lanes start at the titles' edge, with ‹ › in a bar o
     assert.ok(inLanes(first, first.dot80), "the first lane is in view");
     assert.ok(!inLanes(first, first.dot41), "the last lane is not");
 });
+
+/* --------------------------------------------- icon-only elements (ADR 34) */
+
+test("an icon-only element takes the pointer on its fitted box only", {
+    skip: SKIP,
+}, async () => {
+    const out = join(SCRATCH, "aws-provider-style");
+    const result = await runCli(
+        [
+            join(REPO_ROOT, "test/__fixtures__/aws-provider-style.json"),
+            "--out",
+            out,
+            "--single-file",
+        ],
+        { env: OFFLINE },
+    );
+    assert.equal(result.code, 0, `build failed:\n${result.stderr}`);
+    const browser = await openBrowser(CHROME);
+    try {
+        const page = await browser.open(
+            `${fileUrl(join(out, "index.html"))}#/?page=diagrams&view=AmazonWebServicesDeployment`,
+        );
+        await page.waitFor("document.querySelector('[data-fitted]')");
+        await page.settle();
+        const hits = await page.evaluate(`(() => {
+            const node = document.querySelector(".react-flow__node-box[data-fitted]");
+            const box = node.getBoundingClientRect();
+            const frame = getComputedStyle(node, "::before");
+            const fitted = {
+                left: box.left + parseFloat(frame.left) * box.width / node.offsetWidth,
+                width: parseFloat(frame.width) * box.width / node.offsetWidth,
+            };
+            const y = box.top + parseFloat(frame.top) * box.height / node.offsetHeight + 2;
+            const at = (x) => node.contains(document.elementFromPoint(x, y));
+            return {
+                inside: at(fitted.left + fitted.width / 2),
+                outside: at(box.left + 1),
+                wider: box.left + 1 < fitted.left,
+            };
+        })()`);
+        assert.ok(hits.wider, "the fitted box sits inside the stored box");
+        assert.equal(hits.inside, true, "the fitted box takes the pointer");
+        assert.equal(hits.outside, false, "the rest of the box lets it pass");
+    } finally {
+        await browser.close();
+    }
+});

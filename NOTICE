@@ -93,6 +93,12 @@ Attribution for the components that ship inside every page Renderizr renders
   Licensed under the MIT License (text below)
   https://github.com/twbs/icons
 
+  Tabler Icons (@tabler/icons): version 3.59.0, 5 outline icons drawn as
+  fallback icons in views with a provider style
+  Copyright (c) 2020-2026 Paweł Kuna
+  Licensed under the MIT License (text below)
+  https://github.com/tabler/tabler-icons
+
   highlight.js: version 11.12.0
   Copyright (c) 2006, Ivan Sagalaev. All rights reserved.
   Licensed under the BSD 3-Clause License (text below)
@@ -164,7 +170,7 @@ names them
   Modified: each icon is minified and encoded as a data URI.
 
   Tabler Icons (@tabler/icons): version 3.59.0, 8 icons in
-  themes/self-hosted.json
+  themes/self-hosted.json, from the release the fallback icons above come from
   Copyright (c) 2020-2026 Paweł Kuna
   Licensed under the MIT License (text below)
   https://github.com/tabler/tabler-icons

@@ -1,10 +1,6 @@
 /**
- * The notices of the views whose elements draw a fallback icon (ADR 34),
- * for the build, `pnpm dev`, edit mode and `renderizr export` to print once
- * per view. The engine decides which elements those are, so this asks the
- * export's bundle of it (`export/engine.js`), and only when some deployment
- * view asks for a provider style: no other view draws a fallback icon, so
- * no other build loads the export.
+ * Fallback-icon notices (ADR 34), asked of the export's bundle and only
+ * when a deployment view asks for a provider style, the one view that draws them.
  */
 
 import { parseViewStyle, STYLE_PROPERTY } from "../src/model/view-style.js";

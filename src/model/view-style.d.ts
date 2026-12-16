@@ -1,8 +1,6 @@
 /**
- * The types of `view-style.js`, the view property a deployment view opts
- * into a provider style with. The parsing stays plain JavaScript so the
- * build scripts in `scripts/` run the same copy as the page; this file lets
- * the page's TypeScript import it.
+ * Types for `view-style.js`, which stays plain JavaScript so the build
+ * scripts run the same copy as the page.
  */
 
 /** The view property a deployment view asks for a provider style with. */

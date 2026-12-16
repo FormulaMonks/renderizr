@@ -1,23 +1,6 @@
 /**
- * Group-first layout: automatic layout for a view with a provider style
- * (ADR 34, amending ADR 4).
- *
- * Provider diagrams read as nested boundaries, each a block of icons, with
- * sibling boundaries side by side. Dagre's compound mode keeps a boundary's
- * children together but ranks the whole view at once, so a boundary that
- * spans ranks 0 to 2 and a sibling on rank 1 can only stack. Here Dagre lays
- * out every boundary's children on their own, deepest first, and the
- * boundary joins the layout around it as one node, so siblings sit side by
- * side along the rank direction. An edge between two boundaries ranks them
- * at the level where they are siblings: it lifts to the children of their
- * nearest common boundary. Nothing here routes edges: Dagre's vertices drop
- * and the router draws every edge around the placed icons.
- *
- * Each node goes to Dagre centered on an icon, across the ranks: an element
- * on its own icon, so its name hangs below whatever its length; a boundary
- * on the icon of the child its edges leave from, so a band on top does not
- * push that icon off the line. Neighbors' icons share a center line and the
- * edges between them run straight.
+ * Group-first layout for a view with a provider style (ADR 34, amending
+ * ADR 4): each boundary lays out alone, deepest first, lined up on icons.
  */
 
 import type { Bounds } from "../geometry/bounds";
@@ -36,10 +19,8 @@ const SCALED_WIDTH = 120;
 const C4_WIDTH = 450;
 
 /**
- * A provider view's separations, scaled to icon-only elements: the gaps
- * Structurizr's defaults leave between 450-wide boxes, shrunk by 120/450,
- * so the default 300 becomes 80. Dagre still gives edge labels their own
- * room. "Calculate layout" takes its dialog's separations as they are.
+ * A provider view's separations scaled by 120/450 to icon-only elements,
+ * so the default 300 becomes 80; "Calculate layout" keeps its dialog's.
  */
 export function scaleSeparations<
     T extends Pick<
@@ -156,12 +137,8 @@ export function layOutGroupFirst(
             const b = inner.get(id);
             return b ? { size: b.box, anchor: b.anchor } : undefined;
         };
-        // Dagre lines up node centers, so every node's anchor must sit the
-        // same distance before its center. That distance is the most any
-        // element's own anchor sits before its center, so elements need
-        // little padding and stacked siblings stay close; a node whose
-        // anchor sits further back is padded before it, one whose anchor
-        // sits nearer is padded after it.
+        // Dagre lines up centers, so every anchor sits as far before its
+        // center as the furthest element's; nodes pad to make up the rest.
         const offset = (s: {
             size: { width: number; height: number };
             anchor: number;

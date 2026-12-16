@@ -8,6 +8,7 @@
  * font fetch fails the run.
  */
 
+import { prose } from "../../src/model/prose.js";
 // The entities `escapeXml` writes are HTML's own, so the build's decoder
 // reads them, and keeps a reference past the last code point as written.
 import { unescapeHtml } from "../documentation/html-entities.js";
@@ -119,11 +120,7 @@ const shown = (character) =>
 
 const listed = (characters) => characters.map(shown).join(" ");
 
-/** `items` joined as prose: `A`, `A and B`, `A, B and C`. */
-export const prose = (items) =>
-    items.length < 2
-        ? items.join("")
-        : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+export { prose };
 
 /** The start of a view's warning: which view of which workspace. */
 const viewOf = ({ view, workspace }) =>

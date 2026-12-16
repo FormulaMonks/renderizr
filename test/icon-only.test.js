@@ -1,12 +1,10 @@
 /**
- * Icon-only elements (ADR 34): in a deployment view with a provider style,
- * every element draws its icon on top and its name below, with no box and
- * no description, fitted to what it draws. An element with no icon draws a
- * bundled Tabler Icons fallback by its type, and the view warns which
- * elements got one.
+ * Icon-only elements (ADR 34): icon on top, name below, no box, fitted to
+ * what they draw, with a Tabler fallback icon and its notice.
  */
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { importSrc, srcTest as test } from "./support/ts.js";
 
 const { WorkspaceModel } = await importSrc("model/index");
@@ -28,9 +26,8 @@ const svgOf = (uri) => decodeURIComponent(uri.slice(uri.indexOf(",") + 1));
 const ICON = "data:image/svg+xml,%3Csvg%20fill%3D%22%23FF9900%22%2F%3E";
 
 /**
- * A live environment: a VPC holding a web container instance, a database
- * container instance drawn as a cylinder, a software system instance, an
- * infrastructure node and an empty host drawn as an element.
+ * A VPC holding web and database (cylinder) container instances, a software
+ * system instance, an infrastructure node and an empty host.
  */
 function workspace(style, styles = []) {
     return {
@@ -111,7 +108,7 @@ function workspace(style, styles = []) {
                             id: "13",
                             name: "Load balancer",
                             environment: "Live",
-                            tags: "Element,Infrastructure Node",
+                            tags: "Element,Infrastructure Node,Edge",
                         },
                     ],
                     children: [
@@ -195,10 +192,12 @@ test("the workspace's own text color beats the foreground", () => {
     const graph = graphOf(
         workspace("aws", [
             { tag: "Container Instance", color: "#111111", fromTheme: true },
-            { tag: "Infrastructure Node", color: "#ABCDEF" },
+            { tag: "Element", color: "#FEDCBA" },
+            { tag: "Edge", color: "#ABCDEF" },
         ]),
     );
     assert.equal(element(graph, "6").color, "#232F3E", "a theme's color loses");
+    assert.equal(element(graph, "12").color, "#232F3E", "a built-in tag loses");
     assert.equal(element(graph, "13").color, "#ABCDEF");
 });
 
@@ -266,6 +265,24 @@ test("a hyphen before a digit, or at a word's start, is no break", () => {
     assert.deepEqual(narrow("a-b c"), ["a-", "b", "c"]);
 });
 
+test("a name with a word wider than the column counts the lines it breaks into", () => {
+    const measure = estimateText;
+    const one = leafSize({ name: "store", metadata: "", icon: true }, measure);
+    const long = leafSize(
+        { name: "store.example.com.long-domain", metadata: "", icon: true },
+        measure,
+    );
+    const word = leafSize(
+        { name: "store.example.commerce", metadata: "", icon: true },
+        measure,
+    );
+    assert.ok(
+        word.height > one.height,
+        `a word wider than the column breaks onto two lines: ${word.height} vs ${one.height}`,
+    );
+    assert.ok(long.height >= word.height);
+});
+
 test("a kebab-case name's box holds every line it wraps to, and its icon", () => {
     const measure = estimateText;
     const long = leafSize(
@@ -284,6 +301,25 @@ test("a kebab-case name's box holds every line it wraps to, and its icon", () =>
         measure,
     );
     assert.ok(metadata.height > short.height);
+});
+
+test("an icon-only element's box and fitted box take whole heights", () => {
+    const cases = [
+        { name: "Web", metadata: "" },
+        { name: "orders-api-gateway-service", metadata: "Amazon RDS / MySQL" },
+        { name: "A", metadata: "B", indicators: true },
+    ];
+    for (const leaf of cases) {
+        const { height, fitted } = leafSize(
+            { ...leaf, icon: true },
+            estimateText,
+        );
+        assert.ok(Number.isInteger(height), `${leaf.name}: ${height}`);
+        assert.ok(
+            Number.isInteger(fitted.height),
+            `${leaf.name}: ${fitted.height}`,
+        );
+    }
 });
 
 test("an element with indicators keeps room for their row", () => {
@@ -319,6 +355,24 @@ test("an element with no icon draws a Tabler icon in currentColor by its type", 
     assert.equal(fallbackIcon("Custom"), undefined);
 });
 
+test("the fallback server icon is Tabler's, as the self-hosted theme carries it", () => {
+    const theme = JSON.parse(
+        readFileSync(
+            new URL("../themes/self-hosted.json", import.meta.url),
+            "utf-8",
+        ),
+    );
+    const server = theme.elements.find(
+        (style) => style.tag === "Self-hosted - Server",
+    );
+    const paths = (svg) => [...svg.matchAll(/ d="([^"]*)"/g)].map((m) => m[1]);
+    assert.deepEqual(
+        paths(svgOf(fallbackIcon("DeploymentNode"))),
+        paths(svgOf(server.icon)),
+        "the fallback draws the paths Tabler Icons 3.59.0 ships",
+    );
+});
+
 test("a provider view draws the fallback icon in the element's text color", () => {
     const graph = graphOf(workspace("aws"));
     const web = svgOf(element(graph, "6").icon);
@@ -341,6 +395,32 @@ test("the view warns once, naming the elements that got a fallback icon", () => 
     assert.deepEqual(warnings, [
         'View "Live": "orders-api-gateway-service", "Payments", "Load balancer" and "Spare host" have no icon, so they draw a fallback icon.',
     ]);
+});
+
+test("a deployment node drawn as an element shows its count after its name, clear of its icon", () => {
+    const source = workspace("aws");
+    source.model.deploymentNodes[0].children[0].instances = "3";
+    const spare = element(graphOf(source), "14");
+    assert.equal(spare.name, "Spare host ×3");
+    assert.equal(spare.instances, undefined, "no count drawn inside the box");
+});
+
+test("the notice names an element by its own name, without its count", () => {
+    const source = workspace("aws");
+    source.model.deploymentNodes[0].children[0].instances = "3";
+    const [notice] = graphOf(source).warnings;
+    assert.match(notice, /"Spare host"/);
+    assert.doesNotMatch(notice, /×3/);
+});
+
+test("the notice is the same in both schemes for an element with an icon in one", () => {
+    const darkOnly = [
+        { tag: "Infrastructure Node", icon: ICON, colorScheme: "Dark" },
+    ];
+    const light = graphOf(workspace("aws", darkOnly)).warnings;
+    const dark = graphOf(workspace("aws", darkOnly), "dark").warnings;
+    assert.deepEqual(dark, light);
+    assert.match(light[0], /"Load balancer"/);
 });
 
 test("the notice names one element in the singular, and none with no names", () => {
@@ -388,4 +468,37 @@ test("the export breaks an icon-only name after its hyphens, as the page does", 
         ),
     );
     for (const line of lines.slice(0, -1)) assert.match(line, /-$/);
+});
+
+test("the export draws an icon-only element's icon where its edges end, whatever its text measures", async () => {
+    const { exportSvg } = await importSrc("engine/react-flow/export-svg");
+    const { exportFrame } = await importSrc("engine/geometry/canvas");
+    const graph = graphOf(workspace("aws"));
+    // A font that measures every line narrower than the estimate the box
+    // was sized by, as a browser's often does.
+    const narrow = (text, size, bold) => estimateText(text, size, bold) / 2;
+    const { svg } = exportSvg({
+        graph,
+        frame: exportFrame(undefined, graph.bounds),
+        titleBlock: { view: "Live", description: "", user: "", modified: "" },
+        text: {
+            measure: narrow,
+            ascent: 0.9,
+            descent: 0.22,
+            family: "Helvetica, Arial, sans-serif",
+            fontFaces: "",
+        },
+    });
+    for (const id of ["6", "13", "14"]) {
+        const box = element(graph, id);
+        const drawn = svg.match(
+            new RegExp(`data-element-id="${id}"[\\s\\S]*?<image ([^>]*)>`),
+        );
+        assert.ok(drawn, `element ${id} draws its icon`);
+        const y = Number(drawn[1].match(/\by="([^"]+)"/)[1]);
+        assert.ok(
+            Math.abs(y - (box.y + iconRect(box).y)) < 0.01,
+            `element ${id}: icon at ${y}, edges end at ${box.y + iconRect(box).y}`,
+        );
+    }
 });

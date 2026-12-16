@@ -1,15 +1,6 @@
 /**
- * Provider styles (ADR 34): a deployment view that asks for one with the
- * view property `renderizr.style` draws each deployment node in the
- * boundary style its tags or its technology name, from one catalog per
- * provider style. The view's first listed provider style gives the text,
- * lines and edges. Everything happens while the engine builds the view's
- * geometry, so the island, the renderers and the exports draw it with no
- * change of their own.
- *
- * A catalog's colors rank between the styles of themes and the workspace's
- * own: an author's style for a tag beats the catalog, and the catalog beats
- * the theme that tags it.
+ * Provider styles (ADR 34): one catalog per provider style, and how a
+ * deployment view's boundaries and edges draw in it.
  */
 import type {
     ColorScheme,
@@ -50,7 +41,7 @@ type Catalog = {
     prefixes: string[];
     /** Boundary styles by the tag suffix after a prefix. */
     boundaryStyles: Record<string, BoundaryStyle>;
-    /** What a service node of the provider's that stays a boundary draws as. */
+    /** A boundary whose provider tag names no boundary style draws as this. */
     otherBoundary?: BoundaryStyle;
     /** Text and lines of elements. */
     foreground: Record<Scheme, string>;
@@ -62,18 +53,24 @@ type Catalog = {
 
 /* ---------- AWS ---------- */
 
+/** The AWS Cloud group: the foreground's border, so it reads on dark too. */
 const AWS_CLOUD: BoundaryStyle = { stroke: "foreground", border: "Solid" };
+/** An AWS Region group. */
 const AWS_REGION: BoundaryStyle = { stroke: "#00A4A6", border: "Dashed" };
+/** An availability zone, which no AWS theme tags. */
 const AWS_ZONE: BoundaryStyle = { stroke: "#00A4A6", border: "Dashed" };
+/** An AWS VPC group. */
 const AWS_VPC: BoundaryStyle = { stroke: "#8C4FFF", border: "Solid" };
+/** An AWS public subnet group. */
 const AWS_PUBLIC: BoundaryStyle = { stroke: "#7AA116", border: "Solid" };
+/** An AWS private subnet group. */
 const AWS_PRIVATE: BoundaryStyle = { stroke: "#00A4A6", border: "Solid" };
+/** An AWS Auto Scaling group. */
 const AWS_SCALING: BoundaryStyle = { stroke: "#ED7100", border: "Dashed" };
 
 /**
- * AWS boundary styles by the tag suffix Structurizr's themes give them. The
- * themes spell some differently from one version to the next, and none has
- * an availability zone, so `Availability Zone` is ours.
+ * AWS boundary styles by the suffixes of every Structurizr theme version;
+ * `Availability Zone` is ours (`docs/provider-styles.md`).
  */
 const AWS: Catalog = {
     prefixes: ["Amazon Web Services - "],
@@ -115,9 +112,8 @@ function mix(base: string, hue: string, amount: number): string {
 }
 
 /**
- * A Google Cloud zone: the pastel fill of Google's icon kit on light, no
- * border, and on dark (which Google does not define) its Material hue at a
- * fifth over the dark canvas.
+ * A Google Cloud zone: the icon kit's pastel fill with no border, and on
+ * dark its Material hue at a fifth over the dark canvas.
  */
 const zone = (light: string, hue: string): BoundaryStyle => ({
     stroke: "fill",
@@ -125,16 +121,14 @@ const zone = (light: string, hue: string): BoundaryStyle => ({
     fill: { Light: light, Dark: mix(DARK_CANVAS, hue, DARK_TINT) },
 });
 
+/** Google's gray zone, for the Google Cloud boundary and a project. */
 const GC_PROJECT = zone("#F6F6F6", "#9E9E9E");
+/** Google's blue logical grouping, which a VPC network draws as too. */
 const GC_LOGICAL = zone("#E3F2FD", "#2196F3");
 
 /**
- * Google Cloud boundary styles. Google's icon kit ("GCP icons and sample
- * diagrams", as draw.io's `mxgraph.gcp2` zones carry it) draws zones as
- * filled rectangles with 2px corners, no border, no shadow and a gray name
- * at the top left. Structurizr's Google Cloud themes tag only services, so
- * every name here is ours. The kit has no VPC network zone; it draws as a
- * logical grouping.
+ * Google Cloud boundary styles from Google's icon kit; the themes tag only
+ * services, so every suffix is ours (`docs/provider-styles.md`).
  */
 const GOOGLE_CLOUD: Catalog = {
     prefixes: ["Google Cloud - ", "Google Cloud Platform - "],
@@ -160,8 +154,8 @@ const GOOGLE_CLOUD: Catalog = {
         "External Infrastructure 3rd Party": zone("#E0F2F1", "#009688"),
         "Optional Component": { stroke: "#4284F3", border: "Dotted" },
     },
-    // A service node that stays a boundary, such as a GKE cluster's
-    // `Kubernetes Engine` node, reads as a logical grouping.
+    // A node whose tag names no boundary style and stays a boundary, such as
+    // a GKE cluster's `Kubernetes Engine` node, reads as a logical grouping.
     otherBoundary: GC_LOGICAL,
     foreground: { Light: "#424242", Dark: "#E0E0E0" },
     boundaryText: { Light: "#757575", Dark: "#BDBDBD" },
@@ -172,9 +166,8 @@ const GOOGLE_CLOUD: Catalog = {
 /* ---------- Microsoft Azure ---------- */
 
 /**
- * An Azure boundary style: a border and, when the reference fills it, a fill. Azure
- * defines no dark scheme either, so a dark fill mixes the border's hue at a
- * fifth over the dark canvas, the way Google Cloud's do.
+ * An Azure boundary style: a border and an optional fill, which on dark
+ * mixes the border's hue at a fifth over the dark canvas.
  */
 const azureGroup = (
     stroke: string,
@@ -188,21 +181,14 @@ const azureGroup = (
     }),
 });
 
+/** An Azure availability set or scale set: dashed in Azure blue. */
 const AZ_SCALE = azureGroup("#0078D4", "Dashed");
+/** An Azure panel, such as an AKS cluster: gray border, pale blue fill. */
 const AZ_PANEL = azureGroup("#D8D8D8", "Solid", "#ECF3FB");
 
 /**
- * Microsoft Azure boundary styles. Microsoft publishes no boundary catalog: the
- * Architecture Center draws its diagrams in Visio, each in its own way. The
- * colors here come from three of them: the hub-spoke topology (virtual
- * networks dashed in `#1490DF`), the baseline AKS cluster (subnets dashed
- * gray on white, the cluster a pale blue panel) and the zone-redundant App
- * Service baseline (the region a gray panel, zones bordered in yellow).
- * Square corners, Segoe UI and black text and lines throughout. Structurizr's
- * Azure themes tag `Virtual Networks`, `Subnet` (since 2023.01.24),
- * `Resource Groups`, `Subscriptions`, `Management Groups`,
- * `Availability Sets` and `VM Scale Sets`; `Microsoft Azure`, `Region`,
- * `Availability Zone` and `On-Premises` are ours.
+ * Microsoft Azure boundary styles, from three Architecture Center diagrams
+ * since Microsoft publishes no catalog (`docs/provider-styles.md`).
  */
 const AZURE: Catalog = {
     prefixes: ["Microsoft Azure - "],
@@ -221,22 +207,22 @@ const AZURE: Catalog = {
         "VM Scale Sets": AZ_SCALE,
         "On-Premises": azureGroup("#7F7F7F", "Solid", "#F2F2F2"),
     },
-    // A service node that stays a boundary, such as an AKS cluster with
-    // more than one workload, reads as the AKS baseline's pale blue panel.
+    // An AKS cluster node with more than one workload stays a boundary and
+    // reads as the AKS baseline's pale blue panel.
     otherBoundary: AZ_PANEL,
     foreground: { Light: "#000000", Dark: "#F2F2F2" },
 };
 
 /* ---------- Oracle Cloud Infrastructure ---------- */
 
+/** Oracle's Neutral 3, the border of its location and scope groups. */
 const OCI_NEUTRAL_3 = "#9E9892";
+/** Oracle's Sienna, the border and name of its network groups. */
 const OCI_SIENNA = "#AE562C";
 
 /**
- * An OCI boundary style: a border, a fill and, on dark (which Oracle does not
- * define), the fill as Neutral 3 at `dark` over the dark canvas. OCI's
- * fills are all neutrals, so a hue per boundary style would leave them alike; the
- * amount keeps the region, availability domain and fault domain apart.
+ * An OCI boundary style; on dark its fill is Neutral 3 at `dark` over the
+ * dark canvas, an amount that keeps the neutral fills apart.
  */
 const ociGroup = (
     stroke: string,
@@ -268,8 +254,11 @@ const OCI_LOCATION = ociGroup(OCI_NEUTRAL_3, "Solid", {
     dark: 0.15,
     rounded: true,
 });
+/** An OCI VCN or subnet: dashed Sienna with a Sienna name. */
 const OCI_NETWORK = ociGroup(OCI_SIENNA, "Dashed", { sienna: true });
+/** An OCI tenancy or compartment: dashed Neutral 3, no fill. */
 const OCI_SCOPE = ociGroup(OCI_NEUTRAL_3, "Dashed", {});
+/** Oracle's "other group", for anything its catalog doesn't name. */
 const OCI_OTHER = ociGroup(OCI_NEUTRAL_3, "Dashed", {
     light: "#FCFBFA",
     dark: 0.08,
@@ -277,18 +266,8 @@ const OCI_OTHER = ociGroup(OCI_NEUTRAL_3, "Dashed", {
 });
 
 /**
- * Oracle Cloud Infrastructure boundary styles, from the style guide of Oracle's
- * OCI architecture diagram toolkit (`OCI_Icons.pptx`) and the `.drawio`
- * files Oracle commits in `oracle-devrel/technology-engineering`: location
- * groups and the region in Neutral 1 with a Neutral 3 border and small
- * rounded corners, availability domains in Neutral 2, fault domains in Air,
- * tenancies and compartments dashed Neutral 3 with no fill, VCNs and
- * subnets dashed Sienna with a Sienna name, text and lines in Bark and
- * Oracle Sans. Structurizr's OCI themes tag `Compartments`, the VCN (`VCN`
- * in 2020, `Virtual Cloud Network` since 2021), `Instance Pools`,
- * autoscaling and on-premises data centers (spelled three ways); `Oracle
- * Cloud`, `Tenancy`, `Region`, `Availability Domain`, `Fault Domain` and
- * the subnets are ours.
+ * Oracle Cloud Infrastructure boundary styles, from Oracle's OCI diagram
+ * toolkit and its `.drawio` files (`docs/provider-styles.md`).
  */
 const ORACLE_CLOUD: Catalog = {
     prefixes: ["Oracle Cloud Infrastructure - "],
@@ -322,8 +301,8 @@ const ORACLE_CLOUD: Catalog = {
         "Other Cloud Services": OCI_LOCATION,
         "Private Cloud": OCI_LOCATION,
     },
-    // A service node that stays a boundary, such as an OKE cluster with
-    // more than one workload: Oracle's "other group".
+    // An OKE cluster node with more than one workload stays a boundary:
+    // Oracle's "other group".
     otherBoundary: OCI_OTHER,
     // Bark on light; Neutral 1 on dark.
     foreground: { Light: "#312D2A", Dark: "#F5F4F2" },
@@ -334,6 +313,7 @@ const ORACLE_CLOUD: Catalog = {
 /** The Kubernetes logo's blue, which every community icon is drawn in. */
 const K8S_BLUE = "#326CE5";
 
+/** A Kubernetes node or control plane: a rounded gray frame. */
 const K8S_NODE: BoundaryStyle = {
     stroke: "#9E9E9E",
     border: "Solid",
@@ -341,15 +321,8 @@ const K8S_NODE: BoundaryStyle = {
 };
 
 /**
- * Kubernetes boundary styles, from the community icon set's usage example
- * (`kubernetes/community`, `icons/docs/k8s-exposed-pod.png`): a cluster is
- * a rounded frame in the logo's blue with the logo on its corner, a
- * namespace a rounded frame dashed in black with the `ns` icon on its
- * border, no boundary has a fill, and text and traffic edges are black. The
- * set defines no dark scheme and draws no node. Structurizr's
- * `kubernetes-v0.3` theme tags `ns`, `node` and `master` (the control
- * plane's old name); `cluster` is ours. A workload that stays a boundary,
- * such as a deployment with two pods, draws dashed in the blue.
+ * Kubernetes boundary styles, from the community icon set's usage example;
+ * `cluster` and `control-plane` are ours (`docs/provider-styles.md`).
  */
 const KUBERNETES: Catalog = {
     prefixes: ["Kubernetes - "],
@@ -366,14 +339,14 @@ const KUBERNETES: Catalog = {
 
 /* ---------- Red Hat OpenShift ---------- */
 
+/** The canvas Red Hat's translucent zones are mixed over on light. */
 const RH_CANVAS = "#FFFFFF";
+/** Red Hat's zone hue, at a tenth for the fill and a fifth for the border. */
 const RH_ZONE_HUE = "#4CB6D6";
 
 /**
- * A Red Hat boundary style: a fill and a border on light, and on dark (which Red Hat
- * does not define) the same hues mixed over the dark canvas. Red Hat draws
- * its zones translucent (`#4CB6D6` at a tenth, its border at a fifth), so
- * each is mixed over white here: a boundary nests on an opaque box.
+ * A Red Hat boundary style: Red Hat's translucent zones mixed over white
+ * on light, so boundaries nest on opaque boxes, and over the dark canvas.
  */
 const redHatGroup = (
     light: { fill?: string; stroke: string },
@@ -386,6 +359,7 @@ const redHatGroup = (
         dark.fill && { fill: { Light: light.fill, Dark: dark.fill } }),
 });
 
+/** A Red Hat zone, worker node or other grouping. */
 const RH_ZONE = redHatGroup(
     {
         fill: mix(RH_CANVAS, RH_ZONE_HUE, 0.1),
@@ -396,6 +370,7 @@ const RH_ZONE = redHatGroup(
         stroke: mix(DARK_CANVAS, RH_ZONE_HUE, 0.35),
     },
 );
+/** Red Hat's PLATFORM box for a cluster: gray, no border of its own. */
 const RH_PLATFORM = redHatGroup(
     { fill: "#E6E6E6", stroke: "#E6E6E6" },
     {
@@ -403,24 +378,16 @@ const RH_PLATFORM = redHatGroup(
         stroke: mix(DARK_CANVAS, "#E6E6E6", 0.15),
     },
 );
+/** A Red Hat project or namespace, bordered as one Red Hat diagram does. */
 const RH_PROJECT = redHatGroup({ stroke: "#1D4174" }, { stroke: "#5B84C4" });
+/** A Red Hat cloud or data center. */
 const RH_LOCATION = redHatGroup({ stroke: "#AAAAAA" }, { stroke: "#6A6A6A" });
 /** Red Hat's Detail level: physical boxes solid, virtualized dashed. */
 const RH_PHYSICAL = { stroke: "#CFCFCF", dark: "#4A4A4A" };
 
 /**
- * Red Hat OpenShift boundary styles, from the Schematic library of the Red Hat
- * Portfolio Architecture Center (`osspa/osspa-tool`) and the 74 diagrams in
- * `osspa/portfolio-architecture-examples`: a cluster is the gray PLATFORM
- * box (`#E6E6E6`, no border of its own), zones, worker nodes and other
- * groupings are `#4CB6D6` at a tenth with a border at a fifth, the control
- * plane is white, corners are square, group names are bold `#4C4C4C` at the
- * top left, text is `#595959` and data lines are `#4C4C4C`. Red Hat has no
- * convention for projects (one diagram borders one in `#1D4174`, which this
- * follows) and no dark scheme. No Structurizr theme exists, so every
- * `OpenShift - ` tag is ours. The catalog also claims the Kubernetes theme's
- * prefix, so a namespace, node or cluster tagged for Kubernetes draws the
- * Red Hat way in an OpenShift view.
+ * Red Hat OpenShift boundary styles, from the Portfolio Architecture
+ * Center; it claims the Kubernetes prefix too (`docs/provider-styles.md`).
  */
 const OPENSHIFT: Catalog = {
     prefixes: ["OpenShift - ", "Kubernetes - "],
@@ -468,8 +435,11 @@ const SH_GRAY = "#7D8998";
 /** mingrammer `diagrams`' neutral cluster border and its depth fills. */
 const SH_NEUTRAL = "#ADB5BD";
 
+/** A self-hosted site, after AWS's corporate data center group. */
 const SH_SITE: BoundaryStyle = { stroke: SH_GRAY, border: "Solid" };
+/** A self-hosted network zone, after AWS's generic group. */
 const SH_ZONE: BoundaryStyle = { stroke: SH_GRAY, border: "Dashed" };
+/** A self-hosted rack or other hardware, after a mingrammer cluster. */
 const SH_HARDWARE: BoundaryStyle = {
     stroke: SH_NEUTRAL,
     border: "Solid",
@@ -485,14 +455,8 @@ const SH_HOST: BoundaryStyle = {
 };
 
 /**
- * Self-hosted boundary styles. No vendor owns this style: sites follow AWS's
- * corporate data center group (solid `#7D8998`, no fill, the name at the
- * top left) and network zones its generic group (the same gray, dashed);
- * racks and servers follow the neutral clusters of mingrammer `diagrams`
- * (rounded, `#ADB5BD`, a gray fill a step darker per level), and servers
- * collapse like an AWS service node. No
- * Structurizr theme covers on-premises infrastructure, so every tag is
- * ours, and a node whose technology names a kind needs no tag at all.
+ * Self-hosted boundary styles after AWS's data center groups and
+ * mingrammer `diagrams`; every suffix is ours (`docs/provider-styles.md`).
  */
 const SELF_HOSTED: Catalog = {
     prefixes: ["Self-hosted - "],
@@ -507,13 +471,13 @@ const SELF_HOSTED: Catalog = {
         Rack: SH_HARDWARE,
         Cluster: SH_HARDWARE,
     },
-    // A server or virtual machine is a service: with one thing on it, it
-    // collapses into an icon (`Server`, `Virtual Machine`); with several it
-    // stays a pale rounded box.
+    // A server or virtual machine collapses with one thing on it, and with
+    // several stays a pale rounded box.
     otherBoundary: SH_HOST,
     foreground: { Light: "#232F3E", Dark: "#E6E6E6" },
 };
 
+/** Every catalog, by the provider style name a view asks for. */
 const CATALOGS: Record<string, Catalog> = {
     aws: AWS,
     "google-cloud": GOOGLE_CLOUD,
@@ -532,9 +496,8 @@ export type ProviderStyle = {
 };
 
 /**
- * The provider style a deployment view asks for, if it names any style
- * Renderizr knows. Any other view takes none, whatever it says; the build
- * warns of both (`viewStyleWarnings`).
+ * The provider style a deployment view asks for, if it names a known one;
+ * the build warns of the rest (`viewStyleWarnings`).
  */
 export function providerStyleOf(
     view: Pick<ResolvedView, "type" | "view">,
@@ -570,55 +533,87 @@ const hasProviderTag = (catalogs: Catalog[], element: Partial<ModelElement>) =>
     );
 
 /**
- * The boundary style `element` matches: by tag, a catalog prefix followed by
- * a suffix the catalog knows, the first listed provider style first; else,
- * with no provider tag at all, by a technology that equals a suffix, in any
- * case.
+ * The catalog that claims `element`: the first listed provider style whose
+ * prefix one of its tags carries.
+ */
+const claimingCatalog = (
+    provider: ProviderStyle,
+    element: Partial<ModelElement>,
+) => {
+    const tags = tagsOf(element);
+    return provider.catalogs.find((catalog) =>
+        tags.some((tag) => suffixOf(catalog, tag) !== undefined),
+    );
+};
+
+/**
+ * The boundary style `element` matches: by tag within the catalog that
+ * claims it only, else with no provider tag at all by its technology.
  */
 function matchedStyle(
     provider: ProviderStyle,
     element: Partial<ModelElement>,
 ): BoundaryStyle | undefined {
-    const tags = tagsOf(element);
-    for (const catalog of provider.catalogs) {
-        for (const tag of tags) {
+    const catalog = claimingCatalog(provider, element);
+    if (catalog) {
+        for (const tag of tagsOf(element)) {
             const suffix = suffixOf(catalog, tag);
-            const style =
-                suffix === undefined
-                    ? undefined
-                    : Object.hasOwn(catalog.boundaryStyles, suffix)
-                      ? catalog.boundaryStyles[suffix]
-                      : undefined;
-            if (style) return style;
+            if (
+                suffix !== undefined &&
+                Object.hasOwn(catalog.boundaryStyles, suffix)
+            )
+                return catalog.boundaryStyles[suffix];
         }
+        return undefined;
     }
     const technology = element.technology?.trim().toLowerCase();
     if (!technology || hasProviderTag(ALL_CATALOGS, element)) return undefined;
-    for (const catalog of provider.catalogs) {
-        const suffix = Object.keys(catalog.boundaryStyles).find(
+    for (const candidate of provider.catalogs) {
+        const suffix = Object.keys(candidate.boundaryStyles).find(
             (name) => name.toLowerCase() === technology,
         );
-        if (suffix) return catalog.boundaryStyles[suffix];
+        if (suffix) return candidate.boundaryStyles[suffix];
     }
     return undefined;
 }
 
+/** The tags Structurizr gives elements and relationships of its own accord. */
+const BUILT_IN_TAGS = new Set([
+    "Element",
+    "Person",
+    "Software System",
+    "Container",
+    "Component",
+    "Deployment Node",
+    "Infrastructure Node",
+    "Software System Instance",
+    "Container Instance",
+    "Custom Element",
+    "Group",
+    "Relationship",
+    "Synchronous",
+    "Asynchronous",
+]);
+
 /**
- * The boundary style a deployment node draws in under `provider`: the one
- * it matches, else the fallback boundary style of the first listed
- * provider style whose prefix one of its tags carries (a service node that
- * stays a boundary), else none.
+ * The tags of `tags` an author gave, whose workspace styles beat a catalog;
+ * styles on built-in tags rank below it, with the themes (ADR 34).
+ */
+export const authorTags = (tags: string[]) =>
+    tags.filter((tag) => !BUILT_IN_TAGS.has(tag));
+
+/**
+ * The boundary style a deployment node draws in: the one it matches, else
+ * the claiming catalog's fallback boundary style, else none.
  */
 export function boundaryStyleOf(
     provider: ProviderStyle,
     element: Partial<ModelElement>,
 ): BoundaryStyle | undefined {
-    const matched = matchedStyle(provider, element);
-    if (matched) return matched;
-    const tags = tagsOf(element);
-    return provider.catalogs.find((catalog) =>
-        tags.some((tag) => suffixOf(catalog, tag) !== undefined),
-    )?.otherBoundary;
+    return (
+        matchedStyle(provider, element) ??
+        claimingCatalog(provider, element)?.otherBoundary
+    );
 }
 
 /** Whether `element` carries a tag under a prefix of a style `provider` lists. */
@@ -628,10 +623,10 @@ export const hasListedTag = (
 ) => hasProviderTag(provider.catalogs, element);
 
 /**
- * Whether `element` is a service node under `provider`: it carries a tag
- * under a listed style's prefix, and matches no boundary style.
+ * Whether `element` carries a tag under a listed style's prefix that names
+ * no boundary style: a deployment node that collapses with one child.
  */
-export const isServiceNode = (
+export const tagsNoBoundaryStyle = (
     provider: ProviderStyle,
     element: Partial<ModelElement>,
 ) => hasListedTag(provider, element) && !matchedStyle(provider, element);
@@ -658,11 +653,8 @@ function ownWins<T extends object>(layer: Partial<T>, own: Partial<T>) {
 }
 
 /**
- * A boundary's style under `provider`: `style`, its theme and workspace
- * styles resolved, under the catalog's look (its boundary style's stroke,
- * border and fill, no fill when it has none, its name color, the
- * foreground's name color otherwise, no metadata line), under what the
- * workspace's own styles set for its tags.
+ * A boundary's style under `provider`: the matched boundary style's look
+ * over the theme's, under the workspace's own styles; else the theme's.
  */
 export function providerBoundaryStyle(
     model: WorkspaceModel,
@@ -671,43 +663,42 @@ export function providerBoundaryStyle(
     scheme: Scheme,
     provider: ProviderStyle,
 ): ElementStyle {
-    const [first] = provider.catalogs;
-    const matched = styleFor(provider, boundary);
-    const fill = matched?.fill?.[scheme];
-    const stroke =
-        matched?.stroke === "foreground"
-            ? first.foreground[scheme]
-            : matched?.stroke === "fill"
-              ? fill
-              : matched?.stroke;
-    const catalog: Partial<ElementStyle> = {
-        ...(matched && { stroke, border: matched.border }),
-        // No fill unless the provider fills its boundaries: AWS's show the
-        // canvas, light or dark; Google Cloud's are tinted zones.
-        background: fill ?? "none",
-        ...(matched?.rounded && { shape: "RoundedBox" }),
-        strokeWidth: 2,
-        color: (matched?.text ?? first.boundaryText ?? first.foreground)[
-            scheme
-        ],
-        metadata: false,
-        fontSize: BOUNDARY_FONT_SIZE,
-    };
     const own =
         boundary.kind === "Element"
             ? ownElementStyle(
                   model,
-                  model.getAllTagsForElement(boundary.element),
+                  authorTags(model.getAllTagsForElement(boundary.element)),
                   scheme,
               )
             : {};
+    const band = { metadata: false, fontSize: BOUNDARY_FONT_SIZE };
+    const matched = styleFor(provider, boundary);
+    if (!matched) return { ...style, ...ownWins(band, own) };
+    const [first] = provider.catalogs;
+    const fill = matched.fill?.[scheme];
+    const stroke =
+        matched.stroke === "foreground"
+            ? first.foreground[scheme]
+            : matched.stroke === "fill"
+              ? fill
+              : matched.stroke;
+    const catalog: Partial<ElementStyle> = {
+        stroke,
+        border: matched.border,
+        // No fill unless the provider fills its boundaries: AWS's show the
+        // canvas, light or dark; Google Cloud's are tinted zones.
+        background: fill ?? "none",
+        ...(matched.rounded && { shape: "RoundedBox" }),
+        strokeWidth: 2,
+        color: (matched.text ?? first.boundaryText ?? first.foreground)[scheme],
+        ...band,
+    };
     return { ...style, ...ownWins(catalog, own) };
 }
 
 /**
- * An edge's style under `provider`: orthogonal, solid and thin, in the
- * first listed provider style's edge color, else its foreground, under what
- * the workspace's own styles set for the relationship's tags.
+ * An edge's style under `provider`: orthogonal, solid and thin in the
+ * catalog's edge color, under the workspace's own relationship styles.
  */
 export function providerEdgeStyle<T extends RelationshipStyle>(
     model: WorkspaceModel,
@@ -726,7 +717,7 @@ export function providerEdgeStyle<T extends RelationshipStyle>(
     };
     const own = ownRelationshipStyle(
         model,
-        model.getAllTagsForRelationship(relationship),
+        authorTags(model.getAllTagsForRelationship(relationship)),
         scheme,
     );
     return { ...style, ...ownWins(catalog, own) };

@@ -1,12 +1,6 @@
 /**
- * Collapsed nodes (ADR 34): under a provider style, a service node with one
- * drawn child that is not a boundary draws as that child, so "this database
- * runs on Amazon RDS" draws as one icon in place of a boundary around a
- * box. Collapsing rewrites the resolved view before anything is laid out:
- * the node leaves the view's boundaries and elements, and its relationships
- * move to the element. The element holds the coordinates; a collapsed node
- * never gets any, and offers no activation target, as a boundary offers
- * none.
+ * Collapsed nodes (ADR 34): rewrites the resolved view before layout so a
+ * deployment node draws as the one element it wraps.
  */
 import type {
     ColorScheme,
@@ -19,11 +13,11 @@ import { findElementStyle } from "../../model/index";
 import {
     boundaryStyleOf,
     hasListedTag,
-    isServiceNode,
+    tagsNoBoundaryStyle,
     type ProviderStyle,
 } from "./provider-style";
 
-/** A view with its service nodes collapsed. */
+/** A view whose collapsed nodes draw as their elements. */
 export type CollapsedView = {
     view: ResolvedView;
     /** The collapsed nodes each element stands for, outermost first. */
@@ -31,12 +25,8 @@ export type CollapsedView = {
 };
 
 /**
- * `view` with every service node that wraps exactly one drawn child, not
- * itself a boundary, collapsed into that child, innermost first. An
- * untagged runtime node that is a service node's only child collapses with
- * it, so `Cloud SQL > PostgreSQL 16 > Orders Database` draws as `Orders
- * Database`. A relationship that ends at a collapsed node moves to its
- * element, and one that would become a self-loop drops.
+ * `view` with each collapsible deployment node collapsed into its one child,
+ * innermost first; relationships move to the element, and self-loops drop.
  */
 export function collapseNodes(
     view: ResolvedView,
@@ -49,7 +39,7 @@ export function collapseNodes(
     /** Each collapsed node's id, to the element it collapsed into. */
     const into = new Map<string, string>();
     const service = (b: ResolvedBoundary | undefined) =>
-        b?.kind === "Element" && isServiceNode(provider, b.element);
+        b?.kind === "Element" && tagsNoBoundaryStyle(provider, b.element);
     for (const { id } of [...view.boundaries].reverse()) {
         const current = boundaries.get(id)!;
         if (current.kind !== "Element" || current.children.length !== 1)
@@ -119,7 +109,7 @@ export function collapseNodes(
     };
 }
 
-/** What an element's metadata line says: the nodes it stands for, outermost first. */
+/** What an element's description line says: its collapsed nodes, outermost first. */
 export const collapsedMetadata = (nodes: ModelElement[]) =>
     nodes.map((node) => node.name).join(" / ");
 
