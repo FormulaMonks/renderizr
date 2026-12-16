@@ -25,6 +25,9 @@ defaults:
   run:
     shell: bash
 
+env:
+  PNPM_VERSION: "11"
+
 jobs:
   release-please:
     if: github.event_name == 'push'
@@ -137,7 +140,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 12 # matches .mise.toml ("npm:pnpm" = "11")
+          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

@@ -51,6 +51,20 @@
         },
         {
             "customType": "regex",
+            "description": "The pnpm major everyone runs: `\"npm:pnpm\"` in .mise.toml and `PNPM_VERSION` in the workflows that install pnpm. One rule keeps them in one pull request, so CI and releases never drift from development again. After it merges, `mise install` rewrites mise.lock.",
+            "managerFilePatterns": [
+                "/^\\.mise\\.toml$/",
+                "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+            ],
+            "matchStrings": [
+                "\"npm:pnpm\" = \"(?<currentValue>[^\"]+)\"",
+                "PNPM_VERSION: \"(?<currentValue>[^\"]+)\""
+            ],
+            "depNameTemplate": "pnpm",
+            "datasourceTemplate": "npm"
+        },
+        {
+            "customType": "regex",
             "description": "The Mermaid release the build's Mermaid reader is generated from, pinned by MERMAID_VERSION under a `// renovate:` comment in scripts/mermaid/generate/index.js. `mermaid` is never a dependency of Renderizr (ADR 24), so the npm manager never sees it. Renovate can't run the generator: its pull request changes only the pin, and needs `pnpm mermaid:parser` run and the regenerated scripts/mermaid/parser.js committed before it merges.",
             "managerFilePatterns": ["/^scripts/mermaid/generate/index\\.js$/"],
             "matchStrings": [
