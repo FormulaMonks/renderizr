@@ -4,6 +4,7 @@
  */
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { importSrc, srcTest as test } from "./support/ts.js";
 
 const { WorkspaceModel } = await importSrc("model/index");
@@ -313,6 +314,24 @@ test("an element with no icon draws a Tabler icon in currentColor by its type", 
         assert.match(svg, /stroke="currentColor"/, type);
     }
     assert.equal(fallbackIcon("Custom"), undefined);
+});
+
+test("the fallback server icon is Tabler's, as the self-hosted theme carries it", () => {
+    const theme = JSON.parse(
+        readFileSync(
+            new URL("../themes/self-hosted.json", import.meta.url),
+            "utf-8",
+        ),
+    );
+    const server = theme.elements.find(
+        (style) => style.tag === "Self-hosted - Server",
+    );
+    const paths = (svg) => [...svg.matchAll(/ d="([^"]*)"/g)].map((m) => m[1]);
+    assert.deepEqual(
+        paths(svgOf(fallbackIcon("DeploymentNode"))),
+        paths(svgOf(server.icon)),
+        "the fallback draws the paths Tabler Icons 3.59.0 ships",
+    );
 });
 
 test("a provider view draws the fallback icon in the element's text color", () => {
