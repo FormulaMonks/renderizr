@@ -18,8 +18,8 @@
 # writes a `structurizr-cli` wrapper beside it, which puts the tools on the
 # PATH the way Renderizr looks for them when STRUCTURIZR_CLI is unset. The WAR
 # runs on Java 21: Groovy, bundled in it, fails some `!script` blocks on
-# Java 26. Renovate bumps the version here and in mise.lock
-# (renovate.json, customManagers).
+# Java 26. Renovate bumps the version here; `mise install` then
+# rewrites mise.lock with the WAR's checksum (renovate.json, customManagers).
 
 [tools]
 node = "26"

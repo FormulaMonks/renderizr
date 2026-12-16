@@ -351,8 +351,8 @@ jobs:
   # with the Structurizr version .mise.toml pins and fails when the committed
   # fixture is out of date. mise installs that structurizr.war, its
   # `structurizr-cli` wrapper and Java 21, the same tools a maintainer gets
-  # from `mise install`. Renovate bumps the version in .mise.toml and
-  # mise.lock (renovate.json, customManagers).
+  # from `mise install`. Renovate bumps the version in .mise.toml
+  # (renovate.json, customManagers).
   structurizr:
     name: structurizr
     runs-on: ubuntu-latest
@@ -381,11 +381,18 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Only Java and Structurizr: Node and pnpm come from the steps above.
-      # mise caches the 200 MB WAR between runs, keyed on mise.lock.
-      - name: Set up Structurizr's tools
+      # mise caches the 200 MB WAR between runs, keyed on mise.lock. The
+      # install runs without --locked: a Renovate bump moves the version in
+      # .mise.toml alone, and mise then resolves the new WAR and its checksum
+      # in place of the locked one. An unchanged version still installs
+      # against mise.lock's checksum.
+      - name: Set up mise
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: java http:structurizr
+          install: false
+
+      - name: Install Structurizr's tools
+        run: mise install java http:structurizr
 
       # Edit mode's DSL pipeline against the real tools: export, a layout
       # save, a DSL change and a merge that keeps the layout, with every

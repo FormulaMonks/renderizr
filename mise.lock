@@ -5,24 +5,31 @@ version = "2026.09.19"
 backend = "http:structurizr"
 
 [tools."http:structurizr"."platforms.linux-arm64"]
+checksum = "blake3:ff4fd1e687154b4403dd039a175f6b729429b27a977ce254d904d992ef96fceb"
 url = "https://download.structurizr.com/structurizr-2026.09.19.war"
 
 [tools."http:structurizr"."platforms.linux-arm64-musl"]
+checksum = "blake3:ff4fd1e687154b4403dd039a175f6b729429b27a977ce254d904d992ef96fceb"
 url = "https://download.structurizr.com/structurizr-2026.09.19.war"
 
 [tools."http:structurizr"."platforms.linux-x64"]
+checksum = "blake3:ff4fd1e687154b4403dd039a175f6b729429b27a977ce254d904d992ef96fceb"
 url = "https://download.structurizr.com/structurizr-2026.09.19.war"
 
 [tools."http:structurizr"."platforms.linux-x64-musl"]
+checksum = "blake3:ff4fd1e687154b4403dd039a175f6b729429b27a977ce254d904d992ef96fceb"
 url = "https://download.structurizr.com/structurizr-2026.09.19.war"
 
 [tools."http:structurizr"."platforms.macos-arm64"]
+checksum = "blake3:ff4fd1e687154b4403dd039a175f6b729429b27a977ce254d904d992ef96fceb"
 url = "https://download.structurizr.com/structurizr-2026.09.19.war"
 
 [tools."http:structurizr"."platforms.macos-x64"]
+checksum = "blake3:ff4fd1e687154b4403dd039a175f6b729429b27a977ce254d904d992ef96fceb"
 url = "https://download.structurizr.com/structurizr-2026.09.19.war"
 
 [tools."http:structurizr"."platforms.windows-x64"]
+checksum = "blake3:ff4fd1e687154b4403dd039a175f6b729429b27a977ce254d904d992ef96fceb"
 url = "https://download.structurizr.com/structurizr-2026.09.19.war"
 
 [[tools.java]]

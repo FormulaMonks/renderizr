@@ -39,11 +39,10 @@
     "customManagers": [
         {
             "customType": "regex",
-            "description": "The structurizr.war that `mise install` and the `structurizr` CI job run, pinned in .mise.toml and resolved in mise.lock. Renovate's mise manager doesn't read mise's `http:` backend, so this rule moves the version in both files: the tool's `version` line and every download URL in the lock. Structurizr tags its application releases `vYYYY.MM.DD` and its library releases `vX.Y.Z` in the same repository; the regex versioning keeps only the dated ones. A new WAR can change what `pnpm fixtures:acceptance` and `pnpm architecture:merge` write, and then the job fails until the pull request commits the regenerated files.",
-            "managerFilePatterns": ["/^\\.mise\\.toml$/", "/^mise\\.lock$/"],
+            "description": "The structurizr.war that `mise install` and the `structurizr` CI job run, pinned in .mise.toml. Renovate's mise manager doesn't read mise's `http:` backend, so this rule moves the tool's `version` line. It leaves mise.lock alone, since it can't write the WAR's checksum: the job installs without `--locked`, so mise resolves the new version, and a maintainer commits the lock `mise install` rewrites. Structurizr tags its application releases `vYYYY.MM.DD` and its library releases `vX.Y.Z` in the same repository; the regex versioning keeps only the dated ones. A new WAR can change what `pnpm fixtures:acceptance` and `pnpm architecture:merge` write, and then the job fails until the pull request commits the regenerated files.",
+            "managerFilePatterns": ["/^\\.mise\\.toml$/"],
             "matchStrings": [
-                "\\[\\[?tools\\.\"http:structurizr\"\\]\\]?\\s+version = \"(?<currentValue>\\d{4}\\.\\d{2}\\.\\d{2})\"",
-                "https://download\\.structurizr\\.com/structurizr-(?<currentValue>\\d{4}\\.\\d{2}\\.\\d{2})\\.war"
+                "\\[tools\\.\"http:structurizr\"\\]\\s+version = \"(?<currentValue>\\d{4}\\.\\d{2}\\.\\d{2})\""
             ],
             "depNameTemplate": "structurizr/structurizr",
             "datasourceTemplate": "github-releases",
