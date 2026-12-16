@@ -1,3 +1,5 @@
+/** The sidebar menu: a nested list on wide screens, a `<select>` on narrow. */
+
 import Component from "./_component";
 import styles from "./menu.module.css";
 
@@ -6,10 +8,8 @@ type MenuItem = {
     title: string;
     items?: MenuItem[];
     /**
-     * When `false` the entry still emits a selection event but never becomes
-     * the menu's selection, and it is left out of the mobile `<select>`. Used
-     * for the documentation's "on this page" anchors, which scroll the current
-     * page rather than navigating to another one.
+     * `false` for "on this page" anchors: they emit a selection event but never
+     * become the selection, and stay out of the `<select>`.
      */
     selectable?: boolean;
 };
@@ -32,7 +32,6 @@ export default class Menu<Item extends MenuItem> extends Component {
     #listeners: BoundListener[] = [];
     #redrawCallbacks = new Set<(orientation: Orientation) => void>();
 
-    /** Set when the menu keeps one shape whatever the viewport's width. */
     readonly #fixedOrientation: Orientation | null;
 
     constructor(
@@ -47,10 +46,7 @@ export default class Menu<Item extends MenuItem> extends Component {
 
     #textContentFn = (item: Item) => `${item.title}`;
 
-    /**
-     * Set when entries carry a number before their title, such as decisions.
-     * The number gets its own column so wrapped titles keep to one edge.
-     */
+    /** The number gets its own column so wrapped titles keep to one edge. */
     #numberFn: ((item: Item) => string) | null = null;
 
     #addListener(target: EventTarget, type: string, handler: EventListener) {
@@ -75,7 +71,6 @@ export default class Menu<Item extends MenuItem> extends Component {
         }
     }
 
-    /** Entries can be nested, so lookups have to walk the whole tree. */
     #findItem(id: string, items: Item[] = this.#items): Item | null {
         for (const item of items) {
             if (item.id === id) return item;
@@ -111,10 +106,7 @@ export default class Menu<Item extends MenuItem> extends Component {
         return null;
     }
 
-    /**
-     * Always canceled: the router lives in the URL hash, so letting a
-     * `href="#id"` through would throw the reader off the current page.
-     */
+    /** The router lives in the hash, so `href="#id"` would leave the page. */
     #onLinkClick = (event: Event) => {
         event.preventDefault();
 
@@ -188,16 +180,9 @@ export default class Menu<Item extends MenuItem> extends Component {
         }
     }
 
-    /**
-     * Set when a numbered entry carries a badge before its title, such as a
-     * decision's documentation scope pill.
-     */
     #badgeFn: ((item: Item) => HTMLElement | null) | null = null;
 
-    /**
-     * Draw this badge before each numbered entry's title. An option has no
-     * room for one, so the narrow-screen select puts its text in brackets.
-     */
+    /** An option has no room for a badge, so it puts its text in brackets. */
     setBadgeFn(fn: ((item: Item) => HTMLElement | null) | null) {
         this.#badgeFn = fn;
     }
@@ -212,8 +197,6 @@ export default class Menu<Item extends MenuItem> extends Component {
 
     #appendOptions(select: HTMLSelectElement, items: Item[], depth: number) {
         for (const item of items) {
-            // Anchors into the page being read are not destinations; on a
-            // narrow screen they would only make the list harder to use.
             if (item.selectable === false) continue;
 
             const option = document.createElement("option");
@@ -234,8 +217,7 @@ export default class Menu<Item extends MenuItem> extends Component {
     #renderMenu(orientation: Orientation) {
         if (!this.element) return;
 
-        // Rebuilding the list must not throw away where the reader had
-        // scrolled the sidebar to.
+        // Rebuilding must keep where the reader scrolled the sidebar to.
         const { scrollTop } = this.element;
 
         this.#orientation = orientation;
@@ -307,21 +289,18 @@ export default class Menu<Item extends MenuItem> extends Component {
         this.#textContentFn = fn;
     }
 
-    /** Render each entry as this number followed by its title. */
     setNumberFn(fn: (item: Item) => string) {
         this.#numberFn = fn;
     }
 
     /**
-     * Called after every redraw: the first one, a switch between the list
-     * and the `<select>`, and `setItems`. Whatever the owner drew beside the
-     * entries no longer lines up with them afterwards.
+     * After any redraw, whatever the owner drew beside the entries no longer
+     * lines up with them.
      */
     onRedraw(callback: (orientation: Orientation) => void) {
         this.#redrawCallbacks.add(callback);
     }
 
-    /** Replace the rendered entries, keeping the current selection. */
     setItems(items: Item[]) {
         this.#items = items;
         if (this.#orientation) this.#renderMenu(this.#orientation);
@@ -330,8 +309,6 @@ export default class Menu<Item extends MenuItem> extends Component {
     setActive(item: Item | null = this.#selectedItem) {
         if (!item) return;
 
-        // Non-selectable entries are actions, not destinations: they report
-        // the click and leave the selection where it was.
         if (item.selectable === false) {
             this.#paint();
             this.#emitItemSelection(item);
@@ -343,7 +320,7 @@ export default class Menu<Item extends MenuItem> extends Component {
         this.#emitItemSelection(item);
     }
 
-    /** Highlight an entry without selecting it; used by the scroll spy. */
+    /** Highlights without selecting, for the scroll spy. */
     setHighlighted(id: string | null) {
         if (this.#highlightedId === id) return;
 
@@ -363,14 +340,13 @@ export default class Menu<Item extends MenuItem> extends Component {
         if (!this.element) return;
 
         this.element.classList.add(styles.menu);
-        // Built here and now: callers used to have to guess how long the
-        // resize observer would take before `setActive` had anything to paint.
+        // Built now, so `setActive` has something to paint right away.
         this.#renderMenu(this.#matchOrientation());
 
         this.#resizeObserver = new ResizeObserver(() => {
             const orientation = this.#matchOrientation();
-            // Only a change of shape rebuilds, and rebuilding repaints rather
-            // than re-selecting — a resize is not a navigation.
+            // Rebuilding repaints rather than re-selecting: a resize is not
+            // a navigation.
             if (orientation !== this.#orientation) {
                 this.#renderMenu(orientation);
             }

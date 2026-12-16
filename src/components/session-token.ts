@@ -1,20 +1,12 @@
 /**
- * The edit-mode session token (spec 4.5). `renderizr edit` puts a random
- * token in the URL it prints and opens; the page keeps it for the tab in
- * session storage and drops it from the address bar, so it never lands in a
- * bookmark or a screenshot. Every save carries it in a header.
- *
- * The page takes the token once, as it starts, and keeps it in memory, so a
- * page without session storage still saves.
+ * The edit-mode session token (spec 4.5), moved from the URL to session
+ * storage so it never lands in a bookmark or a screenshot.
  */
 
-/** Where the tab keeps the token. */
 export const SESSION_TOKEN_KEY = "renderizr:session-token";
 
-/** The search parameter the server puts the token in. */
 const TOKEN_PARAM = "token";
 
-/** What `takeSessionToken` reads and changes, the page's own by default. */
 export type TokenWindow = {
     location: Pick<Location, "search" | "pathname" | "hash">;
     storage: Pick<Storage, "getItem" | "setItem">;
@@ -28,15 +20,10 @@ const pageWindow = (): TokenWindow => ({
         window.history.replaceState(window.history.state, "", url),
 });
 
-/** The token the page took as it started, or `undefined` before then. */
+/** Kept in memory, so a page without session storage still saves. */
 let taken: string | null | undefined;
 
-/**
- * The session token: taken from the URL when it carries one, which also
- * stores it and drops it from the address bar, otherwise the one the tab
- * kept. `null` when neither has one; to reopen edit mode, the author uses
- * the URL the terminal printed.
- */
+/** `null` without one; the author reopens the URL the terminal printed. */
 export function takeSessionToken(
     page: TokenWindow = pageWindow(),
 ): string | null {
@@ -67,6 +54,5 @@ export function takeSessionToken(
     return taken;
 }
 
-/** The token the page took as it started, taking it now if it hasn't. */
 export const sessionToken = () =>
     taken === undefined ? takeSessionToken() : taken;

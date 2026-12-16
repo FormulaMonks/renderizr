@@ -1,14 +1,11 @@
+/**
+ * Shows a documentation section or a decision the build rendered (ADR 31).
+ */
 import Component from "./_component";
 import { openAround } from "./collapsed-sections";
 import styles from "./markdown-renderer.module.css";
 import { addMathStylesheet } from "./math-stylesheet";
 
-/**
- * Shows a documentation section or a decision the build rendered (ADR 31).
- * The build turns the Markdown into HTML, resolving its links and images, in
- * `scripts/documentation/`; this only puts that HTML on the page, inside the
- * `.markdown-renderer` wrapper the module CSS styles.
- */
 export default class MarkdownRenderer extends Component {
     #html = "";
 
@@ -16,7 +13,6 @@ export default class MarkdownRenderer extends Component {
         super(element);
     }
 
-    /** Show `html`, a document the build rendered. */
     setContent(html: string): void {
         this.#html = html;
         this.render();
@@ -27,8 +23,7 @@ export default class MarkdownRenderer extends Component {
      * so they scroll rather than navigate.
      */
     #handleAnchorClick = (event: Event) => {
-        // An SVGElement when the click lands on an alert icon, so `Element` —
-        // where `closest()` is defined — is as specific as this can be.
+        // An SVGElement when the click lands on an alert icon.
         const target = event.target;
         if (!(target instanceof Element)) return;
 

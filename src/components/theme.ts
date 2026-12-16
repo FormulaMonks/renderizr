@@ -1,17 +1,9 @@
-import { readSetting, writeSetting } from "../storage";
-
 /**
- * Page theme controller.
- *
- * Owns the *page* color scheme only. Diagrams keep their own, independent
- * preference (see `current-view.ts`), so a reader can view diagrams in light
- * mode while reading documentation in dark mode, or the other way around.
- *
- * The resolved theme is always mirrored onto `<html data-theme="light|dark">`
- * so CSS never has to branch on `prefers-color-scheme`, and onto
- * `<html data-theme-mode="light|dark|system">` so the toggle can render the
- * mode the reader actually picked rather than the one it resolved to.
+ * The page theme, apart from the diagrams' own (`current-view.ts`). It mirrors
+ * onto `<html data-theme>` so CSS never branches on `prefers-color-scheme`.
  */
+
+import { readSetting, writeSetting } from "../storage";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
@@ -67,7 +59,6 @@ export function cycleMode(): ThemeMode {
     return next;
 }
 
-/** Subscribe to resolved-theme changes. Returns an unsubscribe function. */
 export function onThemeChange(
     listener: (resolved: ResolvedTheme, mode: ThemeMode) => void,
 ): () => void {

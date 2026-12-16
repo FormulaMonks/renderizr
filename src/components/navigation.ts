@@ -1,3 +1,5 @@
+/** The page header: workspace title, page links and the page theme toggle. */
+
 import type {
     Decision,
     DocumentationImage,
@@ -9,7 +11,6 @@ export type WorkspaceSummary = {
     name: string;
     description: string;
     version?: string;
-    /** The workspace JSON's ISO string. */
     lastModifiedDate: string;
     documentation: {
         sections: DocumentationSection[];
@@ -17,9 +18,8 @@ export type WorkspaceSummary = {
         images: DocumentationImage[];
     };
     /**
-     * Whether any documentation scope, the workspace's or an element's,
-     * carries sections or decisions. Without it the header reads the
-     * workspace's own.
+     * Whether any documentation scope carries sections or decisions; without
+     * it the header reads the workspace's own.
      */
     offers?: { sections: boolean; decisions: boolean };
 };
@@ -50,10 +50,7 @@ const THEME_LABEL: Record<ThemeMode, string> = {
     system: "Page theme: system. Switch to light",
 };
 
-/**
- * The workspace the header's button leads back to along the workspace
- * trail (ADR 26): its name, and the address path that shows it.
- */
+/** Where the header leads back to along the workspace trail (ADR 26). */
 export type ParentWorkspace = { name: string; pathname: string };
 
 export default class Navigation extends Component {
@@ -64,11 +61,7 @@ export default class Navigation extends Component {
     #unsubscribeTheme: (() => void) | null = null;
     #unlisten: (() => void) | null = null;
 
-    /**
-     * `logo` is the branding of the workspace the reader is in (ADR 26),
-     * which the caller takes from that workspace's payload. `parent` is the
-     * workspace the header leads back to, off the landscape.
-     */
+    /** `logo` is the branding of the workspace the reader is in (ADR 26). */
     constructor(
         element: HTMLElement,
         workspace: WorkspaceSummary,
@@ -81,20 +74,13 @@ export default class Navigation extends Component {
         this.#parent = parent;
     }
 
-    /**
-     * Open the parent workspace at its default view. The perspective
-     * crosses too, as on any crossing.
-     */
     #goBack = (event: Event) => {
         event.preventDefault();
         if (!this.#parent) return;
         history.push(this.#backAddress(this.#parent));
     };
 
-    /**
-     * Where the way back leads: the parent workspace's default view, with
-     * the perspective the address names now.
-     */
+    /** The perspective crosses too, as on any crossing. */
     #backAddress(parent: ParentWorkspace) {
         return {
             pathname: parent.pathname,
@@ -158,10 +144,7 @@ export default class Navigation extends Component {
         button.dataset.mode = mode;
     }
 
-    /**
-     * Lives in the shared header rather than the diagram toolbar, so the theme
-     * is reachable from the documentation and decision pages too.
-     */
+    /** In the shared header, so the docs and decision pages reach it too. */
     #renderThemeToggle() {
         const button =
             this.element?.querySelector<HTMLButtonElement>("#theme-toggle");
@@ -181,16 +164,12 @@ export default class Navigation extends Component {
 
         this.element.classList.add(styles.navigation);
 
-        // A real href, so middle-click, cmd-click and "copy link address" all
-        // produce a URL that works — a bare "docs" resolves against the host
-        // and 404s everywhere the file is published. It keeps the workspace
-        // trail, so the copy opens this workspace of a set.
+        // A real href, so a copied link works: a bare "docs" 404s wherever the
+        // file is published. It keeps the workspace trail.
         const { pathname } = history.location;
         const link = (page: string, label: string) =>
             `<li><a href="${history.createHref({ pathname, search: `?page=${page}` })}" data-page="${page}">${label}</a></li>`;
 
-        // Off the landscape, the way back up the workspace trail. The logo
-        // stays branding.
         const parent = this.#parent;
         const back = parent
             ? `<a class="${styles.back}" data-back href="${history.createHref(this.#backAddress(parent))}" title="Back to parent workspace">\u2190 ${parent.name}</a>`

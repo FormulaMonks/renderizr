@@ -1,27 +1,23 @@
+/** Tracks which documentation heading the reader is on. */
+
 import Component from "./_component";
 
 type ScrollSpyOptions = {
-    /** Elements to track, in document order. */
+    /** In document order. */
     targets: HTMLElement[];
     onChange: (id: string | null) => void;
 };
 
-/** Fraction of the viewport, measured up from the bottom, that is out of play. */
+/** Fraction of the viewport, up from the bottom, that is out of play. */
 const BAND_BOTTOM = 0.65;
 
-/** Smallest observation band worth having, in pixels. */
 const MIN_BAND = 72;
 
-/** Breathing room between the sticky header and the top of the band. */
 const HEADER_GAP = 8;
 
 /**
- * Tracks which of `targets` the reader is currently on and reports its `id`.
- *
- * The document owns the scroll, so the observation root is the viewport rather
- * than any container, and the band it watches starts below the sticky
- * `.workspace-header` — a heading tucked under that header is not the heading
- * the reader is looking at.
+ * The band starts below the sticky `.workspace-header`: a heading tucked under
+ * it is not the one the reader is looking at.
  */
 export default class ScrollSpy extends Component {
     #targets: HTMLElement[];
@@ -33,18 +29,13 @@ export default class ScrollSpy extends Component {
     #resizeFrame = 0;
 
     constructor(options: ScrollSpyOptions) {
-        // There is nothing to render into: the viewport is the scroll
-        // container, and the targets already live in the document.
+        // Nothing to render into: the viewport is the scroll container.
         super(null);
         this.#targets = options.targets;
         this.#onChange = options.onChange;
     }
 
-    /**
-     * The header's live height, the same measurement `trackHeaderHeight()`
-     * publishes as `--header-height`. Read from the element rather than the
-     * custom property because the property's declared fallback is in `rem`.
-     */
+    /** Not `--header-height`, whose declared fallback is in `rem`. */
     #headerHeight() {
         const header = document.querySelector(".workspace-header");
         return header ? Math.round(header.getBoundingClientRect().height) : 0;
@@ -62,10 +53,8 @@ export default class ScrollSpy extends Component {
     };
 
     /**
-     * The observer alone cannot see the end of the content: over the last
-     * stretch of scrolling no heading crosses the band, so no callback fires.
-     * A coalesced scroll listener covers that; `#update()` bails out when the
-     * result is unchanged, so this stays cheap.
+     * No heading crosses the band over the last stretch of scrolling, so the
+     * observer alone cannot see the end of the content.
      */
     #onScroll = () => {
         if (this.#scrollFrame) return;
@@ -76,7 +65,7 @@ export default class ScrollSpy extends Component {
         });
     };
 
-    /** The band is measured in pixels, so it has to be rebuilt on resize. */
+    /** The band is in pixels. */
     #onResize = () => {
         if (this.#resizeFrame) return;
 
@@ -100,19 +89,17 @@ export default class ScrollSpy extends Component {
     #currentTarget(): HTMLElement | null {
         if (!this.#targets.length) return null;
 
-        // Bottom of the document: the last target wins, even when it never
-        // reaches the observation band.
+        // At the bottom the last target wins, though it never reached the band.
         if (this.#atEnd()) {
             return this.#targets[this.#targets.length - 1];
         }
 
-        // Topmost target inside the observation band.
         for (const target of this.#targets) {
             if (this.#intersecting.has(target)) return target;
         }
 
-        // Nothing in the band: the last target that scrolled above it, falling
-        // back to the first one when the reader sits above every target.
+        // Else the last target above the band, or the first one when the
+        // reader sits above every target.
         const ceiling = this.#headerHeight() + HEADER_GAP;
         let above: HTMLElement | null = null;
 

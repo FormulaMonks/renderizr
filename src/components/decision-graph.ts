@@ -1,38 +1,6 @@
 /**
  * The decision graph beside the decisions menu: a dot per decision, colored
  * by its status, and the links between decisions.
- *
- * Collapsed, it is a narrow gutter, and the open decision shows each link as
- * a small elbow out to the left and across to the decision it links to.
- * Expanded, every lane shows: supersede and amend stretches along a lane,
- * each one real link between neighbors; other supersede and amend links
- * joining a lane with an elbow that runs down it to the older decision;
- * references joining a lane with a quiet elbow; and lone dots next to the
- * titles. The gutter takes the expanded graph's width, so the menu text moves
- * right rather than under the drawing.
- *
- * The layout comes from `model/decision-graph`; this draws it as SVG beside
- * the menu's entries. Each mark records what it means in `data-*` attributes
- * (what it is, which decisions, which kind, which status, which lane,
- * highlighted or dimmed), so the page tests read the graph's meaning without
- * the positions, which only a real browser lays out.
- *
- * With a decision open, the expanded graph lights every link of that decision
- * and dims everything else: every lane, every join and every dot but the
- * links' ends. A supersede or amend link that continues a lane lights its
- * stretch, and one that joins a lane lights the join and the lane down to the
- * older decision; its references run in full on the reference
- * column, next to the lone dots. On the index, where nothing is open, the row
- * a reader points at lights the same way. The column takes its room whether a
- * decision is open or not, so opening one never moves a column.
- *
- * Past its cap, the layout falls back, and references open no lanes.
- *
- * When even supersede and amend lanes outgrow the cap, the lanes scroll
- * sideways in a view as wide as the cap, under a pinned strip that repeats
- * the lone dots and the reference column. The view starts at the titles'
- * edge, and opening a decision scrolls it as little as possible to show the
- * lanes the decision's edges reach, its own lane first.
  */
 
 import {
@@ -50,55 +18,37 @@ import type { Decision } from "../types/structurizr-documentation";
 import Component from "./_component";
 import styles from "./decision-graph.module.css";
 
-/** Collapsed is a narrow gutter; expanded shows every lane. */
 export type DecisionGraphState = "collapsed" | "expanded";
 
-/** How a drawing differs from the menu's: the index spaces its columns wider. */
+/** The index spaces its columns wider than the menu. */
 export type DecisionGraphOptions = { columnWidth?: number };
 
-/**
- * The collapsed gutter's width: room enough for an elbow to read as one. The
- * page's stylesheet sizes the menu's entries by it, through the
- * `--collapsed-gutter` property this sets on them, so the two never drift.
- */
+/** The page sizes the menu's entries by it, through `--collapsed-gutter`. */
 const COLLAPSED_WIDTH = 34;
-/** Where the collapsed gutter's dots sit, a little way in from the titles. */
 const DOT_X = COLLAPSED_WIDTH - 10;
-/** How far a collapsed elbow reaches out to the left of the dots. */
 const ELBOW_OUT = 12;
-/** The radius of a collapsed elbow's corners. */
 const ELBOW_CORNER = 4;
-/** A dot's radius. */
 const DOT_RADIUS = 3.5;
-/** The open decision's dot is a little larger, so it stands out in its ring. */
 const OPEN_DOT_RADIUS = 4.5;
-/** How far the ring around the open decision's dot stands off it. */
 const RING_GAP = 2.5;
 
-/** How far apart the expanded graph's columns sit in the menu. */
 const COLUMN_WIDTH = 12;
-/** The room on either side of the expanded graph's outer columns. */
 const PADDING = 9;
-/** The radius of a join's corner, where a reference turns into a lane. */
 const JOIN_CORNER = 3;
-/** A lone dot is a little smaller than a dot on a lane. */
 const LONE_DOT_RADIUS = 3;
-/** The open decision's ring stands a little further off in the expanded graph. */
 const EXPANDED_RING_GAP = 3;
 
-/** While the lanes scroll, a gap keeps the first lane clear of the pinned strip. */
+/** Keeps the first lane clear of the pinned strip while the lanes scroll. */
 const LANE_GAP = 8;
-/** The pinned strip reaches past the reference column, so no line sits on its edge. */
+/** So no line sits on the pinned strip's edge. */
 const PIN_ROOM = 6;
-/** The room a lane keeps from the edges of the lanes' view when it scrolls in. */
+/** The room a lane keeps from the edges of the lanes' view. */
 const LANE_MARGIN = 14;
-/** How many columns a press of ‹ or › scrolls. */
 const SCROLL_STEP = 4;
 
-/** Each drawing's id, unique on the page, so the pinned strip can repeat it. */
+/** Unique on the page, so the pinned strip can repeat a drawing by id. */
 let drawings = 0;
 
-/** The expanded drawing: its width, its marks, and where each column sits. */
 type ExpandedDrawing = {
     width: number;
     marks: string;
@@ -109,16 +59,10 @@ type ExpandedDrawing = {
 const attribute = (value: string) =>
     value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-/** A number short enough for an attribute, without float noise. */
 const px = (value: number) => `${Math.round(value * 100) / 100}`;
 
-/** A point in the drawing. */
 type Point = { x: number; y: number };
 
-/**
- * An elbow from the open decision's dot out to the left, then straight up or
- * down, and back in to the other decision's dot, with rounded corners.
- */
 function elbowPath(fromY: number, toY: number): string {
     const x = DOT_X;
     const out = x - ELBOW_OUT;
@@ -135,10 +79,6 @@ function elbowPath(fromY: number, toY: number): string {
     ].join(" ");
 }
 
-/**
- * A join: across from the linker's dot to the lane, then down into it, with
- * a small corner, as quiet as the collapsed elbows.
- */
 function joinPath(fromX: number, laneX: number, y: number): string {
     const side = Math.sign(fromX - laneX);
 
@@ -149,11 +89,6 @@ function joinPath(fromX: number, laneX: number, y: number): string {
     ].join(" ");
 }
 
-/**
- * A link drawn in full on the reference column: across from the newer
- * decision's dot to the column, down it, and back across to the older
- * decision's dot, with a small corner at each turn.
- */
 function columnPath(from: Point, columnX: number, to: Point): string {
     const corner = Math.min(JOIN_CORNER, Math.abs(to.y - from.y) / 2);
     const fromSide = Math.sign(from.x - columnX);
@@ -169,40 +104,32 @@ function columnPath(from: Point, columnX: number, to: Point): string {
     ].join(" ");
 }
 
-/**
- * Whether a mark lights up or dims. With no decision open, every mark shows
- * as it is and records neither.
- */
+/** With no decision open, a mark records neither. */
 const emphasis = (lit: DecisionEdges | null, on: boolean) =>
     lit === null ? "" : on ? " data-highlighted" : " data-dimmed";
 
-/** What an edge's path means, beyond its shape. */
 type EdgeMark = {
     mark: "edge" | "stretch" | "join";
     kind: string;
     newer: Decision;
     older: Decision;
-    /** The name of the lane the path runs on or joins, if any. */
     lane?: string;
-    /** What `emphasis` says about the path. */
     emphasis: string;
     d: string;
 };
 
 /**
- * A path for a link or a stretch of a lane, recording what it means. It
- * takes the older decision's status color, which says what the newer
+ * Takes the older decision's status color, which says what the newer
  * decision did to it.
  */
 const edgePath = ({ mark, kind, newer, older, lane, emphasis, d }: EdgeMark) =>
     `<path class="${styles.edge}" data-mark="${mark}" data-kind="${kind}" data-from="${attribute(newer.id)}" data-to="${attribute(older.id)}" data-status="${decisionStatus(older.status)}"${lane === undefined ? "" : ` data-lane="${lane}"`}${emphasis} d="${d}"></path>`;
 
-/** A lane's name on its marks: the id of its oldest decision. */
+/** A lane's name is the id of its oldest decision. */
 const laneName = (layout: DecisionGraphLayout, lane: Lane) =>
     attribute(layout.rows[lane.bottom].id);
 
 export default class DecisionGraph extends Component {
-    /** Where the menu's entries are, so dots can line up with them. */
     readonly #entries: HTMLElement;
     #layout: DecisionGraphLayout | null = null;
     #open: string | null = null;
@@ -211,9 +138,7 @@ export default class DecisionGraph extends Component {
     #state: DecisionGraphState = "collapsed";
     #resizeObserver: ResizeObserver | null = null;
     readonly #drawingId = `decision-graph-${++drawings}`;
-    /** Whether the lanes go back to the titles' edge on the next draw. */
     #scrollToTitles = false;
-    /** Whether the open decision's lanes scroll into view on the next draw. */
     #scrollToOpen = false;
 
     constructor(
@@ -233,24 +158,19 @@ export default class DecisionGraph extends Component {
         this.draw();
     }
 
-    /** Draw the links of this decision, or of none. */
     setOpen(id: string | null) {
         this.#open = id;
         this.#scrollToOpen = true;
         this.draw();
     }
 
-    /**
-     * Light the edges of the decision a reader points at, or of none. It wins
-     * over the open decision while it lasts.
-     */
+    /** Wins over the open decision while it lasts. */
     setHover(id: string | null) {
         if (this.#hover === id) return;
         this.#hover = id;
         this.draw();
     }
 
-    /** The row whose edges light: the one pointed at, else the open one. */
     #litRow(layout: DecisionGraphLayout): number {
         const id = this.#hover ?? this.#open;
         return layout.rows.findIndex((row) => row.id === id);
@@ -260,7 +180,6 @@ export default class DecisionGraph extends Component {
         return this.#state;
     }
 
-    /** Collapse the graph to its gutter, or expand it to show every lane. */
     setState(state: DecisionGraphState) {
         this.#state = state;
         this.#scrollToTitles = true;
@@ -269,14 +188,12 @@ export default class DecisionGraph extends Component {
         this.draw();
     }
 
-    /** Whether the lanes scroll sideways: expanded, past even the lineage fallback. */
     get scrolling(): boolean {
         return (
             this.#state === "expanded" && this.#layout?.fallback === "scroll"
         );
     }
 
-    /** Scroll the lanes a few columns to the left (-1) or the right (1). */
     scrollLanes(direction: -1 | 1) {
         this.element?.querySelector<HTMLElement>("[data-lanes]")?.scrollBy({
             left: direction * SCROLL_STEP * this.#columnWidth,
@@ -284,11 +201,7 @@ export default class DecisionGraph extends Component {
         });
     }
 
-    /**
-     * The center of each entry's first line, by decision id, from the top of
-     * the graph. A dot sits beside the first line, so titles that wrap still
-     * line up with their dots.
-     */
+    /** A dot sits beside its entry's first line, so wrapped titles line up. */
     #measureRows(): Map<string, number> {
         const ys = new Map<string, number>();
         if (!this.element) return ys;
@@ -312,10 +225,6 @@ export default class DecisionGraph extends Component {
         return ys;
     }
 
-    /**
-     * A dot, with a ring when it is the open decision. `attributes` carries
-     * the rest of what the dot means, as the caller worked it out.
-     */
     #dot(
         row: Decision,
         x: number,
@@ -333,7 +242,6 @@ export default class DecisionGraph extends Component {
         return `${ring}<circle class="${styles.dot}" data-mark="dot" data-decision="${id}" data-status="${decisionStatus(row.status)}"${isOpen ? " data-open" : ""}${attributes} cx="${px(x)}" cy="${px(y)}" r="${radius}"></circle>`;
     }
 
-    /** The collapsed gutter: dots, and elbows for the open decision's links. */
     #drawCollapsed(layout: DecisionGraphLayout, ys: Map<string, number>) {
         const { rows } = layout;
         const open = this.#litRow(layout);
@@ -375,19 +283,12 @@ export default class DecisionGraph extends Component {
         };
     }
 
-    /**
-     * The expanded graph: every lane's stretches, the joins into lanes,
-     * every dot on its lane or, alone, in column 0 next to the titles, and
-     * the lit decision's links on the reference column.
-     */
     #drawExpanded(
         layout: DecisionGraphLayout,
         ys: Map<string, number>,
     ): ExpandedDrawing {
         const { rows, edges, lanes, laneOf, referenceColumn } = layout;
         const columnWidth = this.#columnWidth;
-        // While the lanes scroll, the lone dots and the reference column stay
-        // pinned, and a gap sets the first lane apart from them.
         const gap = layout.fallback === "scroll" ? LANE_GAP : 0;
         const width = 2 * PADDING + gap + (layout.columns - 1) * columnWidth;
         // Column 0 sits next to the titles, and the graph grows to the left.
@@ -400,7 +301,6 @@ export default class DecisionGraph extends Component {
         const open = this.#litRow(layout);
         const lit = open < 0 ? null : edgesOfDecision(layout, open);
 
-        // A stretch runs up the lane from the older decision's dot to `topY`.
         // Once a decision lights, every lane stretch dims; only its own
         // supersede and amend links light along their lane, over it.
         const stretch = (
@@ -421,9 +321,6 @@ export default class DecisionGraph extends Component {
                 d: `M ${px(x(lane.col))},${px(y(older))} V ${px(topY)}`,
             });
 
-        // Every two neighbors on a lane are a real supersede or amend link,
-        // so each stretch draws that link's kind and the older decision's
-        // status.
         const stretches: string[] = [];
         for (const lane of lanes) {
             const { members } = lane;
@@ -438,8 +335,7 @@ export default class DecisionGraph extends Component {
                 );
             }
             // Above its newest decision, the lane carries references up to
-            // its newest referencing linker; it stops where that join turns
-            // into it. A supersede or amend join draws its own way down.
+            // its newest referencing linker.
             const newest = members[0];
             const referenceTop = Math.min(
                 ...edges
@@ -465,17 +361,13 @@ export default class DecisionGraph extends Component {
             }
         }
 
-        // Where a row's dot sits: on its lane, or alone in column 0.
         const dot = (row: number) => ({
             x: x(laneOf[row]?.col ?? 0),
             y: y(row),
         });
 
-        // A join, from the newer decision's dot across to the older
-        // decision's lane. A reference turns into the lane and stops; a
-        // supersede or amend that doesn't continue the lane runs on down it
-        // to the older decision's dot. One on the newer decision's own lane
-        // has nothing to cross, so it draws only while lit.
+        // One on the newer decision's own lane has nothing to cross, so it
+        // draws only while lit.
         const join = (edge: Edge, on: boolean) => {
             const lane = laneOf[edge.to];
             if (!lane || !joinsLane(layout, edge)) return [];
@@ -515,11 +407,7 @@ export default class DecisionGraph extends Component {
             .filter((edge) => edge.kind === "reference")
             .flatMap((edge) => join(edge, false));
 
-        // The lit decision's supersede and amend links, farthest first so
-        // the nearest sits on top where they overlap. A link that continues
-        // a lane lights its stretch, and one that joins a lane lights the
-        // join and the lane down to the older decision; the dots they pass
-        // stay dimmed.
+        // Farthest first, so the nearest sits on top where they overlap.
         const litLanes = (lit?.links ?? []).flatMap((edge) => {
             if (edge.kind === "reference") return [];
             const lane = laneOf[edge.from];
@@ -536,8 +424,7 @@ export default class DecisionGraph extends Component {
             ];
         });
 
-        // References run in full on the reference column instead, lit. The
-        // column stays empty while nothing is lit.
+        // References run in full on the reference column instead.
         const columnX = x(referenceColumn);
         const links = (lit?.links ?? [])
             .filter((edge) => edge.kind === "reference")
@@ -577,11 +464,7 @@ export default class DecisionGraph extends Component {
         };
     }
 
-    /**
-     * Paint the expanded drawing with its lanes in a view that scrolls, at
-     * the cap's width, under a strip that repeats the pinned columns. The
-     * view stays from one draw to the next, so it keeps its scroll position.
-     */
+    /** The view stays from one draw to the next, so it keeps its scroll. */
     #paintScrolling(
         layout: DecisionGraphLayout,
         { width, marks, x }: ExpandedDrawing,
@@ -609,11 +492,8 @@ export default class DecisionGraph extends Component {
     }
 
     /**
-     * Scroll the lanes back to the titles' edge after a new layout, and the
-     * open decision's lanes into view once it opens: its own lane and every
-     * lane its edges reach, moving as little as possible. When they don't
-     * all fit, its own lane wins or, for a lone dot, the lane nearest the
-     * titles. `room` is the width the lanes show in, beside the pinned strip.
+     * Moves as little as possible. `room` is the width the lanes show in,
+     * beside the pinned strip.
      */
     #scrollLanesIntoView(
         view: HTMLElement,
@@ -650,7 +530,6 @@ export default class DecisionGraph extends Component {
         view.scrollLeft = Math.min(Math.max(left, 0), end);
     }
 
-    /** Redraw from the layout and where the menu's entries are now. */
     draw() {
         if (!this.element) return;
 
@@ -677,10 +556,7 @@ export default class DecisionGraph extends Component {
         this.element.innerHTML = `<svg class="${styles.svg}" width="${px(width)}" height="${px(height)}" aria-hidden="true" focusable="false">${marks}</svg>`;
     }
 
-    /**
-     * Mark the entries of the decisions the lit decision links to, so their
-     * titles can stand out beside the lit dots.
-     */
+    /** So the linked decisions' titles stand out beside the lit dots. */
     #markLinked(layout: DecisionGraphLayout) {
         const lit = this.#litRow(layout);
         const linked = new Set(
@@ -713,7 +589,6 @@ export default class DecisionGraph extends Component {
         );
         this.element.dataset.decisionGraph = "";
         this.element.dataset.state = this.#state;
-        // A fresh drawing starts at the titles' edge, like a new layout.
         this.#scrollToTitles = true;
         this.#scrollToOpen = true;
 

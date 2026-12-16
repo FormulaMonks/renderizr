@@ -1,8 +1,5 @@
-/*
- * The popup menu: a small card at an anchor, above the canvas, holding the
- * vanilla menu's list. The target menu opens it at an activation (spec 6.1),
- * the perspective control under its button.
- */
+/* The popup menu: a small card at an anchor, above the canvas, holding the
+   vanilla menu's list (spec 6.1). */
 /* `--menu-x` and `--menu-y` are the anchor, set by `popup-menu.ts`. */
 .popup {
     position: fixed;

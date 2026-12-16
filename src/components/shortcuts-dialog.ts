@@ -1,8 +1,6 @@
 /**
- * The "Keyboard shortcuts" dialog (spec 17.2): every key edit mode takes,
- * grouped into selection, moving, arranging, history and view. `?` or the
- * edit toolbar's keyboard button opens it, and Escape closes it. Only edit
- * mode opens it; builds compile it out (ADR 15).
+ * The "Keyboard shortcuts" dialog (spec 17.2). Only edit mode opens it, so
+ * builds compile it out (ADR 15).
  */
 
 import own from "./shortcuts-dialog.module.css";
@@ -12,11 +10,7 @@ import styles from "./unsaved-dialog.module.css";
 const escapeHtml = (text: string) =>
     text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/**
- * Open "Keyboard shortcuts" in `container`, or leave the one already open.
- * It closes on Escape or its Close button and hands focus back to what had
- * it.
- */
+/** Leaves an open one alone; closing hands focus back to what had it. */
 export function openShortcuts(container: HTMLElement) {
     if (container.querySelector("[data-shortcuts-dialog]")) return;
     const opener = document.activeElement as HTMLElement | null;
