@@ -156,6 +156,19 @@ names them
   Licensed under the MIT License (text below)
   https://github.com/FormulaMonks/scaffoldizr
 
+  Red Hat icons (@rhds/icons): version 2.3.1, 5 icons in themes/openshift.json
+  © Red Hat, Inc.
+  Licensed under the Creative Commons Attribution 4.0 International License
+  https://creativecommons.org/licenses/by/4.0/
+  https://github.com/RedHat-UX/red-hat-icons
+  Modified: each icon is minified and encoded as a data URI.
+
+  Tabler Icons (@tabler/icons): version 3.59.0, 8 icons in
+  themes/self-hosted.json
+  Copyright (c) 2020-2026 Paweł Kuna
+  Licensed under the MIT License (text below)
+  https://github.com/tabler/tabler-icons
+
 --------------------------------------------------------------------------------
 
 The MIT License

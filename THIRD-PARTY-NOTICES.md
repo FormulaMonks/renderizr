@@ -130,7 +130,7 @@ Everything in this section is present, minified, inside every `index.html` Rende
 
 ## Ships in a page that names a hosted theme
 
-The package carries ten hosted themes in `themes/`, and a build folds a theme's styles into the page of each workspace that names it. `purple.json`, `orange.json`, `magenta.json` and `gray.json` are Renderizr's own. `default.json` copies a Structurizr theme, and five adapt Scaffoldizr's:
+The package carries twelve hosted themes in `themes/`, and a build folds a theme's styles into the page of each workspace that names it. `purple.json`, `orange.json`, `magenta.json` and `gray.json` are Renderizr's own. `openshift.json` and `self-hosted.json` are Renderizr's own too, and carry the icons listed under [Icon sets](#icon-sets). `default.json` copies a Structurizr theme, and five adapt Scaffoldizr's:
 
 | Component                                                                                                                                                                    | Version                                                                                                                                                | License    | Copyright line as shipped                                     |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------- |
@@ -140,6 +140,19 @@ The package carries ten hosted themes in `themes/`, and a build folds a theme's 
 The copyright line comes from the license section of the README of [structurizr/themes](https://github.com/structurizr/themes), which licenses every `theme.json` in that repository under Apache-2.0. Renderizr **modified** the file, as section 4(b) requires stating: `themes/default.json` keeps every style as published and changes the theme's name and description, which names the source. The repository ships no NOTICE file, so nothing is owed under section 4(d).
 
 The Scaffoldizr copyright line comes from that repository's `LICENSE`. `shapes.json` and `status.json` keep Scaffoldizr's styles and change each theme's name and description. `red.json`, `yellow.json` and `green.json` keep Scaffoldizr's fills, switch to black text where white text reads under 4.5:1, and add boundary styles for each color scheme.
+
+## Icon sets
+
+The hosted provider themes carry their icons inline, and a view with a provider style draws a bundled fallback icon for an element with no icon of its own. Every icon comes from one of these sets:
+
+| Component                                                                                               | Version | License   | Copyright line as shipped          |
+| ------------------------------------------------------------------------------------------------------- | ------- | --------- | ---------------------------------- |
+| [Tabler Icons](https://github.com/tabler/tabler-icons) (`@tabler/icons`)                                | 3.59.0  | MIT       | Copyright (c) 2020-2026 Paweł Kuna |
+| [Red Hat icons](https://github.com/RedHat-UX/red-hat-icons) (`@rhds/icons`, in `themes/openshift.json`) | 2.3.1   | CC-BY-4.0 | © Red Hat, Inc. CC-BY-4.0 licensed |
+
+**Tabler Icons**: `themes/self-hosted.json` carries `building`, `wall`, `load-balancer`, `router`, `server`, `stack-2`, `network` and `server-2` from the outline set, and the page bundles `user`, `box`, `container`, `puzzle` and `server` as fallback icons. The copyright line comes from the package's `LICENSE`, and the MIT License text under [Full license texts](#full-license-texts) applies.
+
+**Red Hat icons**: `themes/openshift.json` carries `ui/build`, `standard/cluster`, `standard/container-image`, `standard/operator` and `ui/route`. Each SVG file in the package opens with the comment quoted as its copyright line, which licenses the artwork under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/); the package's own `LICENSE` puts its code under MIT, `Copyright 2022 Red Hat, Inc.`. Renderizr **modified** the icons, as CC-BY-4.0 asks to be indicated: the theme holds each one minified, without that comment, as a data URI. The theme's description credits Red Hat and names the license. The themes carry no Red Hat or OpenShift logo, since Red Hat's trademarks fall outside that license.
 
 ## Build-time only
 
