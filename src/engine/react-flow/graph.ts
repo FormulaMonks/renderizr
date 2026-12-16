@@ -14,6 +14,12 @@
  * markers at both ends (spec: End markers).
  */
 
+import {
+    collapsedIcon,
+    collapsedMetadata,
+    collapsedName,
+    collapseNodes,
+} from "./collapse";
 import { schemeIcon } from "./scheme-icon";
 import {
     animationOf,
@@ -878,7 +884,7 @@ function drawView(
     if (!resolved) return undefined;
     // "Calculate layout" lays the whole view out as an automatic layout
     // would, with the dialog's options (spec 15).
-    const view: ResolvedView = calculate
+    const laid: ResolvedView = calculate
         ? {
               ...resolved,
               layout: "automatic",
@@ -886,8 +892,12 @@ function drawView(
               automaticLayout: { ...resolved.automaticLayout, ...calculate },
           }
         : resolved;
-    // A deployment view may ask for a provider style (ADR 34).
-    const provider = providerStyleOf(view);
+    // A deployment view may ask for a provider style (ADR 34), which
+    // collapses its service nodes into the elements they run.
+    const provider = providerStyleOf(laid);
+    const { view, collapsed } = provider
+        ? collapseNodes(laid, provider)
+        : { view: laid, collapsed: undefined };
     const animation = animationOf(model, view);
     if (view.image) {
         return {
@@ -959,6 +969,11 @@ function drawView(
         const targets = node
             ? mermaidNodeTargets(model, node.link, key).map(indicatorOf)
             : kindsFor(placed.element);
+        // The collapsed nodes it stands for, outermost first.
+        const nodes = collapsed?.get(placed.id);
+        const name = nodes
+            ? collapsedName(placed.element.name, nodes)
+            : placed.element.name;
         const found: MermaidNodeStyle =
             mermaid && node
                 ? mermaidNodeStyle(model, mermaid, node, colorScheme)
@@ -970,11 +985,26 @@ function drawView(
                       perspective,
                   );
         // A provider style draws every element icon-only (ADR 34).
+        // Its own icon, else a collapsed node's, else a fallback; the line
+        // under its name names the nodes it stands for.
         const leaf =
             provider &&
-            leafOf(model, placed.element, found, colorScheme, provider);
+            leafOf(
+                model,
+                placed.element,
+                {
+                    ...found,
+                    icon:
+                        found.icon ||
+                        (nodes &&
+                            collapsedIcon(model, nodes, colorScheme, provider)),
+                },
+                colorScheme,
+                provider,
+                nodes && labels.technologies ? collapsedMetadata(nodes) : "",
+            );
         const style: MermaidNodeStyle = leaf ? leaf.style : found;
-        if (leaf?.fallback) fallbacks.push(placed.element.name);
+        if (leaf?.fallback) fallbacks.push(name);
         // An unknown shape draws as a Box, at the style's size.
         const shape = style.shape ?? "Box";
         const entity = mermaid?.entities.get(placed.id);
@@ -1017,7 +1047,7 @@ function drawView(
               : leaf
                 ? leafSize(
                       {
-                          name: placed.element.name,
+                          name,
                           metadata: leaf.metadata,
                           icon: Boolean(style.icon),
                           indicators: targets.length > 0,
@@ -1045,8 +1075,10 @@ function drawView(
             height,
             shape: geometry.shape,
             parts: geometry.parts,
-            name: placed.element.name,
+            name,
             // The technologies toggle hides the whole line, the type with it.
+            // An icon-only element's line names the collapsed nodes it
+            // stands for, if any.
             metadata: leaf
                 ? leaf.metadata
                 : style.metadata && labels.technologies
