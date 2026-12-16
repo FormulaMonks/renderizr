@@ -179,7 +179,7 @@ const boundaryIds = (graph) => graph.boundaries.map((b) => b.id).sort();
 
 /* --------------------------------------------------------------- the rules */
 
-test("a service node with one drawn child that is not a boundary collapses into it", () => {
+test("a deployment node whose provider tag names no boundary style, with one drawn child that is not a boundary, collapses into it", () => {
     const graph = graphOf(awsWorkspace());
     assert.deepEqual(boundaryIds(graph), ["host", "region"]);
     assert.ok(element(graph, "11"), "the element draws in its place");
@@ -196,7 +196,7 @@ test("a service node with one drawn child that is not a boundary collapses into 
     assert.ok(!view.elements.some((e) => e.id === "rds" || e.id === "mysql"));
 });
 
-test("an untagged runtime node collapses only as a service node's only child", () => {
+test("an untagged runtime node collapses only as the only child of a node that collapses", () => {
     const { collapsed } = collapsedOf(awsWorkspace());
     assert.deepEqual(
         collapsed.get("11").map((node) => node.name),
@@ -206,7 +206,7 @@ test("an untagged runtime node collapses only as a service node's only child", (
     assert.ok(boundaryIds(graphOf(awsWorkspace())).includes("host"));
 });
 
-test("a service node whose only child is still a boundary stays one", () => {
+test("a deployment node whose only child is still a boundary stays one", () => {
     const workspace = awsWorkspace();
     const mysql = workspace.model.deploymentNodes[0].children[0].children[0];
     mysql.containerInstances.push(instance("12", "2"));
@@ -284,7 +284,7 @@ function serverWorkspace(children) {
     };
 }
 
-test("a service node with several drawn children stays a boundary in the fallback boundary style, its icon in the band", () => {
+test("a deployment node with several drawn children stays a boundary in the fallback boundary style, its icon in the band", () => {
     const graph = graphOf(serverWorkspace(["2", "3"]));
     const server = graph.boundaries.find((b) => b.id === "server");
     assert.ok(server, "the server stays a boundary");
@@ -296,7 +296,7 @@ test("a service node with several drawn children stays a boundary in the fallbac
 
 /* --------------------------------------------------------------- the element */
 
-test("the element keeps its name, and its metadata line names the collapsed nodes outermost first", () => {
+test("the element keeps its name, and its description line names the collapsed nodes outermost first", () => {
     const orders = element(graphOf(awsWorkspace()), "11");
     assert.equal(orders.name, "Orders DB");
     assert.equal(orders.metadata, "Amazon RDS / MySQL");
@@ -392,7 +392,7 @@ test("the element keeps its own activation targets; a collapsed node offers none
 
 /* ------------------------------------------------------------ icon-only */
 
-test("a collapsed element's fitted box measures its ×N name and its metadata line", async () => {
+test("a collapsed element's fitted box measures its ×N name and its description line", async () => {
     const { leafSize } = await importSrc("engine/react-flow/leaf");
     const { estimateText } = await importSrc("engine/geometry/boundary");
     const orders = element(

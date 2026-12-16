@@ -47,7 +47,7 @@ Every other view draws as before. On every view, C4 included, an icon on the dar
 
 - **What collapses.** A deployment node with a service tag of a listed provider style, and exactly one drawn child that is not itself a boundary, draws as that child. An untagged runtime node that is its only child collapses with it: `Cloud SQL > PostgreSQL 16 > Orders Database` draws as `Orders Database`.
 - **What stays a boundary.** A node with a service tag and several drawn children stays a boundary in its catalog's fallback boundary style, with its service icon in the band.
-- **The element** keeps its own name. Its metadata line names the nodes it stands for, outermost first, joined by a slash with a space on each side (`Amazon RDS / MySQL`). It keeps its own icon, else takes the innermost tagged node's icon. When a node it stands for has more than one instance, `×N` follows its name, from the outermost node with a count.
+- **The element** keeps its own name. Its description line names the nodes it stands for, outermost first, joined by a slash with a space on each side (`Amazon RDS / MySQL`). It keeps its own icon, else takes the innermost tagged node's icon. When a node it stands for has more than one instance, `×N` follows its name, from the outermost node with a count.
 - **Relationships** that end at a collapsed node move to its element. One that would loop back to the same element drops.
 - **Interaction.** The element keeps its own activation targets. A collapsed node offers none, as a boundary offers none.
 - **Stored layout.** The element holds the coordinates. When a view stops collapsing a node, the element keeps its place and the boundary forms around it.

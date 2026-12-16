@@ -163,7 +163,7 @@ export function fittedBox(box: {
         : { x, y, width: box.width, height: box.height };
 }
 
-/** An element drawn icon-only: its style, metadata line and fallback. */
+/** An element drawn icon-only: its style, description line and fallback. */
 export type Leaf = {
     style: ElementStyle;
     /** The line under its name: empty unless one is set for it. */

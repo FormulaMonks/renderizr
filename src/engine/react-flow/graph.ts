@@ -954,16 +954,18 @@ function drawView(
     // A provider style (ADR 34) collapses deployment nodes and scales the
     // separations; "Calculate layout" keeps the dialog's.
     const provider = providerStyleOf(laid);
-    const { view: folded, collapsed } = provider
+    const { view: collapsedView, collapsed } = provider
         ? collapseNodes(laid, provider)
         : { view: laid, collapsed: undefined };
     const view: ResolvedView =
         provider && !calculate
             ? {
-                  ...folded,
-                  automaticLayout: scaleSeparations(folded.automaticLayout),
+                  ...collapsedView,
+                  automaticLayout: scaleSeparations(
+                      collapsedView.automaticLayout,
+                  ),
               }
-            : folded;
+            : collapsedView;
     const animation = animationOf(model, view);
     if (view.image) {
         return {

@@ -41,7 +41,7 @@ type Catalog = {
     prefixes: string[];
     /** Boundary styles by the tag suffix after a prefix. */
     boundaryStyles: Record<string, BoundaryStyle>;
-    /** What a service node of the provider's that stays a boundary draws as. */
+    /** A boundary whose provider tag names no boundary style draws as this. */
     otherBoundary?: BoundaryStyle;
     /** Text and lines of elements. */
     foreground: Record<Scheme, string>;
@@ -145,8 +145,8 @@ const GOOGLE_CLOUD: Catalog = {
         "External Infrastructure 3rd Party": zone("#E0F2F1", "#009688"),
         "Optional Component": { stroke: "#4284F3", border: "Dotted" },
     },
-    // A service node that stays a boundary, such as a GKE cluster's
-    // `Kubernetes Engine` node, reads as a logical grouping.
+    // A node whose tag names no boundary style and stays a boundary, such as
+    // a GKE cluster's `Kubernetes Engine` node, reads as a logical grouping.
     otherBoundary: GC_LOGICAL,
     foreground: { Light: "#424242", Dark: "#E0E0E0" },
     boundaryText: { Light: "#757575", Dark: "#BDBDBD" },
@@ -196,8 +196,8 @@ const AZURE: Catalog = {
         "VM Scale Sets": AZ_SCALE,
         "On-Premises": azureGroup("#7F7F7F", "Solid", "#F2F2F2"),
     },
-    // A service node that stays a boundary, such as an AKS cluster with
-    // more than one workload, reads as the AKS baseline's pale blue panel.
+    // An AKS cluster node with more than one workload stays a boundary and
+    // reads as the AKS baseline's pale blue panel.
     otherBoundary: AZ_PANEL,
     foreground: { Light: "#000000", Dark: "#F2F2F2" },
 };
@@ -285,8 +285,8 @@ const ORACLE_CLOUD: Catalog = {
         "Other Cloud Services": OCI_LOCATION,
         "Private Cloud": OCI_LOCATION,
     },
-    // A service node that stays a boundary, such as an OKE cluster with
-    // more than one workload: Oracle's "other group".
+    // An OKE cluster node with more than one workload stays a boundary:
+    // Oracle's "other group".
     otherBoundary: OCI_OTHER,
     // Bark on light; Neutral 1 on dark.
     foreground: { Light: "#312D2A", Dark: "#F5F4F2" },
@@ -596,10 +596,10 @@ export const hasListedTag = (
 ) => hasProviderTag(provider.catalogs, element);
 
 /**
- * Whether `element` is a service node under `provider`: it carries a tag
- * under a listed style's prefix, and matches no boundary style.
+ * Whether `element` carries a tag under a listed style's prefix that names
+ * no boundary style: a deployment node that collapses with one child.
  */
-export const isServiceNode = (
+export const tagsNoBoundaryStyle = (
     provider: ProviderStyle,
     element: Partial<ModelElement>,
 ) => hasListedTag(provider, element) && !matchedStyle(provider, element);

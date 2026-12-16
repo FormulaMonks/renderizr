@@ -115,7 +115,7 @@ test("every theme spelling of a boundary style matches it", () => {
     }
 });
 
-test("a service node of a catalog with a fallback boundary style takes it; AWS has none", () => {
+test("a node whose provider tag names no boundary style takes its catalog's fallback boundary style; AWS has none", () => {
     assert.equal(
         matched("aws", node(["Amazon Web Services - EC2"])),
         undefined,
