@@ -92,6 +92,76 @@ test("an element's label fills its whole box and carries its style's icon", () =
     assert.equal(person.iconPosition, "Bottom", "Bottom is the default");
 });
 
+/* -------------------------------------------------------------- dark icons */
+
+const svgUri = (svg) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+/** An icon whose only paint is the SVG default, black. */
+const BLACK_ICON = svgUri(
+    '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1"/></svg>',
+);
+/** An icon drawn in the color of the text around it. */
+const CURRENT_COLOR_ICON = svgUri(
+    '<svg xmlns="http://www.w3.org/2000/svg" stroke="currentColor"><path d="M0 0h1"/></svg>',
+);
+
+/** The fixture's Software System styled with `styles`, drawn in `scheme`. */
+const systemIn = (scheme, ...styles) => {
+    const json = structuredClone(FIXTURE);
+    json.views.configuration.styles.elements.push(...styles);
+    return buildGraph(
+        new WorkspaceModel(json),
+        "FixtureContext",
+        scheme,
+        LABELS,
+    ).elements[1];
+};
+
+test("a dark-only SVG icon sits on a tile in the dark scheme only", () => {
+    const style = { tag: "Software System", icon: BLACK_ICON };
+    const dark = systemIn("dark", style);
+    const light = systemIn("light", style);
+
+    assert.equal(dark.icon, BLACK_ICON, "the icon keeps its colors");
+    assert.equal(dark.iconTile, true);
+    assert.equal(light.icon, BLACK_ICON);
+    assert.equal(light.iconTile, undefined);
+});
+
+test("a currentColor icon takes the element's text color in both schemes", () => {
+    for (const scheme of ["light", "dark"]) {
+        const system = systemIn(scheme, {
+            tag: "Software System",
+            icon: CURRENT_COLOR_ICON,
+        });
+        const svg = decodeURIComponent(
+            system.icon.slice(system.icon.indexOf(",") + 1),
+        );
+        assert.match(svg, new RegExp(`<svg[^>]* color="${system.color}"`));
+        assert.equal(system.iconTile, undefined);
+    }
+});
+
+test("a PNG icon never gets a tile", () => {
+    const system = systemIn("dark", {
+        tag: "Software System",
+        icon: "data:image/png;base64,AAAA",
+    });
+    assert.equal(system.iconTile, undefined);
+});
+
+test("a Dark scheme icon wins over the tile", () => {
+    const light = svgUri(
+        '<svg xmlns="http://www.w3.org/2000/svg"><path fill="#FFFFFF"/></svg>',
+    );
+    const system = systemIn(
+        "dark",
+        { tag: "Software System", icon: BLACK_ICON },
+        { tag: "Software System", icon: light, colorScheme: "Dark" },
+    );
+    assert.equal(system.icon, light);
+    assert.equal(system.iconTile, undefined);
+});
+
 /* ------------------------------------------------------------------ shapes */
 
 /**
@@ -286,6 +356,35 @@ test("a boundary is filled with the canvas and keeps the element's stroke, in ei
     assert.equal(onLight.radius, 0);
     assert.equal(onDark.background, "#111111");
     assert.equal(onDark.color, "#ffffff");
+});
+
+test("a boundary's icon follows the dark-icon rules", () => {
+    const styled = (icon) =>
+        containers((json) => {
+            json.views.configuration.styles.elements.push({
+                tag: "Software System",
+                icon,
+            });
+        });
+    const [tiled] = buildGraph(
+        styled(BLACK_ICON),
+        "FixtureContainers",
+        "dark",
+        LABELS,
+    ).boundaries;
+    const [colored] = buildGraph(
+        styled(CURRENT_COLOR_ICON),
+        "FixtureContainers",
+        "light",
+        LABELS,
+    ).boundaries;
+
+    assert.equal(tiled.icon, BLACK_ICON);
+    assert.equal(tiled.iconTile, true);
+    assert.match(
+        decodeURIComponent(colored.icon),
+        new RegExp(`<svg[^>]* color="${colored.color}"`),
+    );
 });
 
 test("a boundary styled as a rounded shape has 20 radius corners", () => {
