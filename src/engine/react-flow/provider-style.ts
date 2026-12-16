@@ -3,8 +3,8 @@
  *
  * A view opts in with the view property `renderizr.style` set to a
  * provider: `aws`, `google-cloud` since #399, `azure` since #400 or
- * `oracle-cloud` since #401, `kubernetes` since #402 or `openshift` since
- * #403. Since #402 the
+ * `oracle-cloud` since #401, `kubernetes` since #402, `openshift` since
+ * #403 or `self-hosted` since #404. Since #402 the
  * property may name several, comma-separated (`aws, kubernetes`): a tag
  * takes the group of the first style whose prefix it carries, and the
  * first style gives text, lines and edges. Each provider has a
@@ -92,6 +92,12 @@ type Catalog = {
     groupText?: Record<Scheme, string>;
     /** Edges; the foreground when unset. */
     edge?: Record<Scheme, string>;
+    /**
+     * Prototype (#404): a deployment node whose technology names a group
+     * kind (`Rack`, `DMZ`) draws as that group with no tag at all, so a
+     * workspace with no theme still reads as infrastructure.
+     */
+    byTechnology?: boolean;
 };
 
 /* ---------- AWS (#397) ---------- */
@@ -495,6 +501,60 @@ const OPENSHIFT: Catalog = {
     edge: { Light: "#4C4C4C", Dark: "#BDBDBD" },
 };
 
+/* ---------- Self-hosted infrastructure (#404) ---------- */
+
+/** AWS's corporate data center and generic group gray. */
+const SH_GRAY = "#7D8998";
+/** mingrammer `diagrams`' neutral cluster border and its depth fills. */
+const SH_NEUTRAL = "#ADB5BD";
+
+const SH_SITE: GroupStyle = { stroke: SH_GRAY, border: "Solid" };
+const SH_ZONE: GroupStyle = { stroke: SH_GRAY, border: "Dashed" };
+const SH_HARDWARE: GroupStyle = {
+    stroke: SH_NEUTRAL,
+    border: "Solid",
+    rounded: true,
+    fill: { Light: "#F1F3F5", Dark: mix(DARK_CANVAS, "#F1F3F5", 0.1) },
+};
+/** A server or virtual machine with several things on it. */
+const SH_HOST: GroupStyle = {
+    stroke: SH_NEUTRAL,
+    border: "Solid",
+    rounded: true,
+    fill: { Light: "#F8F9FA", Dark: mix(DARK_CANVAS, "#F8F9FA", 0.06) },
+};
+
+/**
+ * Self-hosted group kinds. No vendor owns this style: sites follow AWS's
+ * corporate data center group (solid `#7D8998`, no fill, the name at the
+ * top left) and network zones its generic group (the same gray, dashed);
+ * racks and servers follow the neutral clusters of mingrammer `diagrams`
+ * (rounded, `#ADB5BD`, a gray fill a step darker per level), and servers
+ * collapse like an AWS service node. No
+ * Structurizr theme covers on-premises infrastructure, so every tag is
+ * ours, and a node whose technology names a kind needs no tag at all.
+ */
+const SELF_HOSTED: Catalog = {
+    prefixes: ["Self-hosted - "],
+    groups: {
+        "Data Center": SH_SITE,
+        Office: SH_SITE,
+        "Server Room": SH_SITE,
+        "Network Zone": SH_ZONE,
+        DMZ: SH_ZONE,
+        "Internal Network": SH_ZONE,
+        "Management Network": SH_ZONE,
+        Rack: SH_HARDWARE,
+        Cluster: SH_HARDWARE,
+    },
+    // A server or virtual machine is a service: with one thing on it, it
+    // collapses into an icon (`Server`, `Virtual Machine`); with several it
+    // stays a pale rounded box.
+    otherGroup: SH_HOST,
+    foreground: { Light: "#232F3E", Dark: "#E6E6E6" },
+    byTechnology: true,
+};
+
 const CATALOGS: Record<string, Catalog> = {
     aws: AWS,
     "google-cloud": GOOGLE_CLOUD,
@@ -502,6 +562,7 @@ const CATALOGS: Record<string, Catalog> = {
     "oracle-cloud": ORACLE_CLOUD,
     kubernetes: KUBERNETES,
     openshift: OPENSHIFT,
+    "self-hosted": SELF_HOSTED,
 };
 
 /** The catalogs a style names, in order, skipping names nobody knows. */
@@ -541,6 +602,17 @@ function groupOf(
     for (const { catalog, suffix } of providerTags(catalogs, element)) {
         const group = catalog.groups[suffix];
         if (group) return group;
+    }
+    // Prototype (#404): an untagged node named a kind by its technology.
+    const technology = element.technology?.trim().toLowerCase();
+    if (!technology || providerTags(catalogs, element).length > 0)
+        return undefined;
+    for (const catalog of catalogs) {
+        if (!catalog.byTechnology) continue;
+        const kind = Object.keys(catalog.groups).find(
+            (name) => name.toLowerCase() === technology,
+        );
+        if (kind) return catalog.groups[kind];
     }
     return undefined;
 }
