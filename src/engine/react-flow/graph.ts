@@ -135,13 +135,14 @@ import {
     layOut,
     layOutClusters,
 } from "../layout/automatic";
+import { layOutGroupFirst, scaleSeparations } from "../layout/provider-layout";
 import {
     drawSequence,
     type SequenceDrawing,
     type SequenceShape,
 } from "./sequence-graph";
 import { fallbackIconNotice } from "./fallback-icons";
-import { iconRect, leafOf, leafSize } from "./leaf";
+import { iconAnchor, iconRect, leafOf, leafSize, nameRect } from "./leaf";
 import {
     centersName,
     PROVIDER_BOUNDARY_PADDING,
@@ -285,6 +286,8 @@ function routingElement(
         id: box.id,
         x: box.x + icon.x,
         y: box.y + icon.y,
+        // Never under the icon, where the name is.
+        sides: ["top", "left", "right"],
         geometry: shapeGeometry(
             "Box",
             icon.width,
@@ -292,6 +295,48 @@ function routingElement(
             box.strokeWidth,
         ),
     };
+}
+
+/**
+ * What the router keeps a provider view's edges out of but never ends one
+ * on (ADR 34): the name below each icon-only element's icon, and the icon
+ * and name in each boundary's band. Their ids start with `obstacle:`, so
+ * no edge ends on one.
+ */
+function providerObstacles(
+    leaves: readonly ElementBox[],
+    boundaries: readonly BoundaryBox[],
+    measure: MeasureText,
+): RoutingElement[] {
+    const obstacle = (id: string, r: Bounds): RoutingElement => ({
+        id: `obstacle:${id}`,
+        x: r.x,
+        y: r.y,
+        geometry: shapeGeometry("Box", r.width, r.height, 0),
+    });
+    const out: RoutingElement[] = leaves.map((box) => {
+        const name = nameRect(box, measure);
+        return obstacle(`name:${box.id}`, {
+            ...name,
+            x: box.x + name.x,
+            y: box.y + name.y,
+        });
+    });
+    for (const b of boundaries) {
+        const around = boundsOf(
+            [b.name, b.iconBox].filter((p): p is Bounds => Boolean(p)),
+        );
+        if (!around) continue;
+        out.push(
+            obstacle(`band:${b.id}`, {
+                x: b.x + around.x,
+                y: b.y + around.y,
+                width: around.width,
+                height: around.height,
+            }),
+        );
+    }
+    return out;
 }
 
 /** An icon that reads in `scheme` beside text in `color`, and whether it needs a tile. */
@@ -388,6 +433,11 @@ export type EdgeLine = {
     faded?: true;
     /** A Mermaid edge's: its ends spread evenly around their sides' middles. */
     centered?: boolean;
+    /**
+     * A provider view's: between facing sides it runs straight where a lone
+     * end can move to face its partner, as a Mermaid edge does.
+     */
+    straight?: boolean;
 };
 
 /** What an image view draws: the variant for the scheme, if it has one. */
@@ -894,10 +944,19 @@ function drawView(
         : resolved;
     // A deployment view may ask for a provider style (ADR 34), which
     // collapses its service nodes into the elements they run.
+    // Its automatic layout scales the view's separations to icon-only
+    // elements; "Calculate layout" keeps the dialog's.
     const provider = providerStyleOf(laid);
-    const { view, collapsed } = provider
+    const { view: folded, collapsed } = provider
         ? collapseNodes(laid, provider)
         : { view: laid, collapsed: undefined };
+    const view: ResolvedView =
+        provider && !calculate
+            ? {
+                  ...folded,
+                  automaticLayout: scaleSeparations(folded.automaticLayout),
+              }
+            : folded;
     const animation = animationOf(model, view);
     if (view.image) {
         return {
@@ -1263,6 +1322,7 @@ function drawView(
             style: style.style,
             opacity: style.opacity / 100,
             ...faded(relationship),
+            ...(provider && { straight: true }),
             ...(line && {
                 centered: true,
                 markers: {
@@ -1309,6 +1369,14 @@ function drawView(
             new Map(
                 deriveBoundaries(inputs, placed, measure).map((b) => [b.id, b]),
             ),
+        // A provider view lines its elements up on their icons (ADR 34).
+        provider
+            ? new Map(
+                  elements
+                      .filter((e) => e.iconOnly && e.icon)
+                      .map((e) => [e.id, iconAnchor(e, measure)]),
+              )
+            : undefined,
     );
     for (const edge of edges)
         edge.vertices =
@@ -1333,9 +1401,18 @@ function drawView(
 
     // Each edge already carries every field a `RoutingEdge` names.
     const routes = routeView(
-        [...drawn.values()].map(({ box, geometry }) =>
-            routingElement(box, geometry, measure),
-        ),
+        [
+            ...[...drawn.values()].map(({ box, geometry }) =>
+                routingElement(box, geometry, measure),
+            ),
+            ...(provider
+                ? providerObstacles(
+                      elements.filter((e) => e.iconOnly && e.icon),
+                      drawnBoundaries,
+                      measure,
+                  )
+                : []),
+        ],
         edges,
     );
     // Labels are placed in view order, clear of the elements, the boundary
@@ -1564,6 +1641,7 @@ function positionElements(
     keys: (string | undefined)[],
     labels: ReadonlyMap<string, LabelRoom>,
     boundaries: DeriveBoundaries,
+    anchors?: ReadonlyMap<string, number>,
 ): Positions {
     const vertices = new Map<string, Point[]>();
     if (view.layout === "stored")
@@ -1597,6 +1675,7 @@ function positionElements(
             labels,
             boundaries,
             view.automaticLayout,
+            anchors,
         );
         return { moved, vertices, placements: [] };
     }
@@ -1647,18 +1726,25 @@ function layOutView(
     labels: ReadonlyMap<string, LabelRoom>,
     boundaries: DeriveBoundaries,
     settings: LayoutSettings,
+    anchors?: ReadonlyMap<string, number>,
 ): { moved: Map<string, Point>; vertices: Map<string, Point[]> } {
     const { mermaid } = view;
-    // A Mermaid diagram lays its subgraphs out by Mermaid's own rule.
+    const boxFor = (id: string, placed: ReadonlyMap<string, Bounds>) =>
+        boundaries(placed).get(id);
+    // A Mermaid diagram lays its subgraphs out by Mermaid's own rule, and a
+    // provider view group-first, lined up on icons (ADR 34).
     const lay = mermaid
         ? (graph: CompoundGraph, s: LayoutSettings) =>
               layOutClusters(graph, s, {
-                  boxFor: (id, placed) => boundaries(placed).get(id),
+                  boxFor,
                   direction: (id) => mermaid.directions.get(id),
                   rankBonus: MERMAID_RANK_BONUS,
                   order: mermaid.order,
               })
-        : layOut;
+        : anchors
+          ? (graph: CompoundGraph, s: LayoutSettings) =>
+                layOutGroupFirst(graph, s, { boxFor, anchors })
+          : layOut;
     const layout = lay(
         {
             nodes: elements.map(({ id, width, height }) => ({
@@ -1670,7 +1756,11 @@ function layOutView(
             boundaries: layoutBoundaries(view),
             edges: edges.map((edge) => ({
                 ...edge,
-                label: labels.get(edge.id)?.room,
+                // A provider view keeps only the room a label takes as
+                // drawn, not upstream's 1.2 times its wrap width.
+                label: anchors
+                    ? (labels.get(edge.id)?.size ?? labels.get(edge.id)?.room)
+                    : labels.get(edge.id)?.room,
             })),
         },
         settings,

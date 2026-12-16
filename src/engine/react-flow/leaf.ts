@@ -223,3 +223,38 @@ export function iconRect(
         height: ICON_SIZE,
     };
 }
+
+/**
+ * How far below an icon-only element's top its icon's center sits: the
+ * anchor group-first layout lines neighbors up on (`provider-layout.ts`).
+ * It follows `iconRect`, so wherever the icon sits in the box, the layout
+ * lines up icons.
+ */
+export function iconAnchor(
+    box: Parameters<typeof iconRect>[0],
+    measure: MeasureText,
+): number {
+    const icon = iconRect(box, measure);
+    return icon.y + icon.height / 2;
+}
+
+/**
+ * Where an icon-only element's name and metadata sit, relative to its box:
+ * from just below the icon to the bottom of the content area, across the
+ * text column and a little past it, since a browser's text runs slightly
+ * wider than an estimate. The router keeps edges out of it.
+ */
+export function nameRect(
+    box: Parameters<typeof iconRect>[0],
+    measure: MeasureText,
+): { x: number; y: number; width: number; height: number } {
+    const icon = iconRect(box, measure);
+    const inset = SIDE_PADDING - LEAF_SLACK;
+    const top = icon.y + icon.height + 2;
+    return {
+        x: box.content.x + inset,
+        y: top,
+        width: box.content.width - 2 * inset,
+        height: box.content.y + box.content.height - top,
+    };
+}
