@@ -1,20 +1,13 @@
 /**
- * The engine report (spec 15.1): a JSON summary of the geometry the island
- * drew for the view on screen, which the acceptance harness compares with the
- * workspace without reading pixels (ADR 11). `report-script.ts` carries it
- * out of the page.
- *
- * Pure, like the graph it summarizes: no DOM and no React, so it runs under
- * `node --test`.
+ * The engine report (spec 15.1): the geometry the island drew, which the
+ * acceptance harness checks without reading pixels (ADR 11).
  */
 
 import type { Graph, Point } from "./graph";
 
 export type ReportedElement = {
     id: string;
-    /** The shape it is drawn as; the harness derives its outline from this. */
     shape: string;
-    /** Top-left and size, in model units. */
     x: number;
     y: number;
     width: number;
@@ -27,7 +20,6 @@ export type ReportedBoundary = {
     y: number;
     width: number;
     height: number;
-    /** Ids of the elements and boundaries drawn directly inside it. */
     children: string[];
 };
 
@@ -37,9 +29,7 @@ export type ReportedEdge = {
     sourceId: string;
     targetId: string;
     order?: string;
-    /** Whether the relationship has vertices, so its route is the author's. */
     routedByAuthor: boolean;
-    /** Points along the drawn route, source end first. */
     route: Point[];
 };
 
@@ -50,7 +40,6 @@ export type EngineReport = {
     edges: ReportedEdge[];
 };
 
-/** Summarize what the island drew for `graph`. */
 export function engineReport(graph: Graph): EngineReport {
     return {
         view: graph.key,

@@ -1,8 +1,6 @@
 /**
- * Animation in the engine (spec 11): what one step of a view shows, and the
- * player that moves between steps. Both are plain TypeScript over the graph
- * and a clock, so they run under `node --test`; the island only turns a
- * step's state into opacity, and `index.ts` owns the one player per engine.
+ * Animation in the engine (spec 11): what one step shows, and the player that
+ * moves between steps.
  */
 
 import { orderOf } from "../../model/index";
@@ -14,70 +12,48 @@ import { sequenceStepState } from "./sequence-graph";
 /* -------------------------------------------------------------- step state */
 
 /**
- * How an item is drawn at a step: as usual, at real opacity 0.2 with its
- * text and icon (a dynamic step's focus effect), or at opacity 0, inert and
- * out of the tab order (a static step that has not revealed it yet).
+ * `faded` is a dynamic step's focus effect; `hidden` is also inert and out of
+ * the tab order.
  */
 export type Presence = "shown" | "faded" | "hidden";
 
-/** What one step shows: each element and boundary by id, each edge by key. */
 export type StepState = {
     elements: Record<string, Presence>;
     boundaries: Record<string, Presence>;
     edges: Record<string, Presence>;
-    /**
-     * A sequence diagram's: each unit of its `sequence` layer by the key
-     * its shapes carry, so each fades as a whole.
-     */
+    /** A sequence diagram's units, keyed so each fades as a whole. */
     sequence?: Record<string, Presence>;
-    /** The box around the step's elements, which `zoomOnAnimation` fits. */
+    /** What `zoomOnAnimation` fits. */
     focus?: Bounds;
 };
 
-/** The opacity each presence is drawn at (spec 11). */
 export const PRESENCE_OPACITY: Record<Presence, number> = {
     shown: 1,
     faded: 0.2,
     hidden: 0,
 };
 
-/** How long an opacity or viewport change eases for; 0 under reduced motion. */
+/** 0 under reduced motion. */
 export const TRANSITION_MS = 200;
 
-/** How long play stays on each step, in milliseconds (spec 11). */
 export const PLAY_INTERVAL_MS = 2000;
 
 const everything = (ids: string[], presence: Presence) =>
     Object.fromEntries(ids.map((id) => [id, presence]));
 
 /**
- * What `graph` shows at `step` (1-based), or everything when `step` is null
- * or the view does not animate (spec 11).
- *
- * A dynamic step shows its edges and the elements at their ends and fades
- * every other element and every other ordered edge; an edge without an order
- * is always shown. A static step reveals what it and every earlier step list
- * and hides the rest; an edge is revealed only by a step that lists it.
- * Boundaries never fade; in a static animation one appears with its first
- * revealed child. Boundary boxes are derived from all their children either
- * way, so nothing moves from step to step. A sequence diagram highlights
- * one message per step (`sequenceStepState`).
- *
- * A perspective's fade adds to the step's: where both apply, the stronger
- * effect wins, hidden over faded over shown (spec: What a selected
- * perspective draws).
+ * `step` is 1-based (spec 11). Where a perspective's fade and the step's both
+ * apply, the stronger wins (spec: What a selected perspective draws).
  */
 export function stepStateOf(graph: Graph, step: number | null): StepState {
     return underPerspective(graph, animationStateOf(graph, step));
 }
 
-/** How strong each presence is: the stronger of two wins. */
 const STRENGTH: Record<Presence, number> = { shown: 0, faded: 1, hidden: 2 };
 
 const stronger = (a: Presence | undefined, b: Presence): Presence =>
     a !== undefined && STRENGTH[a] >= STRENGTH[b] ? a : b;
 
-/** `state` with every item the graph's perspective fades faded at least. */
 function underPerspective(graph: Graph, state: StepState): StepState {
     if (graph.perspective === undefined) return state;
     const elements = { ...state.elements };
@@ -89,7 +65,6 @@ function underPerspective(graph: Graph, state: StepState): StepState {
     return { ...state, elements, edges };
 }
 
-/** What `graph` shows at `step` by its animation alone. */
 function animationStateOf(graph: Graph, step: number | null): StepState {
     const elementIds = graph.elements.map((e) => e.id);
     const boundaryIds = graph.boundaries.map((b) => b.id);
@@ -157,8 +132,7 @@ function animationStateOf(graph: Graph, step: number | null): StepState {
 }
 
 /**
- * The box around the elements a step lists, or around the ends of its
- * relationships when it lists no element; undefined when it has neither.
+ * Falls back to the ends of the step's relationships when it lists no element.
  */
 function focusOf(
     graph: Graph,
@@ -179,7 +153,6 @@ function focusOf(
 
 /* ------------------------------------------------------------------ player */
 
-/** The timers the player runs on; the browser's unless a test hands its own. */
 export type Clock = {
     setTimeout(callback: () => void, ms: number): unknown;
     clearTimeout(id: unknown): void;
@@ -187,9 +160,7 @@ export type Clock = {
 };
 
 /**
- * The page's own timers and clock, which the player runs on in the browser.
- * Wrapped rather than passed as `window`, so they are called with `window`
- * as `this`.
+ * Wrapped, not passed as `window`, so the timers run with `window` as `this`.
  */
 const BROWSER_CLOCK: Clock = {
     setTimeout: (callback, ms) => window.setTimeout(callback, ms),
@@ -198,26 +169,15 @@ const BROWSER_CLOCK: Clock = {
 };
 
 /**
- * The animation state machine behind the engine's `play`, `pause`,
- * `stepForward`, `stepBack` and `stop` (spec 11). It knows only how many
- * steps the view has; drawing a step is the island's business.
- *
- * Play advances every 2 s and stops past the last step; stepping past the
- * last step, or back from step 1, returns to the full view. Pause keeps the
- * step. Only `load` (a new view) and `stop` end an animation; nothing else
- * the engine does reaches the player, so a scheme, label, font or size
- * change keeps the step, the play state and the time left on the step.
- * While the page is hidden the timer is held, and resumes with the time the
- * step had left.
+ * Only `load` and `stop` end an animation, so a scheme, label, font or size
+ * change keeps the step and its time left (spec 11).
  */
 export class AnimationPlayer {
     readonly #clock: Clock;
     readonly #listeners = new Set<(state: AnimationState) => void>();
     #state: AnimationState = NOT_ANIMATING;
     #timer: unknown = null;
-    /** When the running timer fires, on the clock's time. */
     #dueAt = 0;
-    /** The time the current step has left while the timer is held. */
     #remaining: number | null = null;
     #hidden = false;
 
@@ -229,7 +189,6 @@ export class AnimationPlayer {
         return this.#state;
     }
 
-    /** Subscribe; the callback hears the current state at once. */
     onChanged(callback: (state: AnimationState) => void): () => void {
         this.#listeners.add(callback);
         callback(this.#state);
@@ -238,7 +197,6 @@ export class AnimationPlayer {
         };
     }
 
-    /** A view with `steps` steps is shown: any animation ends. */
     load(steps: number) {
         this.#cancel();
         this.#set({ steps, step: null, playing: false });
@@ -279,7 +237,6 @@ export class AnimationPlayer {
         if (playing) this.#schedule(PLAY_INTERVAL_MS);
     }
 
-    /** Hold the timer while the page is hidden, and resume it after. */
     setHidden(hidden: boolean) {
         if (hidden === this.#hidden) return;
         this.#hidden = hidden;
@@ -295,7 +252,6 @@ export class AnimationPlayer {
         }
     }
 
-    /** Stop every timer and forget every listener. */
     dispose() {
         this.#cancel();
         this.#listeners.clear();

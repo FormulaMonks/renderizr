@@ -1,10 +1,9 @@
 /*
- * What the island draws with class names: states a style prop cannot
- * reach. `--focus-ring` is the scheme's text color, set on the canvas as a
- * style prop (spec 6.2).
+ * The island's states a style prop cannot reach. `--focus-ring` is the
+ * scheme's text color, set on the canvas (spec 6.2).
  */
 
-/* The canvas is one focusable region; its ring sits inside its rounded box. */
+/* The ring sits inside the canvas's rounded box. */
 .canvas:focus {
     outline: none;
 }
@@ -15,11 +14,8 @@
 }
 
 /*
- * An element or edge label with targets. React Flow turns
- * pointer events off on a node that is neither selectable nor draggable, so
- * an item with targets turns them back on; one without lets a drag through
- * to pan. The ring is drawn in the zoomed diagram, so it is 2 model units
- * wide, as spec 6.2 asks.
+ * React Flow turns pointer events off on a node neither selectable nor
+ * draggable; an item with targets turns them back on (spec 6.2).
  */
 .target {
     cursor: pointer;
@@ -35,10 +31,7 @@
     outline-offset: 2px;
 }
 
-/*
- * An ERD entity's toggle, drawn on the entity's fill, so its ring takes the
- * toggle's own color rather than the canvas's.
- */
+/* An ERD toggle sits on the entity's fill, so its ring takes its own color. */
 .toggle:focus {
     outline: none;
 }
@@ -48,25 +41,22 @@
     outline-offset: 2px;
 }
 
-/* The invisible stroke around an edge that takes its clicks. */
 .hitStroke {
     cursor: pointer;
     pointer-events: stroke;
 }
 
 /*
- * React Flow's box over a marquee's selection would catch the clicks meant
- * for the elements under it (spec 10.2); the selected elements drag the
- * selection themselves.
+ * React Flow's selection box would catch the clicks meant for the elements
+ * under it (spec 10.2).
  */
 .canvas :global(.react-flow__nodesselection) {
     display: none;
 }
 
 /*
- * A selected element in editing: a 2 px outline in the brand color, 4 px
- * clear of its box on screen at any zoom (`--zoom` is the canvas's zoom).
- * The reference element's is thicker (spec 10.2, 10.4).
+ * Divided by `--zoom` to keep the outline the same on screen at any zoom (spec
+ * 10.2, 10.4).
  */
 .canvas :global(.react-flow__node-box.selected) {
     outline: calc(2px / var(--zoom, 1)) solid var(--color-primary);
@@ -78,9 +68,7 @@
 }
 
 /*
- * The canvas in editing (spec 14): the scheme's background, set apart from
- * the shaded space around it, inside a faint frame in the scheme's text
- * color, so the view stays in front. It takes no pointer events.
+ * The canvas in editing (spec 14), framed faintly so the view stays in front.
  */
 .canvasFrame {
     width: 100%;
