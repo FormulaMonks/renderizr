@@ -6,6 +6,8 @@
 # Generated. Reviewing a 65KB lockfile line by line is not review.
 pnpm-lock.yaml linguist-generated -diff
 mise.lock linguist-generated -diff
+# Built by `pnpm themes:aws` from the AWS Architecture Icons.
+themes/aws-2026-07-31.json linguist-generated -diff
 
 # Binary, so never line-ending-converted.
 *.png binary
