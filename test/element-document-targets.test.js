@@ -1,7 +1,6 @@
 /**
- * `elementTargets` in `src/model/targets.ts`: elements that carry their own
- * documentation or decisions offer them as activation targets, and
- * instances offer what they instantiate (spec: _Activation targets_).
+ * Tests `elementTargets` in `src/model/targets.ts` (spec: _Activation targets_): elements offer
+ * their own documentation and decisions, and instances offer what they instantiate.
  */
 
 import assert from "node:assert/strict";
@@ -27,9 +26,8 @@ const decision = (id, date) => ({
 });
 
 /**
- * Documentation on the workspace, a software system, a container and a
- * component that carries sections only, beside a container and a software
- * system that carry none.
+ * Documentation on the workspace, a software system, a container and a sections-only component,
+ * beside a container and a software system with none.
  */
 const workspace = (urls = {}) => ({
     name: "Bank",
@@ -114,7 +112,6 @@ const workspace = (urls = {}) => ({
     },
 });
 
-/** What activating `id` offers from the landscape: kind, label and where. */
 const offers = (id, urls) => {
     const m = new WorkspaceModel(workspace(urls));
     return elementTargets(m, m.findElementById(id), "Landscape").map(
@@ -202,7 +199,6 @@ test("an instance offers the documentation and decisions of what it instantiates
         "documentation: Documentation page=docs&section=internet-banking-system/api-application/01-overview",
         "decisions: Decisions page=adrs&filter=internet-banking-system/api-application",
     ]);
-    // An instance carries the element link of what it instantiates.
     assert.deepEqual(offers("ibs-1"), [
         "link: github.com https://github.com/example/ibs",
         "view: Container View: Internet Banking System Containers",
@@ -214,8 +210,6 @@ test("an instance offers the documentation and decisions of what it instantiates
 test("an element offers only its own documentation scope", () => {
     assert.deepEqual(offers("web"), []);
     assert.deepEqual(offers("web-1"), []);
-    // The Sign In Controller carries sections only: no decisions of its
-    // container's.
     assert.deepEqual(offers("signin"), [
         "documentation: Documentation page=docs&section=internet-banking-system/api-application/sign-in-controller/01-sign-in",
     ]);
@@ -257,7 +251,6 @@ test("the fixture's API Application draws the documentation and decisions indica
             labels,
         ).elements.find((e) => e.id === id).targets;
 
-    // The API Application drills down to Components first.
     assert.deepEqual(kinds("Containers", "20"), [
         "view",
         "documentation",

@@ -1,11 +1,6 @@
 /**
- * `scripts/documentation/images.js`: how an image a documentation file shows
- * becomes the copy Structurizr embedded in the workspace, in the build.
- *
- * Structurizr's `!docs` and `!adrs` importers read every image a file
- * references into `documentation.images`, named by its path relative to the
- * folder and holding its bytes as base64. The page has no folder to load the
- * file from, so it draws the embedded copy.
+ * Tests `scripts/documentation/images.js`: the page draws the copy of each documentation image that
+ * Structurizr's `!docs` and `!adrs` importers embed in `documentation.images`.
  */
 
 import assert from "node:assert/strict";

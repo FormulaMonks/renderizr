@@ -1,8 +1,6 @@
 /**
- * Animation (spec 11): which steps a view has, what each step shows, how the
- * player moves between them, and the order check the build and the engine
- * both make (spec 13). The island's part is exercised in Chrome by
- * `test/e2e.test.js`.
+ * Tests animation (spec 11): the steps a view has, what each shows, how the player moves and the
+ * order check the build and the engine both make (spec 13).
  */
 
 import assert from "node:assert/strict";
@@ -33,7 +31,6 @@ const FRACTIONAL = JSON.parse(
 
 const LABELS = { descriptions: true, technologies: true };
 
-/** The animation fixture, after `edit` has changed its JSON. */
 const workspace = (edit = () => {}) => {
     const json = structuredClone(ANIMATION);
     edit(json);
@@ -360,7 +357,6 @@ describe("step states", () => {
             12: "shown",
             13: "shown",
             "11#1": "faded",
-            // No order: always shown.
             14: "shown",
         });
     });
@@ -422,7 +418,6 @@ describe("step states", () => {
         const shop = graph.boundaries.find((b) => b.id === "2");
         assert.deepEqual(stepStateOf(graph, 1).boundaries, { 2: "hidden" });
         assert.deepEqual(stepStateOf(graph, 2).boundaries, { 2: "shown" });
-        // Derived from Web App, API and Database, whatever is revealed.
         assert.ok(shop.x < 200 && shop.x + shop.width > 975 + 450);
         assert.ok(shop.y + shop.height > 1300 + 300);
     });
@@ -440,7 +435,6 @@ describe("step states", () => {
 
 /* ---------------------------------------------------------------- player */
 
-/** A clock the test moves by hand. */
 function fakeClock() {
     let now = 0;
     let next = 1;
@@ -455,7 +449,6 @@ function fakeClock() {
             timers.delete(id);
         },
         now: () => now,
-        /** Move time on by `ms`, running every timer that comes due. */
         tick(ms) {
             const end = now + ms;
             for (;;) {

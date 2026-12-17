@@ -1,9 +1,6 @@
 /**
- * Collapsed sections: GitHub's `<details>` and AsciiDoc's `[%collapsible]`
- * block. The build (`scripts/documentation/collapsed-sections.js`) gives
- * both syntaxes the same classes, and the page
- * (`src/components/collapsed-sections.ts`) opens the ones around a link's
- * target and prints every one open.
+ * Collapsed sections: GitHub's `<details>` and AsciiDoc's `[%collapsible]` block, in
+ * the build and on the page.
  */
 
 import assert from "node:assert/strict";
@@ -109,7 +106,6 @@ test("a discrete heading inside an AsciiDoc collapsible block shifts like a sect
 
 beforeEach(() => dom.reset());
 
-/** Three collapsed sections, one inside the other, a heading in the last. */
 const nested = () => {
     const host = dom.mount("content");
     host.innerHTML = [

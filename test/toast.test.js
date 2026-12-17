@@ -1,9 +1,6 @@
 /**
- * The toast, from `src/components/toast.ts`: one region at the bottom right
- * of the page that shows a notice, which leaves after 6 seconds unless the
- * reader holds it, and an error, which stays until it no longer applies, the
- * author acts or someone closes it. A new message of a kind replaces the
- * last one of that kind.
+ * Tests the toast in `src/components/toast.ts`: a notice leaves after 6 seconds unless held, an error
+ * stays until it no longer applies, and a new message replaces the last of its kind.
  */
 
 import assert from "node:assert/strict";
@@ -15,13 +12,10 @@ const { showNotice, showError, showErrorInPlace, dismissToast, NOTICE_MS } =
 
 const { document } = dom;
 
-/** The toast of `kind` on the page, or null. */
 const toastOf = (kind) => document.querySelector(`[data-toast="${kind}"]`);
 
-/** Every toast on the page. */
 const toasts = () => document.querySelectorAll("[data-toast]");
 
-/** The button in `toast` that reads `label`. */
 const button = (toast, label) =>
     [...toast.querySelectorAll("button")].find(
         (candidate) =>
@@ -29,7 +23,6 @@ const button = (toast, label) =>
             candidate.getAttribute("aria-label") === label,
     );
 
-/** Fire `type` on `element`, as the browser does. */
 const fire = (element, type) => element.dispatchEvent(new DOMEvent(type));
 
 /* ---------------- the region */

@@ -1,8 +1,6 @@
 /**
- * `src/components/target-menu.ts`: what the diagrams page does with an
- * activation (spec 6.1). One target is followed at once; several open a
- * small menu at the anchor, built from the vanilla `menu` component, that
- * arrows walk and Escape or an outside click closes.
+ * `src/components/target-menu.ts`: what the diagrams page does with an activation
+ * (spec 6.1): one target is followed at once, several open a menu at the anchor.
  */
 
 import assert from "node:assert/strict";

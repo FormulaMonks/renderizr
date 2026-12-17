@@ -1,14 +1,6 @@
 /**
- * `src/pages/adrs.ts` — the decision log.
- *
- * The question a reader arrives with is "which of these still stand?", so the
- * landing view is the whole set rather than one decision, and the status of
- * each is load-bearing: an "Accepted" that renders as "Draft" is a wrong
- * answer to the only question being asked. That mapping, the ordering, the
- * deep link, and the cross-references between decisions are what these cover.
- *
- * The page reaches for `document.getElementById` throughout, so it is mounted
- * into the document rather than into a detached node.
+ * Tests `src/pages/adrs.ts`, the decision log: status, order, deep links and cross-references.
+ * Mounts into the document, since the page calls `document.getElementById`.
  */
 
 import assert from "node:assert/strict";
@@ -33,7 +25,6 @@ const WORKSPACE = JSON.parse(
 const FIXTURE_DECISIONS = WORKSPACE.documentation.decisions;
 
 let host;
-/** The page the last test rendered, cleared so it stops following history. */
 let rendered;
 
 beforeEach(() => {
@@ -44,10 +35,6 @@ beforeEach(() => {
     history.replace({ search: "?page=adrs", hash: "" });
 });
 
-/**
- * The workspace's own documentation scope, carrying `decisions` as the build
- * renders them.
- */
 const workspaceScope = async (decisions) => ({
     type: "Workspace",
     name: "Workspace",
@@ -62,7 +49,6 @@ const workspaceScope = async (decisions) => ({
     images: [],
 });
 
-/** Render the page and run the deferred first paint. */
 const renderPage = async (decisions = FIXTURE_DECISIONS) => {
     rendered?.clear();
     const page = new Decisions(host, "adrs", [await workspaceScope(decisions)]);
@@ -75,9 +61,7 @@ const renderPage = async (decisions = FIXTURE_DECISIONS) => {
 const decision = (id, overrides = {}) => ({
     id,
     title: `Decision ${id}`,
-    // Midday, not midnight: a UTC midnight lands on the previous day west of
-    // Greenwich, which would make the year grouping depend on where the suite
-    // is run.
+    // Midday: a UTC midnight lands on the previous day west of Greenwich.
     date: "2024-01-01T12:00:00Z",
     status: "Accepted",
     content: `# ${id}. Decision ${id}\n\nDate: 2024-01-01\n\n## Status\n\nAccepted\n\n## Context\n\nBecause.\n`,
@@ -95,7 +79,6 @@ const decisionSection = () => document.getElementById("decision");
 
 const indexRows = () => index().querySelectorAll("a[data-item-id]");
 
-/** Each index row as a reader sees it: number, status and title. */
 const indexEntries = () =>
     indexRows().map((row) =>
         row
@@ -136,7 +119,6 @@ test("the index lists every decision with its four-digit number, status and full
 test("the index counts how many decisions are still in force", async () => {
     await renderPage();
 
-    // One Accepted, one Proposed: only the first governs anything.
     assert.equal(
         index().querySelector("p").textContent,
         "2 recorded, 1 in force",
@@ -321,7 +303,6 @@ test("decision numbers read as four digits wherever they appear", async () => {
         { id: "42", number: "0042" },
         { id: "1234", number: "1234" },
         { id: "12345", number: "12345" },
-        // Not a number, so there is nothing to pad: it shows as written.
         { id: "adr-x", number: "adr-x" },
     ];
 
@@ -388,11 +369,7 @@ test("switching between the list and the select redraws the menu and keeps the o
 
 /* --------------------------------------------------------- decision graph -- */
 
-/**
- * Four decisions linked every way a workspace links them: 4 supersedes 1 and
- * says so, 2 states from its own side that 4 amends it, 4 references 3 in a
- * wording nobody knows, and 3 references 1.
- */
+/** 4 supersedes 1, 2 says 4 amends it, 4 references 3 in an unknown wording and 3 references 1. */
 const LINKED = [
     decision("1", {
         date: "2024-01-01T12:00:00Z",
@@ -420,14 +397,12 @@ const LINKED = [
 
 const graph = () => document.querySelector("#adrs-menu [data-decision-graph]");
 
-/** Each dot's meaning, as the drawing records it, in drawing order. */
 const dots = () =>
     document.querySelectorAll('#adrs-menu [data-mark="dot"]').map((dot) => ({
         decision: dot.getAttribute("data-decision"),
         status: dot.getAttribute("data-status"),
     }));
 
-/** Each elbow's meaning, as the drawing records it, sorted for comparison. */
 const elbows = () =>
     document
         .querySelectorAll('#adrs-menu [data-mark="edge"]')
@@ -439,7 +414,6 @@ const elbows = () =>
         }))
         .sort((a, b) => `${a.from}${a.to}`.localeCompare(`${b.from}${b.to}`));
 
-/** The decisions whose dots the drawing marks as highlighted. */
 const highlightedDots = () =>
     document
         .querySelectorAll('#adrs-menu [data-mark="dot"][data-highlighted]')
@@ -494,9 +468,7 @@ test("opening a decision draws an elbow to each decision it links to, by kind an
 
     assert.deepEqual(elbows(), [
         { kind: "supersede", from: "4", to: "1", status: "superseded" },
-        // Stated only by 2, in its own words.
         { kind: "amend", from: "4", to: "2", status: "amended" },
-        // A wording nobody knows is a reference.
         { kind: "reference", from: "4", to: "3", status: "accepted" },
     ]);
 });
@@ -516,7 +488,6 @@ test("the open decision's dot and the dots it links to are highlighted", async (
     );
 });
 
-/** The decisions whose dots the collapsed gutter dims. */
 const dimmedDots = () =>
     document
         .querySelectorAll('#adrs-menu [data-mark="dot"][data-dimmed]')
@@ -588,7 +559,6 @@ const controls = () => document.getElementById("adrs-controls");
 const expandToggle = () => document.getElementById("adrs-expand");
 const expand = () => expandToggle().click();
 
-/** Each mark of one kind, by what it means, sorted for comparison. */
 const marks = (mark) =>
     document
         .querySelectorAll(`#adrs-menu [data-mark="${mark}"]`)
@@ -648,8 +618,6 @@ test("the expanded decision graph draws each lane's stretches by kind and the ol
     expand();
 
     assert.deepEqual(marks("stretch"), [
-        // 4 supersedes 1 and amends 2: it continues 1's lane, since a
-        // supersede wins, and 2 never sits between them.
         {
             kind: "supersede",
             from: "4",
@@ -657,7 +625,6 @@ test("the expanded decision graph draws each lane's stretches by kind and the ol
             status: "superseded",
             lane: "1",
         },
-        // 4 references 3, so 3 gets a lane that only carries references.
         {
             kind: "reference",
             from: "4",
@@ -681,7 +648,6 @@ test("a reference, or a supersede or amend that doesn't continue a lane, joins t
             status: "superseded",
             lane: "1",
         },
-        // 4 continues 1's lane, so its amend of 2 joins 2's own lane.
         { kind: "amend", from: "4", to: "2", status: "amended", lane: "2" },
         {
             kind: "reference",
@@ -756,7 +722,6 @@ test("expanded, the open decision's references run on the reference column, and 
     assert.deepEqual(marks("stretch"), [], "and the lanes go");
 });
 
-/** Each mark of the expanded graph that lights up, by what it means. */
 const lit = () =>
     document
         .querySelectorAll("#adrs-menu [data-mark][data-highlighted]")
@@ -771,7 +736,6 @@ const lit = () =>
         })
         .sort();
 
-/** Each mark of the expanded graph that dims, by what it means. */
 const dimmed = () =>
     document
         .querySelectorAll("#adrs-menu [data-mark][data-dimmed]")
@@ -864,10 +828,7 @@ test("opening a decision lights the link that continues its lane along it, and i
     );
 });
 
-/**
- * The branch in the IEEPA workspace: 15 and 17 both amend 13, 38 amends 15
- * and 39 amends 38.
- */
+/** The IEEPA workspace's branch: 15 and 17 amend 13, 38 amends 15 and 39 amends 38. */
 const BRANCHED = [
     ["13", "2024-01-01T12:00:00Z", null],
     ["15", "2024-02-01T12:00:00Z", "13"],
@@ -927,7 +888,6 @@ test("opening a decision on a branching lane lights its stretches and the joins 
 });
 
 test("opening a decision in the middle of an amend trunk lights only the stretches to its direct links", async () => {
-    // From 2 on, each decision amends the one before, all on one lane.
     const trunk = Array.from({ length: 6 }, (__, index) =>
         decision(String(index + 1), {
             date: `2024-0${index + 1}-01T12:00:00Z`,
@@ -1003,10 +963,7 @@ test("nothing lights or dims until a decision opens", async () => {
 
 /* --------------------------------------- the cap and the reference column -- */
 
-/**
- * The versioned decision graph fixture: its newest decision, 46, builds on 35
- * others, more lanes than the menu's 30 columns hold.
- */
+/** The decision graph fixture: 46 builds on 35 others, more lanes than the menu's 30 columns. */
 const GRAPH_DECISIONS = JSON.parse(
     readFileSync(
         new URL("./__fixtures__/decision-graph.json", import.meta.url),
@@ -1014,7 +971,6 @@ const GRAPH_DECISIONS = JSON.parse(
     ),
 ).documentation.decisions;
 
-/** Where every dot sits and how wide the graph is, to compare two draws. */
 const geometry = () => ({
     width: graph().querySelector("svg").getAttribute("width"),
     dots: document
@@ -1146,9 +1102,8 @@ test("a stored state the page does not know renders collapsed", async () => {
 /* ----------------------------------------------------------- related only -- */
 
 /**
- * 2 supersedes 1 and 3 amends 2: one lineage. 2 references 5 and 4 references
- * 2. 6 references 4 and 7 supersedes 5, each one step too far from 2. Each
- * body links to every decision it names.
+ * 2 supersedes 1 and 3 amends 2; 2 references 5 and 4 references 2.
+ * 6 references 4 and 7 supersedes 5, each one step too far from 2.
  */
 const FAMILY = [
     ["1", "2024-01-01", []],
@@ -1184,8 +1139,7 @@ test("Related only sits at the right of the controls bar, unpressed", async () =
     history.replace({ search: "?page=adrs&adr=2" });
     await renderPage(FAMILY);
 
-    // Compared by id: a failing comparison of two elements would print the
-    // whole document.
+    // By id: a failing comparison of two elements prints the whole document.
     assert.equal(
         controls().querySelectorAll("button").at(-1)?.id,
         "adrs-related",
@@ -1287,7 +1241,6 @@ test("the open decision's body still links to decisions the filter hides", async
     open("2");
     assert.ok(content().querySelector('a[href="#5"]'), "2's body links to 5");
 
-    // Following that link opens 5 and narrows the menu to 5's relatives.
     content().querySelector('a[href="#5"]').click();
     assert.equal(title().querySelector("h2").textContent, "0005 Decision 5");
     assert.deepEqual(menuIds(), ["7", "2", "5"]);
@@ -1320,7 +1273,6 @@ test("the filtered, expanded graph still lights the open decision's edges and di
         "stretch 6-4",
     ]);
 
-    // Turning the filter off brings the hidden decisions back, dimmed.
     relatedOnly().click();
     assert.deepEqual(
         dimmed().filter((mark) => mark.startsWith("dot")),
@@ -1372,7 +1324,6 @@ test("Related only hides while no decision is open", async () => {
 const indexGraph = () =>
     document.querySelector("#adrs-index [data-decision-graph]");
 
-/** The index's marks that light or dim, by what they mean. */
 const indexMarks = (emphasis) =>
     document
         .querySelectorAll(`#adrs-index [data-mark][data-${emphasis}]`)
@@ -1418,8 +1369,7 @@ test("the index stays expanded whatever the menu's decision graph was left as", 
 test("the index has no expand toggle and no Related only", async () => {
     await renderPage(LINKED);
 
-    // Compared by what they do: a failing comparison of two elements would
-    // print the whole document.
+    // By what they do: a failing comparison of two elements prints the whole document.
     assert.deepEqual(
         index()
             .querySelectorAll("button")
@@ -1522,7 +1472,6 @@ test("the index's decision graph takes up to half the index's width", () => {
     const cases = [
         { width: 1120, cap: 35 },
         { width: 343, cap: 10 },
-        // Never less than the column the lone dots sit in.
         { width: 0, cap: 1 },
     ];
 
@@ -1540,14 +1489,12 @@ test("under Related only, the menu's decision graph keeps the menu's cap", async
 
     relatedOnly().click();
 
-    // 46 and the 36 decisions it builds on would open 37 columns.
     assert.equal(menuIds().length, 37);
     assert.equal(graph().getAttribute("data-fallback"), "lineage");
     assert.ok(marks("edge").length > 0, "46's references run on their column");
 });
 
 test("the index lays out its decision graph under its own cap", async () => {
-    // Half of 1,280px holds 40 of the index's columns: room for all 37.
     await renderPage(GRAPH_DECISIONS);
     assert.equal(indexGraph().getAttribute("data-fallback"), "none");
 });
@@ -1559,7 +1506,6 @@ test("a decision opened from the URL lays out the index at the index's own width
     // graph laid out at the window's 1,280px, room for all 37 columns.
     assert.equal(indexGraph().getAttribute("data-fallback"), "none");
 
-    // Shown, the index measures 600px: 18 columns, fewer than 37.
     document.getElementById("adrs-index").clientWidth = 600;
     document.getElementById("adrs-summary").click();
 
@@ -1570,7 +1516,6 @@ test("on a narrow index, the decision graph falls back", async () => {
     dom.setViewportWidth(600);
     await renderPage(GRAPH_DECISIONS);
 
-    // 600px holds 18 of the index's columns, fewer than the 37 it needs.
     assert.equal(indexGraph().getAttribute("data-fallback"), "lineage");
     assert.deepEqual(
         document
@@ -1586,10 +1531,8 @@ test("on a narrow index, the decision graph falls back", async () => {
 /* ------------------------------------------------------- scrolling lanes -- */
 
 /**
- * The scrolling fixture: forty supersede and amend lineages stay open across
- * the same rows, 42 columns in all, so the lanes outgrow the menu's cap and
- * the index's. Decision k's lane sits in column 42 - k; 41 references 40, at
- * the other end of the lanes, and 82 references 33 and 35, two lanes apart.
+ * Forty lineages share the same rows, 42 columns that outgrow both caps. Decision k sits in
+ * column 42 - k; 41 references 40, and 82 references 33 and 35, two lanes apart.
  */
 const SCROLL_DECISIONS = JSON.parse(
     readFileSync(
@@ -1605,11 +1548,6 @@ const pinnedStrip = (scope = "#adrs-menu") =>
 const laneButtons = (scope = "#adrs-menu") =>
     document.querySelectorAll(`${scope} [data-scroll-lanes]`);
 
-/**
- * Give the lanes' view the size a browser would, then let the graph redraw
- * the way it does when anything resizes: the menu's view shows 30 columns of
- * 12px out of 42, with the 8px gap after the pinned columns.
- */
 const layOutLanes = () => {
     const view = lanesView();
     view.clientWidth = 2 * 9 + 29 * 12;
@@ -1636,8 +1574,6 @@ test("past even the lineage fallback, the lanes scroll behind the pinned columns
         "every dot draws once, in the scrolling view",
     );
 
-    // The pinned strip repeats the drawing's right edge, where the lone dots
-    // and the reference column sit, over the lanes that scroll under it.
     const strip = pinnedStrip();
     assert.ok(strip, "the lone and reference columns stay pinned");
     const drawing = view.querySelector("[data-drawing]").getAttribute("id");
@@ -1688,7 +1624,6 @@ test("the ‹ › buttons show in the controls bar only while the lanes scroll",
         ],
     );
 
-    // Related only lays out 82's relatives alone, and their lanes fit.
     relatedOnly().click();
     assert.ok(buttons().hidden, "the related decisions' lanes fit");
     relatedOnly().click();
@@ -1747,19 +1682,15 @@ test("opening a decision scrolls as little as possible to show the lanes its edg
     // first lane: the two never fit at once, so its own lane wins.
     assert.equal(view.scrollLeft, 0, "41's lane in view, at the far left");
 
-    // 82 references 33 and 35, two lanes apart: the view moves just far
-    // enough to take both in, with room to spare at its edge.
     open("82");
     assert.equal(view.scrollLeft, 92);
 
-    // A redraw that opens nothing leaves the lanes where the reader put them.
     view.scrollLeft = 40;
     dom.setViewportWidth(1280);
     assert.equal(view.scrollLeft, 40);
 });
 
 test("the index shows ‹ › in a bar of its own while its lanes scroll", async () => {
-    // 1,280px holds 40 of the index's columns, fewer than the 42 it needs.
     await renderPage(SCROLL_DECISIONS);
 
     assert.equal(indexGraph().getAttribute("data-fallback"), "scroll");
@@ -2015,7 +1946,6 @@ const SCOPED_WORKSPACE = JSON.parse(
 
 const SCOPES = documentationScopes(await renderedWorkspace(SCOPED_WORKSPACE));
 
-/** Render every documentation scope's decisions, as `main.ts` does. */
 const renderScopes = () => {
     rendered?.clear();
     const page = new Decisions(host, "adrs", SCOPES);
@@ -2027,14 +1957,12 @@ const renderScopes = () => {
 
 const search = () => new URLSearchParams(history.location.search);
 
-/** The text of each scope pill under `root`. */
 const pills = (root) =>
     root.querySelectorAll("[data-scope-pill]").map((pill) => pill.textContent);
 
 const filterOf = (section) =>
     document.querySelector(`#${section} select[data-scope-filter]`);
 
-/** Pick `value` in the filter above `section`. */
 const pickFilter = (section, value) => {
     const select = filterOf(section);
     select.value = value;
@@ -2106,9 +2034,7 @@ test("the menu and the open decision's title carry the pill too", () => {
 });
 
 test("pills take their scope's hue through the CSSOM, never through markup", () => {
-    // A strict Content Security Policy drops a `style` attribute that
-    // arrives in markup, which left every pill in the index and the title
-    // without its hue.
+    // A strict Content Security Policy drops a `style` attribute in markup, which left every pill without its hue.
     const written = [];
     const descriptor = Object.getOwnPropertyDescriptor(
         DOMElement.prototype,

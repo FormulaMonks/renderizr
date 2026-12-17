@@ -1,9 +1,6 @@
 /**
- * Edit mode end to end, in a browser (spec 19.2): start `renderizr edit` on
- * a temporary copy of a fixture with the real CLI, open the editing route in
- * headless Chrome and read the document back.
- *
- * Skips without Chrome, as `test/e2e.test.js` does.
+ * Edit mode end to end in headless Chrome (spec 19.2): `renderizr edit` on a
+ * temporary copy of a fixture. Skips without Chrome, as `test/e2e.test.js` does.
  */
 
 import assert from "node:assert/strict";
@@ -30,7 +27,6 @@ after(async () => {
     await rm(SCRATCH, { recursive: true, force: true });
 });
 
-/** A port nothing listens on right now, on 127.0.0.1. */
 const freePort = () =>
     new Promise((resolve, reject) => {
         const server = createServer();
@@ -42,9 +38,8 @@ const freePort = () =>
     });
 
 /**
- * Run `renderizr edit` on a copy of `fixture` and resolve with the URL it
- * prints once the server listens and the copy's path, `json`. The server
- * stops when the suite ends.
+ * Run `renderizr edit` on a copy of `fixture`; resolve with the URL it prints and
+ * the copy's path, `json`. The server stops when the suite ends.
  */
 async function startEdit(fixture) {
     const dir = await mkdtemp(join(SCRATCH, "workspace-"));
@@ -104,7 +99,6 @@ const session = () => {
     return started;
 };
 
-/** The document Chrome ends up with at `url` plus the hash route `route`. */
 const open = async (route) => {
     const { url } = await session();
     const { html } = await renderPage(CHROME, `${url}#?${route}`);
@@ -163,7 +157,6 @@ test("the editing route of a filtered view drops to reading", {
     assert.ok(!document.documentElement.hasAttribute("data-editing"));
 });
 
-/** Element 20's entry in the Warehouse view of the `workspace.json` at `json`. */
 const warehouseElement = async (json) =>
     JSON.parse(await readFile(json, "utf8"))
         .views.customViews.find((view) => view.key === "Warehouse")
@@ -214,7 +207,6 @@ test("dragging an element and saving writes its new position into workspace.json
     assert.match(text, /"lastModifiedAgent" : "renderizr\//);
 });
 
-/** The Warehouse view of the `workspace.json` at `json`. */
 const warehouseView = async (json) =>
     JSON.parse(await readFile(json, "utf8")).views.customViews.find(
         (view) => view.key === "Warehouse",
@@ -339,7 +331,6 @@ test("Fit the canvas to the diagram brings the whole canvas on screen, shaded ap
     }
 });
 
-/** Each element of the Containers view in the `workspace.json` at `json`, by id. */
 const containerElements = async (json) =>
     new Map(
         JSON.parse(await readFile(json, "utf8"))
@@ -368,9 +359,6 @@ test("a marquee drawn inside a boundary selects the elements in it, and a drag m
                 };
                 return { web: rect("19"), spa: rect("17"), mobile: rect("18"), boundary: rect("boundary:7") };
             })()`);
-        // From the empty boundary between the Web Application and the
-        // Single-Page Application, round the Single-Page Application and
-        // the Mobile App.
         const start = {
             x: (rects.web.right + rects.spa.left) / 2,
             y: rects.spa.top - 2,
@@ -398,7 +386,6 @@ test("a marquee drawn inside a boundary selects the elements in it, and a drag m
             "the element nearest the marquee's starting corner isn't the reference element",
         );
 
-        // Drag the selection by the Mobile App, measured again now.
         await page.settle();
         const from = await page.evaluate(`(() => {
                 const r = document.querySelector('.react-flow__node[data-id="18"]').getBoundingClientRect();
@@ -430,7 +417,6 @@ test("a marquee drawn inside a boundary selects the elements in it, and a drag m
         assert.deepEqual(delta(id), { x: 0, y: 0 }, `${id} moved`);
 });
 
-/** DevTools' modifier bits. */
 const ALT = 1;
 const CTRL = 2;
 const SHIFT = 8;
@@ -486,7 +472,6 @@ test("Alt+A aligns the selection on its leftmost element, whichever was selected
         assert.equal(aligned.get("20").x, leftmost);
         assert.equal(aligned.get("18").y, before.get("18").y);
 
-        // The save kept the history: undo, then redo, one step each.
         await page.press("z", "KeyZ", CTRL);
         await page.waitFor(
             `${toolbar("undo-layout")} === true && ${toolbar("redo-layout")} === false`,
@@ -508,7 +493,6 @@ test("Alt+A aligns the selection on its leftmost element, whichever was selected
     assert.equal(undone.get("18").x, before.get("18").x);
 });
 
-/** Relationship `id` of the Containers view in the `workspace.json` at `json`. */
 const containerRelationship = async (json, id) =>
     JSON.parse(await readFile(json, "utf8"))
         .views.containerViews.find((view) => view.key === "Containers")
@@ -530,7 +514,6 @@ test("editing an edge saves its routing mode, a vertex and where it is dragged, 
             `!!document.querySelector('[data-ready="true"] .react-flow__edge[data-id="11"] [data-hit-stroke]')`,
         );
         await page.settle();
-        // A point `fraction` along the line of "Sends e-mails to", on screen.
         const along = (fraction) =>
             page.evaluate(`(() => {
                     const path = document.querySelector('.react-flow__edge[data-id="11"] [data-hit-stroke]');
@@ -569,7 +552,6 @@ test("editing an edge saves its routing mode, a vertex and where it is dragged, 
         await page.waitFor(
             `document.querySelector(".routing-mode").getAttribute("aria-label") === "Routing mode: Orthogonal"`,
         );
-        // Alt+R does the same, round the three modes and back.
         const ROUTING = `document.querySelector(".routing-mode").getAttribute("aria-label")`;
         for (const mode of ["Curved", "Direct", "Orthogonal"]) {
             await page.press("®", "KeyR", ALT);
@@ -637,25 +619,18 @@ test("editing an edge saves its routing mode, a vertex and where it is dragged, 
 
 /* ------------------------------------------------------------ live reload */
 
-/**
- * Change the `workspace.json` at `json` on disk, as another tool would:
- * `change` edits the parsed workspace in place.
- */
 async function changeOnDisk(json, change) {
     const workspace = JSON.parse(await readFile(json, "utf8"));
     change(workspace);
     await writeFile(json, JSON.stringify(workspace, null, 2));
 }
 
-/** The Warehouse view of a parsed `workspace`. */
 const warehouseOf = (workspace) =>
     workspace.views.customViews.find((view) => view.key === "Warehouse");
 
-/** Where element `id` of the Warehouse view sits in a parsed `workspace`. */
 const placementOf = (workspace, id) =>
     warehouseOf(workspace).elements.find((element) => element.id === id);
 
-/** The page's expressions the live-reload tests read. */
 const NODE = (id) =>
     `document.querySelector('.react-flow__node[data-id="${id}"]')`;
 const VIEWPORT = `document.querySelector(".react-flow__viewport").style.transform`;
@@ -664,11 +639,9 @@ const SAVE_STATUS = `document.querySelector(".save-status")?.textContent`;
 const ERROR_TOAST = `document.querySelector('[data-toast="error"]')`;
 const NOTICE = `document.querySelector('[data-toast="notice"]')`;
 
-/** The page's expression that picks the held edits' action `label`. */
 const PICK = (label) =>
     `[...${ERROR_TOAST}.querySelectorAll("[data-toast-action]")].find((action) => action.textContent === "${label}").click()`;
 
-/** Open the Warehouse view in editing at `url`, once it is painted. */
 async function openWarehouse(browser, url) {
     const page = await browser.open(
         `${url}#?page=diagrams&view=Warehouse&mode=edit`,
@@ -680,7 +653,6 @@ async function openWarehouse(browser, url) {
     return page;
 }
 
-/** The middle of element `id` on screen. */
 const centerOf = (page, id) =>
     page.evaluate(`(() => {
         const r = ${NODE(id)}.getBoundingClientRect();
@@ -694,7 +666,6 @@ test("a change on disk swaps the workspace in place, keeping the view, the viewp
     const browser = await openBrowser(CHROME);
     try {
         const page = await openWarehouse(browser, url);
-        // An edit, saved, gives the view a step to undo.
         const from = await centerOf(page, "20");
         await page.drag(from, { x: from.x + 60, y: from.y + 30 });
         await page.press("s", "KeyS", CTRL);
@@ -703,9 +674,8 @@ test("a change on disk swaps the workspace in place, keeping the view, the viewp
         await page.waitFor(`${NODE("21")}.classList.contains("selected")`);
         const viewport = await page.evaluate(VIEWPORT);
 
-        // Other views change: the Warehouse keeps its history. The view
-        // drawer names the renamed view once the change has landed, so
-        // the next write never races this one in the file watcher.
+        // Other views change: the Warehouse keeps its history. Waiting for the drawer's
+        // rename keeps the next write from racing this one in the file watcher.
         await changeOnDisk(json, (workspace) => {
             workspace.views.systemLandscapeViews[0].elements[0].x += 100;
             workspace.views.imageViews.find(
@@ -719,7 +689,6 @@ test("a change on disk swaps the workspace in place, keeping the view, the viewp
             `document.querySelector(".undo-layout")?.disabled === false && ${NODE("21")}.classList.contains("selected")`,
         );
 
-        // The Warehouse changes: element 21 moves, the history goes.
         const before = await page.evaluate(NODE_TRANSFORM("21"));
         await changeOnDisk(json, (workspace) => {
             placementOf(workspace, "21").x += 200;
@@ -929,7 +898,6 @@ test("a workspace.json that won't load says why in an error toast over the last 
 
 /* ------------------------------------------------- two pages, one file */
 
-/** Drag element `id` of the page's view by (`dx`, `dy`) on screen. */
 async function dragElement(page, id, dx, dy) {
     await page.settle();
     const from = await centerOf(page, id);
@@ -961,7 +929,6 @@ test("another page's save reaches a page with unsaved changes as a change on dis
         await second.evaluate(PICK("Keep my changes"));
         await second.waitFor(`${SAVE_STATUS} === "Saved" && !${ERROR_TOAST}`);
 
-        // And the first page hears of the second one's.
         await first.waitFor(
             `${NODE_TRANSFORM("21")} !== ${JSON.stringify(before21)}`,
         );
@@ -1030,7 +997,6 @@ test("of two pages saving at once, the one the server refuses as stale shows the
 
 /* ------------------------------------------------------ unsaved changes */
 
-/** The key of a view the drawer lists other than `key`. */
 const otherView = async (page, key) => {
     const keys = await page.evaluate(
         `[...document.querySelectorAll("li[data-viewkey]")].map((item) => item.dataset.viewkey)`,
@@ -1049,7 +1015,6 @@ test("a view switch in editing warns that changes will be lost: Stay keeps them,
     try {
         const page = await openWarehouse(browser, url);
         const other = await otherView(page, "Warehouse");
-        // A click on a view in the drawer, as a person makes it.
         const choose = async (key) => {
             await page.settle();
             await page.click(
@@ -1060,13 +1025,11 @@ test("a view switch in editing warns that changes will be lost: Stay keeps them,
             );
         };
 
-        // With nothing changed, the switch asks nothing and reads.
         await choose(other);
         await page.waitFor(`${VIEW} === ${JSON.stringify(other)}`);
         assert.equal(await page.evaluate(DIALOG), null);
         assert.equal(await page.evaluate(EDITING), false);
 
-        // A drag, saved, then a switch.
         await choose("Warehouse");
         await page.waitFor(
             `${VIEW} === "Warehouse" && !!document.querySelector('.edit-view:not([aria-disabled])')`,

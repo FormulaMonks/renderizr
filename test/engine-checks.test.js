@@ -1,8 +1,6 @@
 /**
- * `test/support/engine-checks.js`: the geometry rules the acceptance harness
- * holds every engine report to (spec 15.1, 15.2). Each check is fed a report
- * that breaks exactly one rule, so a check that always passes cannot hide
- * here. `test/acceptance.test.js` runs them against real builds.
+ * Tests `test/support/engine-checks.js` (spec 15.1, 15.2) with reports that each break one rule,
+ * so a check that always passes cannot hide.
  */
 
 import assert from "node:assert/strict";
@@ -32,7 +30,6 @@ const { WorkspaceModel } = await importSrc("model/index");
 
 const FIXTURE = readJsonFixture("workspace.json");
 
-/** An element as the engine reports it: a shape and a box, nothing more. */
 const box = (id, x, y, width = 100, height = 100) => ({
     id,
     shape: "Box",
@@ -409,7 +406,6 @@ test("an element has to sit inside every boundary around it, not only the neares
     );
 });
 
-/** A boundary `id` with `children`, at a 300 × 300 box. */
 const boundaryAt = (id, x, y, children) => ({
     id,
     x,
@@ -488,11 +484,8 @@ test("a stored layout's boundaries are drawn where the author's coordinates put 
 /* --------------------------------------------------------------- edge ends */
 
 /**
- * Points on and off each shape's outline, in the box upstream draws it in at
- * the default style width of 450, worked out by hand from upstream's
- * proportions. `on` lie on the silhouette; `off` lie inside the shape away
- * from it (its middle, a part's side hidden under another part) or outside
- * it within the box (a corner the shape rounds or cuts off).
+ * Points on and off each shape's outline at the default style width of 450, worked out by hand
+ * from upstream's proportions: `on` lies on the silhouette, `off` inside or in a cut corner.
  */
 const SHAPE_POINTS = {
     Box: {
@@ -510,7 +503,6 @@ const SHAPE_POINTS = {
     },
     RoundedBox: {
         size: [450, 300],
-        // The top-left corner's arc, radius 20, halfway round.
         on: [
             [225, 0],
             [0, 150],
@@ -611,7 +603,6 @@ const SHAPE_POINTS = {
         ],
     },
     Pipe: {
-        // End caps 60 deep: the left cap's inner rim is inside the body.
         size: [450, 300],
         on: [
             [225, 0],
@@ -662,7 +653,6 @@ const SHAPE_POINTS = {
         ],
     },
     Folder: {
-        // A tab from 10 to 160 over a body from 37.5 down.
         size: [450, 300],
         on: [
             [85, 0],
@@ -778,16 +768,12 @@ const SHAPE_POINTS = {
     },
 };
 
-/**
- * How close a point has to be to count as on an outline: the harness samples
- * curves to within 0.05 of the curve, with room for rounding.
- */
+/** The harness samples curves to within 0.05, with room for rounding. */
 const ON_OUTLINE = 0.1;
 
-/** Where the shapes are drawn, off the origin so no offset is forgotten. */
+/** Off the origin, so no offset is forgotten. */
 const OFFSET = { x: 1000, y: 2000 };
 
-/** An element of `shape` in its box, at `OFFSET`. */
 const shaped = (shape, [width, height]) => ({
     id: "1",
     shape,
@@ -796,7 +782,6 @@ const shaped = (shape, [width, height]) => ({
     height,
 });
 
-/** A point local to a shape, moved to where `shaped` draws it. */
 const moved = ([x, y]) => ({ x: x + OFFSET.x, y: y + OFFSET.y });
 
 test("the harness has an outline for each of the 19 shapes", () => {

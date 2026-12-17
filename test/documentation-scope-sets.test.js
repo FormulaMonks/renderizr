@@ -1,9 +1,6 @@
 /**
- * Documentation scopes across a workspace set (spec: _Activation targets_
- * and _Addresses_): a software system on the landscape scoped
- * workspace crosses into its own workspace's documentation and decisions,
- * and `{workspace:N}/documentation|decisions/<path>#…` links lead into the
- * documentation scope they name in another workspace of the set.
+ * Documentation scopes across a workspace set (spec: _Activation targets_ and
+ * _Addresses_): crossings into another workspace's documentation and decisions.
  */
 
 import assert from "node:assert/strict";
@@ -37,9 +34,8 @@ const landscape = (urls = {}) => ({
 });
 
 /**
- * The set as the loader records it: Payments carries documentation and
- * decisions on its software system, Shipping only decisions, Orders
- * nothing, and Billing has no workspace.
+ * The set as the loader records it: Payments carries documentation and decisions,
+ * Shipping only decisions, Orders nothing, and Billing has no workspace.
  */
 const SET = {
     workspaces: [
@@ -72,7 +68,6 @@ const SET = {
 
 const inSet = (json = landscape(), set = SET) => new WorkspaceModel(json, set);
 
-/** What activating `id` offers from the landscape, as plain records. */
 const offered = (m, id) =>
     elementTargets(m, m.findElementById(id), "Landscape").map((target) => ({
         kind: target.kind,
@@ -205,7 +200,6 @@ test("a software system in its own workspace offers its own documentation scope,
         },
         SET,
     );
-    // The slug path starts at the software system, as on the landscape.
     assert.deepEqual(
         elementTargets(payments, payments.findElementById("2"), "x").map(
             (target) => `${target.kind}: ${target.label} ${target.search}`,
@@ -225,7 +219,6 @@ test("the crossing's indicators are the documentation and decisions glyphs", () 
 
 /* ---------------------------------------------------- {workspace:N} links */
 
-/** The landscape with `url` on Billing, and the crossing the loader records. */
 const linked = (url, slug = "payments") =>
     inSet(landscape({ billing: url }), {
         ...SET,
@@ -235,7 +228,6 @@ const linked = (url, slug = "payments") =>
         ],
     });
 
-/** Where the link `url` on Billing lands. */
 const landingOf = (url, slug) =>
     classifyLink(linked(url, slug), url, "billing")?.landing;
 

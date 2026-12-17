@@ -1,22 +1,6 @@
 /**
- * End to end, in a browser: does the thing this project builds actually open?
- *
- * Every other test in the suite stops short of that. `scripts/build.test.js`
- * proves the workspace was embedded and the document is self-contained;
- * `test/*.test.js` proves each controller does its job in a DOM of our own.
- * Both can be green while the shipped artifact opens to a blank screen — a
- * failure in the diagram engine, in the bundling, or in the order the
- * chunks initialize would show up nowhere else.
- *
- * So: build the committed fixture workspace with the real CLI, load the result
- * in headless Chrome, and read the rendered document back. The assertions are
- * on things only a running application produces — an `<h1>` that came from the
- * workspace JSON, `<svg>` nodes drawn by the diagram engine, and the
- * documentation and decision pages the router reaches.
- *
- * Chrome is not a dependency of this project. Where it is missing (a bare
- * container, say) these tests skip with a reason rather than failing, and the
- * rest of the suite still covers everything it covered before.
+ * End to end: build the fixture with the real CLI and read what headless
+ * Chrome renders. Where Chrome is missing, these tests skip.
  */
 
 import assert from "node:assert/strict";
@@ -61,10 +45,7 @@ after(async () => {
     await rm(SCRATCH, { recursive: true, force: true });
 });
 
-/**
- * Poison `fetch` inside the build so these runs prove they need no network
- * rather than merely not happening to use one. Matches `build.test.js`.
- */
+/** Poison `fetch` in the build to prove it needs no network (as `build.test.js`). */
 const OFFLINE = {
     NODE_OPTIONS: [
         process.env.NODE_OPTIONS,
@@ -112,13 +93,6 @@ const artifactFolder = once(async () => {
     return { out, origin: server.origin };
 });
 
-/**
- * Load a URL in Chrome and parse the document it ends up with.
- *
- * Memoised by URL: a browser launch is two and a half seconds, and several
- * tests below read different parts of the same rendered page. Nothing here
- * mutates the document it is given.
- */
 const dumps = new Map();
 const render = (url) => {
     if (!dumps.has(url)) {
@@ -137,9 +111,7 @@ const fileUrl = (path) => pathToFileURL(path).href;
 test("before any script runs the document is empty", {
     skip: SKIP,
 }, async () => {
-    // The control for everything below. If the built HTML already contained an
-    // <h1> with the workspace name, the assertions that follow would pass
-    // without the application ever having run.
+    // The control: without it, the tests below could pass with no script run.
     const out = await singleFile();
     const document = parseDocument(
         await readFile(join(out, "index.html"), "utf-8"),
@@ -167,8 +139,6 @@ test("the single-file document renders the workspace", {
 });
 
 test("the single-file document draws a diagram", { skip: SKIP }, async () => {
-    // Not "an svg exists somewhere" — the toolbar icons are svg too. This
-    // is the diagram canvas, with shapes the engine laid out inside it.
     const out = await singleFile();
     const document = await render(fileUrl(join(out, "index.html")));
 
@@ -193,10 +163,8 @@ test("the single-file document draws a diagram", { skip: SKIP }, async () => {
 test("the --artifact folder draws its diagrams, drawer and toolbar while the viewer never answers for downloads", {
     skip: SKIP,
 }, async () => {
-    // A viewer whose `downloads` answer hangs must not hold the page
-    // back; the export group stays hidden until an answer that never
-    // comes. The shell is a fragment, as the artifact host serves it, so
-    // the stand-in for the viewer goes in front of it.
+    // A hanging `downloads` answer must not hold the page back. The viewer's
+    // stand-in goes in front of the shell, a fragment as the host serves it.
     const { out, origin } = await artifactFolder();
     await writeFile(
         join(out, "hung-downloads.html"),
@@ -240,9 +208,6 @@ test("every tab in the header is reachable from the rendered page", {
 test("the view drawer lists the workspace's views", {
     skip: SKIP,
 }, async () => {
-    // `src/components/diagram-navigation.ts`, which nothing else can
-    // exercise: it is built from the engine's view list, not from the
-    // workspace JSON.
     const out = await singleFile();
     const document = await render(fileUrl(join(out, "index.html")));
 
@@ -264,8 +229,6 @@ test("the view drawer lists the workspace's views", {
 test("the current view names itself and offers its controls", {
     skip: SKIP,
 }, async () => {
-    // `src/components/current-view.ts`: the title, the description from
-    // the workspace, and the zoom controls the toolbar is made of.
     const out = await singleFile();
     const document = await render(fileUrl(join(out, "index.html")));
     const panel = document.querySelector("#structurizr-current-view");
@@ -365,9 +328,7 @@ test("a deep link to one decision opens that decision", {
 test("the multi-file site renders when served over HTTP", {
     skip: SKIP,
 }, async () => {
-    // The other output of this tool, and a different code path: the bundle
-    // is split across `assets/`, loaded as modules, and a browser will not
-    // load those from `file:`. Serving it is what a reader does with it.
+    // A browser will not load module chunks from `file:`, so serve the site.
     const { origin } = await multiFile();
     const document = await render(`${origin}/index.html`);
 
@@ -380,10 +341,7 @@ test("the multi-file site renders when served over HTTP", {
 test("the single file renders with no server, no siblings and no network", {
     skip: SKIP,
 }, async () => {
-    // The strongest offline proof available: copy the one file somewhere
-    // with nothing next to it and open it from `file:`, where a relative
-    // asset has nothing to resolve against and a remote one cannot be
-    // fetched. Anything that had not been inlined would be missing here.
+    // Alone in a folder under `file:`, anything not inlined goes missing.
     const out = await singleFile();
     const alone = await mkdtemp(join(tmpdir(), "renderizr-alone-"));
     const copy = join(alone, "index.html");
@@ -411,7 +369,6 @@ test("the single file renders with no server, no siblings and no network", {
 
 const CONTEXT_VIEW = "#/?page=diagrams&view=FixtureContext";
 
-/** The assertions every output has to pass, whatever it was built as. */
 const assertDrawnView = (document) => {
     const canvas = document.querySelector("#structurizr-diagram-target");
     assert.ok(canvas, "the diagram canvas should be on the page");
@@ -440,11 +397,8 @@ const assertDrawnView = (document) => {
         "the relationship should be drawn as an edge",
     );
 
-    // None of React Flow's own chrome.
     assert.equal(canvas.querySelector(".react-flow__attribution"), null);
     assert.equal(canvas.querySelector(".react-flow__controls"), null);
-    // The geometry report is for the acceptance harness's builds only
-    // (`test/acceptance.test.js`); a reader's page never carries it.
     assert.equal(
         document.querySelector("#engine-report"),
         null,
@@ -499,8 +453,6 @@ test("the multi-file site draws the view when served", {
 test("the --artifact folder draws the view when served, and logs nothing", {
     skip: SKIP,
 }, async () => {
-    // The shell is a fragment, as the artifact host serves it, and the page
-    // loads its workspace from workspace.json beside it.
     const { origin } = await artifactFolder();
     const { html, console: logs } = await renderPage(
         CHROME,
@@ -513,10 +465,6 @@ test("the --artifact folder draws the view when served, and logs nothing", {
     assert.deepEqual(logs, [], "the page logged to the console");
 });
 
-/**
- * Like `OFFLINE`, with Google Fonts stubbed: the branding fixture names a
- * font, and this embeds one without going out to the network.
- */
 const STUBBED_FONTS = {
     NODE_OPTIONS: [
         process.env.NODE_OPTIONS,
@@ -547,7 +495,6 @@ const brandedArtifactFolder = once(async () => {
     return { out, origin: server.origin };
 });
 
-/** In the page: the branding it shows, once its font has loaded. */
 const BRANDING_SHOWN = `(async () => {
     await document.fonts.ready;
     const logo = document.querySelector("header img, nav img, #workspace-navigation img");
@@ -606,11 +553,6 @@ test("the --artifact folder shows the workspace's logo, primary color and font, 
     }
 });
 
-/**
- * The Mermaid flowchart fixture with the branding fixture's properties, in
- * a folder of its own beside the branding fixture's logo: a branded
- * workspace whose silent Mermaid source takes the primary color.
- */
 const brandedMermaid = once(async () => {
     const dir = join(SCRATCH, "branded-mermaid-source");
     await mkdir(dir, { recursive: true });
@@ -636,7 +578,6 @@ const brandedMermaid = once(async () => {
     return source;
 });
 
-/** Build the branded Mermaid workspace into `name` with `args`. */
 const buildBrandedMermaid = async (name, args) => {
     const out = join(SCRATCH, name);
     const result = await runCli(
@@ -651,7 +592,6 @@ const buildBrandedMermaid = async (name, args) => {
     return out;
 };
 
-/** The fill of the silent Mermaid source's Web shop node in `document`. */
 const shopFill = (document) =>
     document
         .querySelector(
@@ -683,11 +623,6 @@ test("a branded workspace's silent Mermaid source takes its primary color on fir
         );
 });
 
-/**
- * Renderizr's own workspace, with documentation and decisions, as an
- * `--artifact` folder served over HTTP. It embeds Inter, so fonts are
- * stubbed.
- */
 const architectureArtifactFolder = once(async () => {
     const out = join(SCRATCH, "artifact-architecture");
     const result = await runCli(
@@ -748,7 +683,6 @@ test("the --artifact folder opens a decision from renderizr-docs.js, and logs no
     assert.deepEqual(logs, [], "the page logged to the console");
 });
 
-/** The enterprise fixture, a set, as an `--artifact` folder served over HTTP. */
 const artifactSet = once(async () => {
     const out = join(SCRATCH, "artifact-set");
     const result = await runCli(
@@ -784,7 +718,6 @@ test("the --artifact folder of a set crosses into a software system scoped works
              !!document.querySelector('[data-ready="true"] [data-focus-item="element:4"]')`,
         );
 
-        // Payments, element 4 of the landscape, leads into its workspace.
         await page.evaluate(
             `document.querySelector('[data-focus-item="element:4"]').click()`,
         );
@@ -794,8 +727,6 @@ test("the --artifact folder of a set crosses into a software system scoped works
              !!document.querySelector('[data-ready="true"] [aria-label^="Payment API"]')`,
         );
 
-        // Payments shows its logo in the header, not its name. The header's
-        // button leads back up the trail.
         await page.evaluate(`document.querySelector("a[data-back]").click()`);
         await page.waitFor(
             `document.querySelector("h1")?.textContent === "Acme" &&
@@ -811,8 +742,6 @@ test("the --artifact folder of a set crosses into a software system scoped works
 test("the --artifact folder of a set crosses into a software system whose slug is workspace", {
     skip: SKIP,
 }, async () => {
-    // Payments, renamed Workspace, loads from a file of its own beside the
-    // landscape's workspace.json.
     const from = await writeReservedSlugSet(join(SCRATCH, "reserved-slugs"));
     const out = join(SCRATCH, "artifact-reserved-slugs");
     const result = await runCli([from, "--out", out, "--artifact"], {
@@ -861,8 +790,6 @@ test("the single file draws the view with nothing beside it", {
 test("a view with nothing to draw still counts as painted", {
     skip: SKIP,
 }, async () => {
-    // A view with no elements has nothing to fit, but it is still shown,
-    // so mounting has to resolve and the canvas has to say it is ready.
     const workspace = JSON.parse(
         await readFile(fixture("workspace.json"), "utf8"),
     );
@@ -920,18 +847,15 @@ test("an element's label is clamped to its box and its outline is SVG", {
     const element = document.querySelector('[data-element-id="2"]');
     assert.ok(element, "the system should be drawn");
 
-    // The literal \n breaks the name; the full text is the accessible name.
     assert.match(element.getAttribute("aria-label"), /^Fixture\nSystem\n/);
     assert.match(element.getAttribute("title"), /words words\s*$/);
 
-    // The description is clamped, and its markup stays text.
     const description = element.querySelector("[data-element-description]");
     assert.ok(description, "the description should be drawn");
     assert.match(description.getAttribute("style"), /line-clamp:\s*\d+/);
     assert.equal(description.querySelector("b"), null, "no HTML parsed");
     assert.match(description.textContent, /^<b>bold<\/b>/);
 
-    // Opacity is on the outline group only; Dashed is 4× the stroke.
     const outline = element.querySelector('svg path[data-paint="body"]');
     assert.ok(outline, "the outline should be SVG");
     assert.equal(outline.getAttribute("stroke-dasharray"), "8 8");
@@ -945,8 +869,6 @@ test("an element's label is clamped to its box and its outline is SVG", {
 test("every element draws its shape, sized as Structurizr sizes it", {
     skip: SKIP,
 }, async () => {
-    // The Person stays; the system becomes a Circle styled 450×300, and
-    // three more systems are a Cylinder, a WebBrowser and an unknown shape.
     const workspace = JSON.parse(
         await readFile(fixture("workspace.json"), "utf8"),
     );
@@ -993,7 +915,6 @@ test("every element draws its shape, sized as Structurizr sizes it", {
         "data-shape names the shape drawn, and an unknown one is a Box",
     );
 
-    // The Circle is as tall as it is wide, outline and all.
     const circle = document.querySelector('[data-element-id="2"]');
     const svg = circle.querySelector("svg");
     assert.equal(svg.getAttribute("width"), "450");
@@ -1004,7 +925,6 @@ test("every element draws its shape, sized as Structurizr sizes it", {
         "the circle is a path",
     );
 
-    // The label fills the shape's content area, not the whole box.
     const style = (id) =>
         document
             .querySelector(`[data-element-id="${id}"] [data-element-label]`)
@@ -1014,7 +934,6 @@ test("every element draws its shape, sized as Structurizr sizes it", {
     assert.match(style("20"), /top:\s*30px/);
     assert.match(style("20"), /height:\s*270px/);
 
-    // A WebBrowser's bezel is painted in the stroke color, its panel not.
     const browser = document.querySelector('[data-element-id="21"]');
     assert.ok(browser.querySelector('svg path[data-paint="frame"]'));
     assert.ok(browser.querySelector('svg path[data-paint="screen"]'));
@@ -1023,8 +942,7 @@ test("every element draws its shape, sized as Structurizr sizes it", {
 test("a workspace without a name or date has a clean header", {
     skip: SKIP,
 }, async () => {
-    // Structurizr's `Workspace` would default these; reading the JSON
-    // directly has to as well, or the header shows "undefined".
+    // Structurizr defaults these, so reading the JSON directly has to as well.
     const workspace = JSON.parse(
         await readFile(fixture("workspace.json"), "utf8"),
     );
@@ -1050,10 +968,6 @@ test("a workspace without a name or date has a clean header", {
 
 /* ---------------------------------------- filtered, image and custom views */
 
-/**
- * Build the fixture as a single file, after `edit` has changed
- * its JSON, and hand back the output directory and the CLI's result.
- */
 const buildEditedWorkspace = async (name, edit) => {
     const workspace = JSON.parse(
         await readFile(fixture("workspace.json"), "utf8"),
@@ -1075,7 +989,6 @@ const viewUrlIn = (out, key) =>
 test("a workspace with no views says so instead of loading forever", {
     skip: SKIP,
 }, async () => {
-    // Documentation and decisions only: a valid workspace, nothing to draw.
     const { out } = await buildEditedWorkspace("no-views", (json) => {
         json.views = {};
     });
@@ -1158,7 +1071,6 @@ test("a filtered view whose base is filtered shows an error panel naming both vi
     assert.ok(panel, "the error panel should replace the canvas");
     assert.match(panel.textContent, /"NoPeopleTwice".*"NoPeople"/);
     assert.equal(canvas.querySelector("[data-element-id]"), null);
-    // The rest of the page keeps working.
     assert.ok(document.querySelector("#workspace-navigation"));
 });
 
@@ -1202,7 +1114,6 @@ test("an image view draws one image at its natural size, in the variant for the 
         assert.equal(image.getAttribute("width"), "120");
         assert.equal(image.getAttribute("height"), "40");
     }
-    // Fitted to a canvas far larger than the picture, yet not upscaled.
     const transform = canvas
         .querySelector(".react-flow__viewport")
         .getAttribute("style");
@@ -1422,7 +1333,6 @@ test("a boundary's label band takes no interaction, even when its element has ta
 
 /* ------------------------------------------------------------- animation */
 
-/** The committed animation fixture, built once as a single file. */
 const animationBuild = once(async () => {
     const out = join(SCRATCH, "animation");
     const result = await runCli(
@@ -1438,7 +1348,6 @@ const animationBuild = once(async () => {
     return out;
 });
 
-/** The toolbar's animation buttons in `document`, by name. */
 const animationButtons = (document) => {
     const group = document.querySelector(".animation-buttons");
     const button = (name) => group?.querySelector(`.${name}`);
@@ -1473,7 +1382,6 @@ test("a dynamic view draws one edge per order and offers its animation", {
         "relationship 11 twice, at two orders; 14 without an order",
     );
 
-    // The toolbar renders from the engine's AnimationState.
     const { group, button } = animationButtons(document);
     assert.ok(group, "the toolbar has its animation buttons");
     assert.equal(group.getAttribute("hidden"), null, "and shows them");
@@ -1484,7 +1392,6 @@ test("a dynamic view draws one edge per order and offers its animation", {
         "Play animation",
     );
 
-    // Before any step, the full view: nothing faded, nothing inert.
     assert.equal(canvas.querySelector("[inert]"), null);
     for (const node of canvas.querySelectorAll(".react-flow__node")) {
         assert.doesNotMatch(
@@ -1559,7 +1466,6 @@ test("a dynamic-view order that isn't an integer shows an error panel for that v
         'Dynamic view "Checkout": relationship "API → Database" has order "1.1"; orders must be integers.',
     );
     assert.equal(canvas.querySelector("[data-element-id]"), null);
-    // The rest of the page keeps working.
     assert.ok(document.querySelector("#workspace-navigation"));
     assert.ok(
         document.querySelector(
@@ -1572,15 +1478,8 @@ test("a dynamic-view order that isn't an integer shows an error panel for that v
 /* ------------------------------------------------- animation, interactively */
 
 /**
- * The helpers a scenario script runs with, in the page. `--dump-dom` has no
- * way to click, so a scenario drives the toolbar and the canvas from a
- * script added to the built page, and `shoot(name)` records what the canvas
- * shows into `<pre id="probe">` for the test to read back.
- *
- * Virtual time never advances the page's animation clock, so an eased
- * opacity would stay where it started: `shoot` finishes every running
- * transition first and reads the opacity the reader ends up seeing,
- * multiplied up through the element's ancestors.
+ * Helpers a scenario runs in the page. `shoot(name)` records the canvas into
+ * `#probe`, finishing transitions first: virtual time never advances them.
  */
 const PROBE_HELPERS = `
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -1653,21 +1552,13 @@ const shoot = (name) => {
 `;
 
 /**
- * Keeps the canvas one size for the whole scenario. The view's title and
- * description fill the header above the canvas once the view is shown,
- * shrinking the canvas after the island has measured it, and the island
- * hears that through a ResizeObserver, which virtual time feeds only on the
- * rare frame: the refit would land at a different point of each run. Out of
- * the flow, the header no longer moves the canvas.
+ * Takes the header out of the flow, so the view's title cannot shrink the
+ * canvas mid-scenario and shift the refit from run to run.
  */
 const PROBE_STYLE = `<style>
 [class*="currentView"] { position: absolute; z-index: 1; }
 </style>`;
 
-/**
- * Open `view` of the animation fixture with `scenario` run once the canvas
- * is ready, and hand back what it shot, by name. `flags` go to Chrome.
- */
 const probeAnimation = async (name, view, scenario, { flags = [] } = {}) => {
     const built = await animationBuild();
     const out = join(SCRATCH, `probe-${name}`);
@@ -1706,10 +1597,8 @@ const probeAnimation = async (name, view, scenario, { flags = [] } = {}) => {
     return Object.fromEntries(shots.map((shot) => [shot.name, shot]));
 };
 
-/** Chrome's switch for `prefers-reduced-motion: reduce`. */
 const REDUCED_MOTION = ["--force-prefers-reduced-motion"];
 
-/** Each edge's opacity in `shot`, by `id@order`. */
 const edgeOpacities = (shot) =>
     Object.fromEntries(
         Object.entries(shot.edges).map(([key, edge]) => [key, edge.opacity]),
@@ -1740,7 +1629,6 @@ test("a dynamic step shows its edges and fades everything else to a real 0.2, te
             "12@3": 0.2,
             "13@3": 0.2,
             "11@4": 0.2,
-            // No order: never part of a step, never faded.
             "14@": 1,
         },
         "step 2 is relationship 11 at order 2",
@@ -1884,9 +1772,8 @@ test("without zoomOnAnimation a step never moves the viewport", {
 test("switching views mid-step never refits the outgoing view", {
     skip: SKIP,
 }, async () => {
-    // What changes once the drawer is clicked, in order: the canvas's
-    // view key and its viewport. The outgoing view's refit would move
-    // the viewport while the canvas still shows Checkout.
+    // The view key changes before the viewport: a refit of the outgoing view
+    // would move the viewport while the canvas still shows Checkout.
     const { full, stepped, switched } = await probeAnimation(
         "switch",
         "Checkout",
@@ -2015,7 +1902,6 @@ test("changing the scheme or the labels keeps the step and play", {
 
 /* --------------------------------------------------------- decision graph */
 
-/** The committed decision graph fixture, built once as a single file. */
 const decisionGraphBuild = once(async () => {
     const out = join(SCRATCH, "decision-graph");
     const result = await runCli(
@@ -2032,10 +1918,8 @@ const decisionGraphBuild = once(async () => {
 });
 
 /**
- * Measures, in the page, where each dot sits and where its entry's first line
- * is, in the menu or on the index. The first line's center comes from the title's first character, apart
- * from anything the graph itself measures, so a dot that drifts to the middle
- * of a wrapped title shows up here.
+ * Measures where each dot and its entry's first line sit, in the menu or on
+ * the index, so a dot that drifts to the middle of a wrapped title shows.
  */
 const dotProbe = (scope) => `<script>
 (async () => {
@@ -2111,7 +1995,6 @@ test("each dot of the decision graph lines up with its entry's first line, wrapp
             `decision ${row.id}'s dot sits at ${row.dot}, its first line at ${row.line}`,
         );
     }
-    // 4 supersedes 3, and 6 amends it.
     assert.equal(elbows, 2, "the open decision draws its elbows");
 });
 
@@ -2146,11 +2029,6 @@ test("each dot of the index's decision graph lines up with its row's first line"
     }
 });
 
-/**
- * Expands the decision graph the way a reader does, then measures where the
- * menu text and the decision body sit, and whether the controls bar stays put
- * while the menu scrolls.
- */
 const EXPAND_PROBE = `<script>
 (async () => {
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -2233,9 +2111,8 @@ test("expanding the decision graph pushes the menu text right without covering t
     const { collapsed, expanded } = result;
     assert.equal(result.state, "expanded");
     assert.ok(result.stretches > 0, "the expanded graph draws its lanes");
-    // Decision 46 builds on 35 others, past the menu's cap, so only
-    // supersede and amend lanes draw. 7 references 6, and that reference
-    // lights up on the reference column.
+    // Decision 46 builds on 35 others, past the menu's cap, so only supersede and
+    // amend lanes draw; 7's reference to 6 lights up on the reference column.
     const { litReference, dimmed } = result;
     assert.equal(result.fallback, "lineage");
     assert.ok(litReference, "7's reference lights up on the column");
@@ -2274,7 +2151,6 @@ test("expanding the decision graph pushes the menu text right without covering t
 
 /* ------------------------------------------ decision graph lanes that scroll */
 
-/** The scrolling fixture, built once as a single file. */
 const decisionGraphScrollBuild = once(async () => {
     const out = join(SCRATCH, "decision-graph-scroll");
     const result = await runCli(
@@ -2290,12 +2166,6 @@ const decisionGraphScrollBuild = once(async () => {
     return out;
 });
 
-/**
- * Measures the scrolling lanes in the page: where the lanes' view starts,
- * whether a scrollbar takes room, and what stays pinned while the lanes
- * scroll. In the menu it expands the decision graph first, the way a reader
- * does.
- */
 const lanesProbe = (scope) => `<script>
 (async () => {
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -2349,7 +2219,6 @@ const lanesProbe = (scope) => `<script>
 })();
 </script>`;
 
-/** Load the scrolling fixture with the probe, and return what it measured. */
 const probeLanes = async (scope, route) => {
     const built = await decisionGraphScrollBuild();
     const out = join(SCRATCH, `probe-lanes-${scope.slice(1)}`);
@@ -2370,7 +2239,6 @@ const probeLanes = async (scope, route) => {
     return result;
 };
 
-/** Whether a dot sits in the lanes' view, clear of the pinned strip. */
 const inLanes = ({ view, strip }, x) => x >= view.left && x < strip.left;
 
 test("past the menu's cap, the lanes scroll under pinned columns with no scrollbar, following the open decision", {
@@ -2395,8 +2263,6 @@ test("past the menu's cap, the lanes scroll under pinned columns with no scrollb
         "the pinned strip covers the view's right edge",
     );
 
-    // Four columns toward the titles, the lanes move under a pinned
-    // strip that stays where it was.
     assert.equal(right.scrollLeft, 48);
     assert.equal(Math.round(first.dot41 - right.dot41), 48);
     assert.deepEqual(right.strip, first.strip, "the pinned strip stays");

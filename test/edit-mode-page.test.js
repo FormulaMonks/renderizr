@@ -1,22 +1,14 @@
 /**
- * Edit mode in the page (spec 4.5, 4.6 and 8): which views edit mode accepts,
- * the editing route, the session token and the pencil and Done buttons in
- * the toolbar.
- *
- * Edit mode's page code sits behind `__RENDERIZR_EDIT_MODE__`, which builds
- * set to false (ADR 15). These tests set the global themselves, the way the
- * edit-mode server's define does.
+ * Edit mode in the page (spec 4.5, 4.6 and 8). The tests set `__RENDERIZR_EDIT_MODE__`
+ * themselves, as the edit-mode server's define does (ADR 15).
  */
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dom, importSrc, srcTest as test } from "./support/ts.js";
 
-// No root `after` puts the flag back. This file awaits imports between its
-// tests, and node:test runs a root `after` hook as soon as the tests queued
-// so far finish, before the ones below the next `await`: the flag went false
-// under the edit toolbar's tests. `node --test` runs each file in its own
-// process, so nothing else sees the flag.
+// No root `after` resets the flag: node:test runs it at the next top-level
+// `await`, under later tests. Each file runs in its own process anyway.
 globalThis.__RENDERIZR_EDIT_MODE__ = true;
 
 const { WorkspaceModel, isEditable, whyNotEditable } =
@@ -38,7 +30,6 @@ const VIEW_TYPES = JSON.parse(
     ),
 );
 
-/** A stored-layout view of `type`, with whatever `extra` adds. */
 const view = (type, extra = {}) => ({
     key: "View",
     type,
@@ -154,7 +145,6 @@ test("the reading route drops edit mode and keeps the view", () => {
 
 /* --------------------------------------------------------- session token */
 
-/** A stand-in for the page's location, session storage and history. */
 function stubWindow(href) {
     const values = new Map();
     const replaced = [];
@@ -211,7 +201,6 @@ test("the page keeps the token it took in memory, so a later read works without 
         },
     };
     takeSessionToken(page);
-    // The address bar has lost the token by now, and storage never had it.
     assert.equal(sessionToken(), "s3cret");
 });
 
@@ -220,7 +209,6 @@ test("the page keeps the token it took in memory, so a later read works without 
 const model = new WorkspaceModel(
     (() => {
         const workspace = structuredClone(VIEW_TYPES);
-        // An automatic-layout view beside the stored ones.
         workspace.views.customViews.push({
             key: "WarehouseAutomatic",
             order: 8,
@@ -234,7 +222,6 @@ const model = new WorkspaceModel(
     })(),
 );
 
-/** The engine as the toolbar sees it, doing nothing. */
 const stubEngine = () => ({
     setColorScheme() {},
     setLabels() {},
@@ -252,7 +239,6 @@ const stubEngine = () => ({
     },
 });
 
-/** The editing route as the toolbar sees it, recording every navigation. */
 function stubRoute(
     editing = false,
     {
@@ -286,7 +272,6 @@ function stubRoute(
     };
 }
 
-/** The toolbar rendered for `key`, with `route` as its editing route. */
 function toolbarFor(key, route = stubRoute()) {
     const element = document.createElement("section");
     const toolbar = new CurrentView(element, stubEngine(), model, route);
@@ -613,7 +598,6 @@ test("while an edge is selected the toolbar shows its routing mode, and a click 
     assert.equal(button.hidden, true);
     toolbar.clear();
 
-    // A toolbar drawn again keeps showing the selected edge.
     const again = toolbarFor(
         "Landscape",
         stubRoute(true, { edge: { id: "7", routing: "Curved" } }),

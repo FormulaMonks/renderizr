@@ -1,8 +1,6 @@
 /**
  * Which elements `resolveView` draws as boundaries and how they nest (spec 8,
- * ADR 9): software systems, containers and deployment nodes with children in
- * the view, groups, and the enterprise boundary. The boxes themselves are
- * derived in `test/boundary-geometry.test.js`.
+ * ADR 9). `test/boundary-geometry.test.js` derives the boxes.
  */
 
 import assert from "node:assert/strict";
@@ -17,14 +15,8 @@ const {
     resolveView,
 } = await importSrc("model/index");
 
-/** Where an element sits in a view; every one is placed, so layouts are stored. */
 const at = (id) => ({ id, x: 100, y: 100 });
 
-/**
- * A small workspace with every kind of boundary: a grouped software system
- * with containers and a component, a deployment environment with a nested
- * node, and a node with nothing in it.
- */
 const json = () => ({
     name: "Boundaries",
     model: {
@@ -149,7 +141,6 @@ const model = (edit = () => {}) => {
     return new WorkspaceModel(workspace);
 };
 
-/** Each boundary of a view as `id → { parent, children }`, for comparing. */
 const nesting = (view) =>
     Object.fromEntries(
         view.boundaries.map((boundary) => [

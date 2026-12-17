@@ -17,7 +17,6 @@ const FIXTURE = JSON.parse(
     ),
 );
 
-/** The fixture's workspace after `change` has edited a copy of it. */
 const changed = (change = () => {}) => {
     const workspace = structuredClone(FIXTURE);
     change(workspace);

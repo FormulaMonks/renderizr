@@ -1,10 +1,6 @@
 /**
- * The workspace trail, from `src/workspace-trail.ts` (ADR 26): the
- * workspaces a reader crossed into from the landscape scoped workspace,
- * which the address records as one segment each (`#/orders/payments/`),
- * and how the page follows it: entering the workspace it ends at, sending
- * the reader up the trail when a workspace on it is gone, and telling the
- * reader when a crossing can't land where its link says.
+ * The workspace trail (ADR 26): the workspaces a reader crossed into, one
+ * address segment each (`#/orders/payments/`), and how the page follows it.
  */
 
 import assert from "node:assert/strict";
@@ -101,11 +97,6 @@ test("a trail keeps every workspace before the first one the set lacks", () => {
 
 const NO_BRANDING = { logo: null, font: null, primaryColor: null };
 
-/**
- * A workspace payload called `name` with views keyed `views`. The first,
- * its default view, takes a title with a bracketed kind, which the view
- * drawer leaves out.
- */
 const payloadOf = (name, views = ["SystemContext", "Containers"]) => ({
     workspace: {
         name,
@@ -133,10 +124,6 @@ const PAYLOADS = {
     storefront: payloadOf("Storefront"),
 };
 
-/**
- * A follower on a set of the landscape `Acme` and `PAYLOADS`, from the
- * address `start`, recording the notices and errors it shows.
- */
 async function follow(start = "/", { load } = {}) {
     const history = createMemoryHistory({ initialEntries: [start] });
     const set = createWorkspaceSet({
@@ -156,7 +143,6 @@ async function follow(start = "/", { load } = {}) {
         error: (text) => errors.push(text),
     });
     await follower.ready;
-    /** Let every pending entry settle. */
     const settled = async () => {
         for (let i = 0; i < 5; i += 1) await Promise.resolve();
         await follower.ready;

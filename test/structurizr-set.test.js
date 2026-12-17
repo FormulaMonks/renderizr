@@ -1,19 +1,6 @@
 /**
- * A set written in DSL against Structurizr's real tools: the enterprise DSL
- * fixture loads as a set through `export -format json`, its `!include`s
- * resolve from the empty temporary folder the tools run in, Shipping's
- * `workspace extends` of the landscape keeps the landscape's people,
- * software systems and links, the landscape's element link to Big Bank plc's published `workspace.json` brings that
- * workspace into the set, and the build writes one JSON file per software
- * system scoped workspace.
- *
- * It needs Java, the tools and the network (the link points at GitHub), so
- * it runs only with `STRUCTURIZR_CLI` set, as the `structurizr` CI job sets
- * it:
- *
- *     STRUCTURIZR_CLI="java -jar structurizr.war" pnpm test:structurizr
- *
- * `scripts/workspace-set.test.js` covers the set loader with a stub.
+ * A DSL set loaded through Structurizr's real tools. It needs Java, the tools and the
+ * network, so it runs only with `STRUCTURIZR_CLI` set: `pnpm test:structurizr`.
  */
 
 import assert from "node:assert/strict";
@@ -36,7 +23,6 @@ const ENTERPRISE_DSL = "test/__fixtures__/enterprise-dsl";
 const BIG_BANK =
     "https://raw.githubusercontent.com/FormulaMonks/renderizr/9a88e1e12d793db5f43a22490c379f19e6959c8c/test/__fixtures__/enterprise-dsl/remote/big-bank-plc/workspace.json";
 
-/** The tools' output, kept for a failure's message. */
 function sink() {
     let text = "";
     const stream = new Writable({
@@ -49,7 +35,6 @@ function sink() {
     return stream;
 }
 
-/** Each member's crossings as `[slug, via, url]`, keyed by its slug. */
 const crossingsOf = (set) =>
     Object.fromEntries(
         [set.landscape, ...set.workspaces].map((member) => [

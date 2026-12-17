@@ -1,8 +1,5 @@
 /**
- * A Mermaid flowchart styled from its source (spec: Styling): `style` and
- * `linkStyle` over `class` and `classDef` over the config's palette over the
- * workspace's tag styles over the scheme defaults, `curve` routing, the dark
- * mode rule, and the font. The build's half is in
+ * A Mermaid flowchart styled from its source (spec: Styling). The build's half is in
  * `scripts/mermaid/styling.test.js`.
  */
 
@@ -27,7 +24,6 @@ const { diagramFontFamily } = await importSrc("engine/react-flow/fonts");
 
 const LABELS = { descriptions: true, technologies: true };
 
-/** A model of one image view `flow` drawing `source`, with workspace `styles`. */
 function modelOf(source, styles) {
     const json = mermaidWorkspace([mermaidView("flow", source)]);
     if (styles)
@@ -356,7 +352,6 @@ test("a node's own font-family and font-weight measure its size", () => {
 
 /* ------------------------------------------------------------------ export */
 
-/** The styles fixture, read by the build the way `loadWorkspace` reads it. */
 function stylesFixture() {
     const json = JSON.parse(
         readFileSync(

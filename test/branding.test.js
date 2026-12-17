@@ -1,7 +1,6 @@
 /**
- * Branding on entry, from `src/components/branding.ts` (ADR 26): entering a
- * workspace of a set gives the page that workspace's primary color, through
- * the CSSOM, and fills silent Mermaid sources with it.
+ * Branding on entry, from `src/components/branding.ts` (ADR 26): a workspace's primary
+ * color reaches the page through the CSSOM and fills silent Mermaid sources.
  */
 
 import assert from "node:assert/strict";

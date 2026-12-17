@@ -1,8 +1,6 @@
 /**
- * `src/engine/geometry/edge-label.ts` and `line.ts`: what an edge's label
- * says, how it wraps and how big it is, where along its route it sits, and
- * how its line and arrowhead are drawn (spec 10.8, 10.10). Pure geometry, so
- * every check is arithmetic; the island renders what these return.
+ * `src/engine/geometry/edge-label.ts` and `line.ts`: an edge label's text,
+ * wrapping, size and placement, and its line and arrowhead (spec 10.8, 10.10).
  */
 
 import assert from "node:assert/strict";
@@ -97,7 +95,6 @@ describe("edge labels (edge-label.ts)", () => {
                 2 * EDGE_LABEL_PADDING,
             "a description line, the gap and a technology line, padded",
         );
-        // "[HTTPS]" at 14 is 49 wide, wider than "Uses" at 20.
         assert.equal(
             layout.size.width,
             7 * 7 + 2 * EDGE_LABEL_PADDING,
@@ -133,8 +130,6 @@ describe("edge labels (edge-label.ts)", () => {
     });
 
     test("the technology wraps between words at the style's width", () => {
-        // 3.5 per glyph at the metadata size of 7: "[Very long" is 35 wide,
-        // "technology]" 38.5, both within 40.
         const layout = layoutEdgeLabel(
             { description: "", technology: "[Very long technology]" },
             10,
@@ -164,9 +159,8 @@ describe("edge labels (edge-label.ts)", () => {
     /* ---------------- room in an automatic layout */
 
     test("an automatic layout keeps 1.2 times the wrap width and the lines' height for a label, as upstream counts it", () => {
-        // 20 / 2 = 10 per glyph: two description lines at 150, then one
-        // technology line. Upstream counts a part's first line at its font
-        // size and each further one at the line height, unpadded.
+        // Upstream counts a part's first line at its font size and each further one
+        // at the line height, unpadded.
         const label = layoutEdgeLabel(
             { description: "Reads from the database", technology: "[JDBC]" },
             20,
@@ -334,9 +328,7 @@ describe("line styling (line.ts)", () => {
 
     test("the arrowhead's tip is the target end, pointing along the route's heading", () => {
         const cases = [
-            // Rightward: base 20 back at x = 80, 20 wide.
             [{ x: 100, y: 0 }, { x: 1, y: 0 }, 2, "M 100 0 L 80 10 L 80 -10 Z"],
-            // Downward: base 10 back at y = 90, 10 wide.
             [{ x: 0, y: 100 }, { x: 0, y: 1 }, 1, "M 0 100 L -5 90 L 5 90 Z"],
         ];
         for (const [tip, heading, thickness, expected] of cases) {

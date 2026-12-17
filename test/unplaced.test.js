@@ -1,8 +1,6 @@
 /**
- * `src/engine/geometry/unplaced.ts`: where an unplaced element goes in a
- * stored layout (spec 7.2, ADR 10). Each one tries slots around the
- * elements it relates to, nearest their centroid first, and takes the first
- * that keeps clear of everything else.
+ * `src/engine/geometry/unplaced.ts`: where an unplaced element goes in a stored
+ * layout (spec 7.2, ADR 10).
  */
 
 import assert from "node:assert/strict";
@@ -35,7 +33,6 @@ const element = (id, ancestors = []) => ({
     ancestors,
 });
 
-/** Whether `a` and `b` share any area; touching is fine. */
 const overlaps = (a, b) =>
     a.x < b.x + b.width &&
     b.x < a.x + a.width &&
@@ -283,7 +280,6 @@ test("a slot below a neighbor leaves room for the label between them", () => {
 });
 
 test("a slot beside a neighbor leaves room for the label's width", () => {
-    // Unrelated elements fill the slots above and below a.
     const label = { width: 500, height: 40 };
     const [placement] = placeUnplaced({
         placed: new Map([
@@ -371,7 +367,6 @@ test("boundaries are derived again from what has been placed so far", () => {
 
 /* ------------------------------------------------------ boundary growth */
 
-/** The padding `around` keeps on every side of a boundary's members. */
 const PADDING = 50;
 
 /**
@@ -392,7 +387,6 @@ const around = (members) => (placed) => {
     return boxes;
 };
 
-/** Whether `a` and `b` come within `UNPLACED_GAP` of each other. */
 const crowds = (a, b) =>
     a.x < b.x + b.width + UNPLACED_GAP &&
     b.x < a.x + a.width + UNPLACED_GAP &&
@@ -451,9 +445,8 @@ test("an overlap the author already made does not turn every slot away", () => {
 /* ---------------------------------------------- Big Bank plc, leave one out */
 
 /**
- * #35's measurement: four Big Bank views laid out by Dagre (TopBottom,
- * 300/300, 450×300 boxes), then mirrored and jittered like a hand-edited
- * saved layout. Each element is taken out in turn and placed back as if new.
+ * Four Big Bank views laid out by Dagre (TopBottom, 300/300, 450×300 boxes),
+ * then mirrored and jittered like a hand-edited stored layout.
  */
 const LEAVE_ONE_OUT = [
     { key: "SystemLandscape", elements: 7 },
@@ -462,7 +455,6 @@ const LEAVE_ONE_OUT = [
     { key: "Components", elements: 11 },
 ];
 
-/** The same seeded generator #35 used, so the jitter is reproducible. */
 const random = (seed) => {
     let state = seed;
     return () => {

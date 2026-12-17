@@ -1,10 +1,6 @@
 /**
  * `scripts/documentation/highlight.js` and the Structurizr DSL grammar in
- * `scripts/documentation/structurizr.js`: the highlight.js every fence and
- * AsciiDoc source block goes through, in the build (ADR 31).
- *
- * The grammar tests feed DSL in and read the `hljs-*` spans out, one token
- * class at a time.
+ * `scripts/documentation/structurizr.js`, used by the build (ADR 31).
  */
 
 import assert from "node:assert/strict";
@@ -20,10 +16,8 @@ import {
     renderMarkdown,
 } from "../scripts/documentation/markdown.js";
 
-/** `dsl` highlighted as Structurizr DSL. */
 const dsl = (source) => highlight(source, "structurizr");
 
-/** The span highlight.js writes for `text` in token class `scope`. */
 const span = (scope, text) => `<span class="hljs-${scope}">${text}</span>`;
 
 /**

@@ -1,7 +1,6 @@
 /**
- * The page's footer, from `src/components/disclaimer.ts`: one line that
- * says what is on screen, from a C4 view to a Mermaid diagram, a picture,
- * the documentation or the decisions, and always credits Renderizr.
+ * The page's footer, from `src/components/disclaimer.ts`: one line that says what is
+ * on screen and always credits Renderizr.
  */
 
 import assert from "node:assert/strict";
@@ -11,7 +10,6 @@ const { disclaimerHtml, disclaimerKind } = await importSrc(
     "components/disclaimer",
 );
 
-/** The footer's text, links and all, as a reader sees it. */
 function text(html) {
     const footer = document.createElement("footer");
     footer.innerHTML = html;

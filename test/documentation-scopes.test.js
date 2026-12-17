@@ -1,10 +1,6 @@
 /**
- * Documentation scopes, from `src/model/documentation.ts` (spec:
- * _Documentation scopes_; ADR 30): the workspace, each software system,
- * container and component with the sections and decisions it carries, in
- * model order, each with the slug path its documents are addressed by. And
- * the one slug rule that names every element in an address, from
- * `src/model/slug.js`.
+ * Tests documentation scopes in `src/model/documentation.ts` (spec: _Documentation scopes_; ADR 30)
+ * and the slug rule in `src/model/slug.js` that names every element in an address.
  */
 
 import assert from "node:assert/strict";
@@ -42,13 +38,11 @@ const decision = (id) => ({
     links: [],
 });
 
-/** Documentation carrying `sections` titled and `decisions` numbered. */
 const docs = (sections = [], decisions = []) => ({
     sections: sections.map(section),
     decisions: decisions.map(decision),
 });
 
-/** A workspace whose model holds `softwareSystems`. */
 const workspace = (softwareSystems, documentation) => ({
     name: "Workspace",
     documentation,

@@ -1,8 +1,6 @@
 /**
  * A selected perspective on the React Flow engine's graph (spec: What a
- * selected perspective draws): what carries it stays at full strength,
- * colored by the author's `Perspective` styles, and the rest fades as an
- * animation step fades it. Boundaries and Mermaid diagrams never change.
+ * selected perspective draws): what carries it stays, the rest fades.
  */
 
 import assert from "node:assert/strict";
@@ -38,7 +36,6 @@ const graphOf = (key, perspective, workspace = PERSPECTIVES) =>
         perspective,
     );
 
-/** What view `key` shows of each element and edge, by id, with no step. */
 function presences(graph) {
     const state = stepStateOf(graph, null);
     return {
@@ -167,7 +164,6 @@ test("when a step and the perspective both apply, the stronger effect wins", () 
     assert.equal(first.elements["8"], "hidden");
     // Faded by the perspective beats shown by the step.
     assert.equal(first.elements["1"], "faded");
-    // Shown by both.
     assert.equal(first.elements["3"], "shown");
     const second = stepStateOf(graph, 2);
     assert.equal(second.elements["8"], "faded");

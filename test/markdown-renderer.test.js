@@ -1,8 +1,6 @@
 /**
- * `src/components/markdown-renderer.ts` — the component that shows a
- * section or a decision body the build rendered (ADR 31). It takes HTML, so
- * these feed it HTML; what the build makes of Markdown is in
- * `markdown.test.js`.
+ * `src/components/markdown-renderer.ts`: shows a section or decision body the build
+ * rendered (ADR 31), so these feed it HTML; `markdown.test.js` covers the Markdown.
  */
 
 import assert from "node:assert/strict";

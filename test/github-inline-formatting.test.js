@@ -1,9 +1,6 @@
 /**
- * The small rows of GitHub's formatting the build renders (ADR 31): task
- * lists, emoji, bare URLs, `<kbd>`, single-tilde strikethrough, video,
- * images in raw HTML and images that follow the color scheme. Each row goes
- * from Markdown, and from AsciiDoc where it has a counterpart, into the HTML
- * the page shows.
+ * The small rows of GitHub's formatting the build renders (ADR 31), from
+ * Markdown and, where it has a counterpart, AsciiDoc.
  */
 
 import assert from "node:assert/strict";
@@ -22,13 +19,10 @@ import {
 const md = createMarkdown();
 const asciidoc = createAsciiDoc();
 
-/** `source` rendered from Markdown with `env`, as the build renders it. */
 const markdown = (source, env) => renderMarkdown(md, source, env);
 
-/** `source` rendered from AsciiDoc with `env`, as the build renders it. */
 const adoc = (source, env) => renderAsciiDoc(asciidoc, source, env);
 
-/** The embedded images the image tests resolve against. */
 const resolveImage = createImageResolver([
     { name: "images/light.svg", type: "image/svg+xml", content: "TElHSFQ=" },
     { name: "images/dark.svg", type: "image/svg+xml", content: "REFSSw==" },

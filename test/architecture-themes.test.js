@@ -1,8 +1,6 @@
 /**
- * `architecture/scripts/themes.js`: it points the hosted themes that
- * `workspace.json` names at the release `workspace.dsl`'s `VERSION` sets,
- * so the release pull request keeps the two in step without Structurizr's
- * tools.
+ * Tests `architecture/scripts/themes.js`: it points the hosted themes in `workspace.json` at the
+ * release that `workspace.dsl`'s `VERSION` sets.
  */
 
 import assert from "node:assert/strict";
@@ -16,7 +14,6 @@ import {
 const read = (path) =>
     readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-/** A hosted theme's URL at `version`. */
 const hosted = (version, name) =>
     `https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v${version}/themes/${name}.json`;
 

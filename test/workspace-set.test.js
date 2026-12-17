@@ -1,9 +1,6 @@
 /**
- * The set the page holds, from `src/workspace-set.ts` (ADR 26): the
- * landscape scoped workspace, where the reader lands, and the software
- * system scoped workspaces, each loaded the first time the reader enters
- * it. The page draws its header, routes, branding and title from whichever
- * workspace the reader entered last.
+ * Tests the set the page holds, from `src/workspace-set.ts` (ADR 26): the landscape scoped workspace
+ * and each software system scoped workspace, loaded the first time the reader enters it.
  */
 
 import assert from "node:assert/strict";
@@ -19,7 +16,6 @@ const LANDSCAPE = {
     crossings: [{ element: "1", slug: "orders", via: "name" }],
 };
 
-/** The payload of the workspace called `name`. */
 const payloadOf = (name, branding = NO_BRANDING) => ({
     workspace: { name },
     branding,
@@ -31,7 +27,6 @@ const PAYLOADS = {
     payments: payloadOf("Payments"),
 };
 
-/** A set over `PAYLOADS` that records each load, settling as `settle` says. */
 function setOf({ settle = (slug) => Promise.resolve(PAYLOADS[slug]) } = {}) {
     const loads = [];
     const set = createWorkspaceSet({

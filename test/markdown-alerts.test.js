@@ -1,12 +1,6 @@
 /**
- * `scripts/documentation/alerts.js` — the markdown-it plugin that turns
- * GitHub-flavored `> [!NOTE]` blockquotes into alert panels.
- *
- * Exercised against a bare `markdown-it` with single-letter class names, so
- * the expected markup is the whole rendered string rather than a substring
- * hunt. SVG icons are collapsed to `[svg]` except in the test that is about
- * the icons.
- *
+ * `scripts/documentation/alerts.js`: GitHub's `> [!NOTE]` blockquotes become
+ * alert panels. Icons collapse to `[svg]` outside the icon tests.
  */
 
 import assert from "node:assert/strict";
@@ -29,9 +23,8 @@ const CLASS_NAMES = {
 };
 
 /**
- * Built lazily: on a Node too old for the module hooks the plugin is undefined
- * and every test here is skipped, so constructing the parser at module level
- * would take the file down before the skips could be reported.
+ * Built lazily: on a Node too old for the module hooks every test here skips,
+ * and a parser built at module level would fail before the skips report.
  */
 let parser;
 const md = () => {
@@ -39,7 +32,6 @@ const md = () => {
     return parser;
 };
 
-/** Rendered markup with each inline icon collapsed to `[svg]`. */
 const render = (source) =>
     md()
         .render(source)

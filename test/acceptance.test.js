@@ -1,18 +1,6 @@
 /**
- * The acceptance harness (spec 15, ADR 11): every view of every workspace in
- * the acceptance set, drawn by the React Flow engine in headless Chrome and
- * held to the geometry rules through the engine report, with no pixels
- * compared. The contact sheet (`test/contact-sheet.js`) covers what only a
- * person can judge.
- *
- * Each workspace is built once as a single file with the report flag on;
- * each view is opened at its own URL, one Chrome at a time, so the wall-clock
- * time to the document, less what Chrome takes to start right beside it, is
- * that view's alone (`renderPage`, `launchCost`). `pnpm test` runs this file by itself, after
- * the other test files, which `node --test` runs side by side: their builds
- * and Chromes would otherwise share the runner with the timed views.
- *
- * Skips with a reason when Chrome is missing.
+ * The acceptance harness (spec 15, ADR 11): every view of the acceptance set, drawn in
+ * headless Chrome and held to the geometry rules through the engine report.
  */
 
 import assert from "node:assert/strict";
@@ -54,26 +42,16 @@ const NO_CHROME = CHROME
 const SCRATCH = await mkdtemp(join(tmpdir(), "renderizr-acceptance-"));
 after(() => rm(SCRATCH, { recursive: true, force: true }));
 
-/**
- * Spec 15.2: an ordinary acceptance view is painted within 2 s. An entry of
- * the set can allow more with `readyWithinMs`, as the large fixture does.
- */
+/** Spec 15.2: a view paints within 2 s, unless its entry sets `readyWithinMs`. */
 const READY_WITHIN_MS = 2000;
 
 /**
- * How many times a view over the limit is opened in all before it counts as
- * slow, and how long, in ms, the harness waits before each try after the
- * first. A CI runner now and then slows down for several seconds at a
- * stretch, which no view can help: tries spread over half a minute outlast
- * it, and a slow view is slow every time.
+ * Tries for a view over the limit, and the pause before each retry: spread over half
+ * a minute, they outlast a CI runner's slow stretch.
  */
 const TIMED_RUNS = 5;
 const RETRY_PAUSE_MS = 5000;
 
-/**
- * Console lines the engine is allowed to write: the warnings the spec asks
- * for, and nothing else.
- */
 const KNOWN_WARNINGS = [
     // Spec 10.6: a relationship ending at a boundary is skipped.
     /^Relationship .* ends at a boundary/,
@@ -84,11 +62,8 @@ const KNOWN_WARNINGS = [
 ];
 
 /**
- * Every check a view's report is held to. `pending(expected)` gives a todo
- * reason, naming the ticket that closes the gap, for the views the engine
- * cannot meet it in yet, or false: the check still runs and reports, as a
- * todo, so a gap that closes early shows up as a passing todo rather than
- * going unnoticed. Every gap is closed today.
+ * Every check a view's report is held to. `pending(expected)` gives a todo reason for
+ * a view the engine cannot meet it in yet, or false.
  */
 const CHECKS = [
     {
@@ -152,12 +127,8 @@ const chromeLaunch = () => {
 };
 
 /**
- * Open one view and read back its canvas, its report, the console, and how
- * long the view took to arrive in wall-clock time, Chrome's start aside. A
- * view over the limit is opened again, up to `TIMED_RUNS` times,
- * `RETRY_PAUSE_MS` apart, and the fastest try is the one read. Each try after
- * the first times Chrome's start on a blank page right before it, so a runner
- * that has slowed down slows both alike.
+ * Open one view and read back its canvas, report, console and time to arrive, Chrome's
+ * start aside. A slow view gets up to `TIMED_RUNS` tries and keeps the fastest.
  */
 async function drawView(site, key, readyWithin) {
     // Measured before the first view opens, so that view is not the one to
@@ -197,7 +168,6 @@ for (const entry of ACCEPTANCE_SET) {
     const model = workspace ? new WorkspaceModel(workspace) : null;
     const readyWithin = entry.readyWithinMs ?? READY_WITHIN_MS;
 
-    // Built and rendered once, the first time a test of this workspace asks.
     let drawn;
     const draw = () => {
         drawn ??= buildForAcceptance(workspace, join(SCRATCH, entry.name), {
@@ -222,10 +192,8 @@ for (const entry of ACCEPTANCE_SET) {
     }
 
     for (const key of keys) {
-        // A sequence diagram lays out by its own script: messages end on
-        // lifelines and every participant draws twice, so the C4 checks
-        // don't apply, and a diagram that fails draws its error alone. Their
-        // own tests check both.
+        // A sequence diagram lays out by its own script, so the C4 checks don't apply;
+        // its own tests check it.
         const { mermaid } =
             workspace.views?.imageViews?.find((view) => view.key === key) ?? {};
         if (mermaid?.kind === "sequence" || mermaid?.error) continue;

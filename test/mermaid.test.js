@@ -1,8 +1,6 @@
 /**
- * Mermaid flowcharts as the page draws them (ADR 24): the view type the
- * build's `mermaid` model gives an image view, the resolved view it turns
- * into, its styles, its layout and sizes, its errors, the toolbar around it
- * and its export. The build's half is in `scripts/mermaid/*.test.js`.
+ * Tests Mermaid flowcharts as the page draws them (ADR 24).
+ * The build's half lives in `scripts/mermaid/*.test.js`.
  */
 
 import assert from "node:assert/strict";
@@ -47,7 +45,6 @@ const { default: CurrentView } = await importSrc("components/current-view");
 
 const LABELS = { descriptions: true, technologies: true };
 
-/** A fixture under `test/__fixtures__/`, read by the build the way `loadWorkspace` reads it. */
 function built(name) {
     const json = JSON.parse(
         readFileSync(
@@ -62,7 +59,6 @@ function built(name) {
 const FLOWCHART = built("mermaid-flowchart.json");
 const ERRORS = built("mermaid-errors.json");
 
-/** A model of one image view `flow` drawing `source`, with `styles` and `extra` on the view. */
 function modelOf(source, { styles, extra, edit } = {}) {
     const json = mermaidWorkspace([mermaidView("flow", source, extra)]);
     if (styles) json.views.configuration.styles = styles;
@@ -74,7 +70,6 @@ function modelOf(source, { styles, extra, edit } = {}) {
 const graphOf = (model, scheme = "light", key = "flow") =>
     buildGraph(model, key, scheme, LABELS, estimateText);
 
-/** The drawn element for Mermaid node `id`. */
 const box = (graph, id) => graph.elements.find((e) => e.id === `mermaid:${id}`);
 
 const center = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
@@ -333,7 +328,6 @@ test("a node with a target grows by its indicator row, the diamond most", () => 
     }
 });
 
-/** Whether `point`, relative to a `width` x `height` box, is inside `shape`'s outline. */
 function inside(shape, width, height, { x, y }) {
     const dx = Math.abs(x - width / 2) / (width / 2);
     const dy = Math.abs(y - height / 2) / (height / 2);
@@ -733,7 +727,6 @@ test("a linked node exports its indicator glyph", () => {
 
 /* ----------------------------------------------------------------- toolbar */
 
-/** The toolbar showing `key` of `model`, with an engine that records labels. */
 function toolbarOn(model, key) {
     const element = dom.document.createElement("section");
     const engine = {

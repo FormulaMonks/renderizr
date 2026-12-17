@@ -1,37 +1,6 @@
 /**
- * A DOM small enough to read and large enough to run this application.
- *
- * The product is a browser SPA. Its router, menu, and three page controllers
- * are the parts that break, and none of them can be exercised without a
- * document to write into. Node has no DOM, and adding jsdom would add a
- * dependency (and 3MB) for the sake of the test suite alone — so this is the
- * subset the application actually uses, written out: parsing, serializing,
- * selectors, events, and the handful of window APIs the components reach for.
- *
- * It is deliberately not a DOM implementation. It has no layout, no CSS
- * cascade, and no HTML parse-error recovery. It is checked against its own
- * behavior in `test/dom.test.js`, so a test that passes here is resting on
- * something that has itself been tested.
- *
- * Design notes for anyone extending it:
- *
- *   - Timers and animation frames on `window` are *fake*. Nothing runs until a
- *     test calls `runTimers()`. That is what makes the page tests
- *     deterministic — `pages/adrs.ts` defers its first paint by 100ms and the
- *     suite never sleeps.
- *   - `installDOM()` returns the same window every time it is called in a
- *     process. It has to: `history/hash` captures `document.defaultView` when
- *     it is first imported, and a second window would leave that singleton
- *     pointing at a document nobody can see. Use `dom.reset()` between tests.
- *   - `parseSelector()` **throws** on any selector syntax it does not
- *     implement rather than silently matching nothing. That is deliberate — it
- *     is how a `button:last-child` that had quietly stopped matching was
- *     caught — but it means perfectly valid CSS a component ships can fail
- *     here and nowhere else. The escape hatch is to extend the engine
- *     (`SIMPLE_PATTERN` and `matchesCompound`) and add a case to
- *     `test/dom.test.js`. It is never to rewrite the component's selector into
- *     something this file happens to understand: the component's selector is
- *     the product, this file is the instrument.
+ * The subset of the DOM the application uses, so tests run under Node without jsdom.
+ * Selectors it lacks throw: extend `matchesCompound`, never the component's selector.
  */
 
 const VOID_ELEMENTS = new Set([
@@ -51,7 +20,6 @@ const VOID_ELEMENTS = new Set([
     "wbr",
 ]);
 
-/** Elements whose content is text, not markup. */
 const RAW_TEXT_ELEMENTS = new Set(["script", "style"]);
 
 /** Attribute-backed properties, so `a.href` and `img.src` behave. */
@@ -98,9 +66,7 @@ const camelCase = (name) =>
 const kebabCase = (name) =>
     name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-/* -------------------------------------------------------------------------- */
-/* Events                                                                      */
-/* -------------------------------------------------------------------------- */
+/* ------------------------------------------------------------------- Events */
 
 export class DOMEvent {
     constructor(type, { bubbles = false, cancelable = true } = {}) {
@@ -145,17 +111,13 @@ class DOMEventTarget {
         );
     }
 
-    /** Everything registered for `type`, in registration order. */
     listenersFor(type) {
         return [...(this.#listeners.get(type) ?? [])];
     }
 
     /**
-     * Window listeners outlive a test — `history/hash` registers `popstate`
-     * and `hashchange` when it is imported, and a component that leaks one
-     * would otherwise keep firing in the next test. `reset()` restores the
-     * snapshot taken before the first test ran, which keeps the library's
-     * subscriptions and drops everything else.
+     * `reset()` restores this, keeping what `history/hash` registers on import
+     * and dropping listeners a component leaked into the next test.
      */
     snapshotListeners() {
         return new Map(
@@ -206,9 +168,7 @@ class DOMEventTarget {
     }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Nodes                                                                       */
-/* -------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------- Nodes */
 
 export class DOMNode extends DOMEventTarget {
     parentNode = null;
@@ -257,7 +217,6 @@ export class DOMNode extends DOMEventTarget {
         this.parentNode?.removeChild(this);
     }
 
-    /** Whether `node` is this node or inside it, as an outside click asks. */
     contains(node) {
         for (let at = node; at; at = at.parentNode) {
             if (at === this) return true;
@@ -407,9 +366,7 @@ export class DOMElement extends DOMNode {
         this.classList = new ClassList(this);
         this.style = createStyle(this);
 
-        // Layout is not simulated. Tests that need a size set these directly;
-        // everything else sees a zero-sized box, exactly as an unrendered
-        // document would.
+        // No layout: tests that need a size set these directly.
         this.scrollTop = 0;
         this.scrollLeft = 0;
         this.scrollHeight = 0;
@@ -467,7 +424,6 @@ export class DOMElement extends DOMNode {
         return this.attributeMap.has(name.toLowerCase());
     }
 
-    /** Array-shaped, which is what `Array.from(element.attributes)` wants. */
     get attributes() {
         return [...this.attributeMap].map(([name, value]) => ({ name, value }));
     }
@@ -592,7 +548,6 @@ export class DOMElement extends DOMNode {
         this.ownerDocument?.scrolledBy.push({ element: this, options });
     }
 
-    /** Focus moves; nothing scrolls and no focus events fire. */
     focus() {
         if (this.ownerDocument) this.ownerDocument.activeElement = this;
     }
@@ -629,14 +584,11 @@ Object.defineProperty(DOMElement.prototype, "value", {
     configurable: true,
 });
 
-/* -------------------------------------------------------------------------- */
-/* Parsing                                                                     */
-/* -------------------------------------------------------------------------- */
+/* ------------------------------------------------------------------ Parsing */
 
 const ATTRIBUTE_PATTERN =
     /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 
-/** The index just past the `>` that closes the tag starting at `start`. */
 function findTagEnd(html, start) {
     let quote = null;
     for (let index = start; index < html.length; index += 1) {
@@ -652,14 +604,7 @@ function findTagEnd(html, start) {
     return html.length;
 }
 
-/**
- * Parse `html` into a list of nodes.
- *
- * Well-formed input only: the markup here is either written by the application
- * or emitted by markdown-it, and neither produces implied end tags. A stray
- * closing tag unwinds to the nearest matching ancestor and is otherwise
- * ignored, which is enough to keep a typo from throwing.
- */
+/** Well-formed input only; a stray closing tag unwinds to the nearest matching ancestor. */
 export function parseNodes(html, ownerDocument) {
     const root = new DOMNode();
     const stack = [root];
@@ -758,9 +703,7 @@ export function parseNodes(html, ownerDocument) {
     return nodes;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Selectors                                                                   */
-/* -------------------------------------------------------------------------- */
+/* ---------------------------------------------------------------- Selectors */
 
 const SIMPLE_PATTERN =
     /([a-z][\w-]*)|#([\w:.-]+)|\.([\w-]+)|\[([\w-]+)(?:([~^$*|]?=)"?([^\]"]*)"?)?\]|(\*)/giy;
@@ -805,9 +748,8 @@ export function parseSelector(selector) {
                 match = SIMPLE_PATTERN.exec(token);
             }
 
-            // Refusing what it cannot parse is the whole point: a selector
-            // quietly reduced to a prefix ("button:last-child" -> "button")
-            // makes an assertion pass against the wrong element.
+            // A selector quietly reduced to a prefix ("button:last-child" -> "button")
+            // would let an assertion pass against the wrong element.
             if (consumed !== token.length) {
                 throw new Error(
                     `Unsupported selector: "${selector}". The test DOM handles tag, #id, .class and [attribute] only.`,
@@ -853,7 +795,6 @@ function matchesCompound(element, compound) {
     });
 }
 
-/** Right to left, which is how a selector is cheapest to reject. */
 function matchesChain(element, steps, scope = null) {
     const last = steps[steps.length - 1];
     if (!last || !matchesCompound(element, last.compound)) return false;
@@ -886,9 +827,7 @@ function matchesChain(element, steps, scope = null) {
     return true;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Document and window                                                         */
-/* -------------------------------------------------------------------------- */
+/* ------------------------------------------------------ Document and window */
 
 class DOMDocument extends DOMEventTarget {
     constructor() {
@@ -941,14 +880,13 @@ class DOMDocument extends DOMEventTarget {
     }
 }
 
-/** A location that keeps `href`, `search` and `hash` in step. */
 class DOMLocation {
     constructor(window, href) {
         this.window = window;
         this.url = new URL(href);
     }
 
-    /** Change the URL without announcing it — what pushState does. */
+    /** Change the URL without announcing it, as pushState does. */
     silentlySet(href) {
         this.url = new URL(href, this.url);
     }
@@ -977,10 +915,7 @@ class DOMLocation {
         return this.url.hash;
     }
 
-    /**
-     * Setting the hash is how a pasted link or a Back button arrives, so this
-     * fires `hashchange` — which is what `history/hash` listens for.
-     */
+    /** Fires `hashchange`, as a pasted link or the Back button does. */
     set hash(value) {
         const previous = this.url.href;
         this.url.hash = value;
@@ -1002,7 +937,6 @@ class DOMLocation {
     }
 }
 
-/** Just enough session history for `history/hash` to sit on top of. */
 class DOMHistory {
     constructor(window) {
         this.window = window;
@@ -1063,7 +997,6 @@ class MediaQueryList extends DOMEventTarget {
         this.matches = false;
     }
 
-    /** Legacy alias; `history` and older libraries still use it. */
     addListener(handler) {
         this.addEventListener("change", handler);
     }
@@ -1096,10 +1029,6 @@ class DOMWindow extends DOMEventTarget {
         return list;
     }
 
-    /**
-     * Only the two queries the application asks: a width breakpoint and the
-     * color-scheme preference.
-     */
     evaluateMedia(list) {
         const width = list.media.match(/\(\s*(min|max)-width:\s*(\d+)px\s*\)/);
         if (width) {
@@ -1155,19 +1084,13 @@ class DOMWindow extends DOMEventTarget {
     }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Installation                                                                */
-/* -------------------------------------------------------------------------- */
+/* ------------------------------------------------------------- Installation */
 
 const BASE_URL = "https://renderizr.test/index.html";
 
 let installed = null;
 
-/**
- * Install the DOM on `globalThis` and hand back the handle the tests drive.
- *
- * Idempotent on purpose — see the note at the top of the file.
- */
+/** Idempotent, because `history/hash` keeps the first window it sees. */
 export function installDOM() {
     if (installed) return installed;
 
@@ -1221,10 +1144,6 @@ export function installDOM() {
         }
     }
 
-    /**
-     * The window listeners in place before the first test ran — see
-     * `snapshotListeners`.
-     */
     let baselineListeners = null;
 
     const storage = new Map();
@@ -1252,7 +1171,6 @@ export function installDOM() {
         HTMLElement: DOMElement,
         Node: DOMNode,
         Text: DOMText,
-        // `markdown-renderer.ts` builds an id selector with it.
         CSS: { escape: (value) => String(value).replace(/["\\]/g, "\\$&") },
         // Both are Vite `define` substitutions in a real build, so they are
         // free identifiers here and have to exist before `src/` is imported.
@@ -1268,7 +1186,6 @@ export function installDOM() {
         localStorage,
         observers,
 
-        /** Put the document back to an empty page with an `#app` in it. */
         reset() {
             baselineListeners ??= window.snapshotListeners();
             window.restoreListeners(baselineListeners);
@@ -1295,7 +1212,6 @@ export function installDOM() {
             return this;
         },
 
-        /** Append a `<div id="...">` to the body and return it. */
         mount(id = "app") {
             const element = document.createElement("div");
             element.setAttribute("id", id);
@@ -1314,7 +1230,6 @@ export function installDOM() {
             }
         },
 
-        /** Run every pending animation-frame callback. */
         runFrames() {
             for (let pass = 0; pass < 20 && window.frames.length; pass += 1) {
                 const pending = [...window.frames];
@@ -1323,7 +1238,6 @@ export function installDOM() {
             }
         },
 
-        /** Resize the viewport and notify anything watching a media query. */
         setViewportWidth(width) {
             window.innerWidth = width;
             for (const list of window.mediaQueries) {
@@ -1341,7 +1255,6 @@ export function installDOM() {
             }
         },
 
-        /** Flip the OS color-scheme preference and fire the media change. */
         setColorScheme(scheme) {
             window.colorScheme = scheme;
             for (const list of window.mediaQueries) {
@@ -1367,14 +1280,7 @@ export function installDOM() {
     return installed;
 }
 
-/**
- * Installed as a side effect of importing this module, not on first use.
- *
- * `history/hash` builds its singleton while it is being evaluated and reads
- * `document.defaultView` to do it, so the globals have to exist before any
- * import of it is evaluated. Importing this module first is what guarantees
- * that — see `support/history.js`.
- */
+/** On import, because `history/hash` reads `document.defaultView` as it evaluates. */
 installDOM();
 
 const entryFor = (target) => ({
@@ -1382,7 +1288,6 @@ const entryFor = (target) => ({
     contentRect: target.getBoundingClientRect(),
 });
 
-/** Parse a standalone HTML document — used on the headless-browser dump. */
 export function parseDocument(html) {
     const document = new DOMDocument();
     const nodes = parseNodes(html, document);

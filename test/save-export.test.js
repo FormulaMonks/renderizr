@@ -1,7 +1,6 @@
 /**
- * The page's side of an export (ADR 21): the file name it gives the export
- * the engine builds, and how it saves it inside and outside a Claude
- * artifact, from `src/components/save-export.ts`.
+ * `src/components/save-export.ts` (ADR 21): the export's file name, and how
+ * the page saves it inside and outside a Claude artifact.
  */
 
 import assert from "node:assert/strict";
@@ -13,7 +12,6 @@ const { exportFileName, exportSaver, saveWithLink } = await importSrc(
     "components/save-export",
 );
 
-/** What the reader sees, and the name the export takes. */
 const NAMES = [
     [
         { workspace: "Big Bank plc", view: "SystemContext", format: "png" },
@@ -124,9 +122,8 @@ test("an export is named for its workspace, view, perspective, step and scheme",
 /* ------------------------------------------------------------ the saver */
 
 /**
- * Runs `body` inside a stand-in artifact viewer: `window.claude` grants
- * `downloads` as `granted` (a stub, or null for an artifact that did not
- * declare it) and records every capability the page asks for.
+ * Runs `body` in a stand-in artifact viewer that grants `downloads` as
+ * `granted` (null when undeclared) and records each capability asked for.
  */
 async function inArtifact(granted, body) {
     const asked = [];
@@ -143,7 +140,6 @@ async function inArtifact(granted, body) {
     }
 }
 
-/** A stub `downloads` that records each file and settles as `outcome` says. */
 function stubDownloads(outcome = () => Promise.resolve()) {
     const files = [];
     return {

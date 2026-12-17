@@ -1,8 +1,4 @@
-/**
- * The canvas (spec 14): the frame a view's `dimensions` set, the three
- * commands that resize it, and "Bring elements back onto the diagram"
- * (spec 15), as pure functions over a built graph.
- */
+/** Tests the canvas (spec 14) and "Bring elements back onto the diagram" (spec 15) as pure functions. */
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -35,10 +31,6 @@ const read = (name) =>
 const LABELS = { descriptions: true, technologies: true };
 const KEY = "Containers";
 
-/**
- * Big Bank's stored Containers view without its canvas, with whatever `extra`
- * sets on it.
- */
 const stored = (extra = {}) => {
     const workspace = read("big-bank-plc-stored.json");
     const view = workspace.views.containerViews.find((v) => v.key === KEY);
@@ -58,7 +50,6 @@ const graphOf = (workspace, edited) =>
         edited,
     );
 
-/** An edited layout that places every element where `graph` draws it. */
 const everyElement = (graph) => ({
     elements: Object.fromEntries(
         graph.elements.map(({ id, x, y }) => [id, { x, y }]),
@@ -260,7 +251,6 @@ test("re-centering shifts the content's box to the middle of the canvas, in whol
     );
 });
 
-/** The middle of `bounds`. */
 const middle = ({ x, y, width, height }) => ({
     x: x + width / 2,
     y: y + height / 2,
