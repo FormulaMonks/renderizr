@@ -1,8 +1,6 @@
 /**
- * The author's warning of sibling slug collisions (spec: _Addresses_;
- * ADR 30), from `src/components/slug-collisions.ts`: `pnpm dev` and edit
- * mode say in a toast when two siblings that reach a documentation scope
- * slug the same, once for each workspace that does.
+ * The author's warning of sibling slug collisions (spec: _Addresses_; ADR 30), from
+ * `src/components/slug-collisions.ts`.
  */
 
 import assert from "node:assert/strict";
@@ -26,7 +24,6 @@ const documented = {
     ],
 };
 
-/** A workspace whose software systems are named `names`, each documented. */
 const workspace = (...names) => ({
     name: "W",
     model: {
@@ -38,7 +35,6 @@ const workspace = (...names) => ({
     },
 });
 
-/** A warner that records what it tells the author. */
 const recording = () => {
     const told = [];
     return { told, warn: createSlugCollisionWarner((text) => told.push(text)) };
@@ -81,7 +77,6 @@ test("the same collisions warn once, and new ones warn again", () => {
     assert.equal(told.length, 1);
     warn(workspace("Payments", "PAYMENTS"));
     assert.equal(told.length, 2);
-    // A workspace without them, then the first again, warns again.
     warn(workspace("Orders"));
     warn(workspace("Orders", "orders!"));
     assert.equal(told.length, 3);

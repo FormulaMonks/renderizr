@@ -1,10 +1,6 @@
 /**
- * `scripts/documentation/math.js` — math in documentation, written as
- * MathML by Temml in the build (ADR 31).
- *
- * These are input -> HTML tests: feed Markdown or AsciiDoc in, assert the
- * markup out. An expression that renders shows up as a `<math>` element; one
- * that stays text does not.
+ * `scripts/documentation/math.js`: math in documentation, written as MathML by
+ * Temml in the build (ADR 31). Each test feeds source in and reads the markup out.
  */
 
 import assert from "node:assert/strict";
@@ -24,18 +20,14 @@ import { mathWarnings } from "../scripts/documentation/math.js";
 const md = createMarkdown();
 const asciidoc = createAsciiDoc();
 
-/** `markdown` as the build renders it, against `env`. */
 const markdown = (source, env) => renderMarkdown(md, source, env);
 
-/** `source` as the build renders it from AsciiDoc, against `env`. */
 const adoc = (source, env) => renderAsciiDoc(asciidoc, source, env);
 
-/** The `<math>` elements of `html`. */
 const maths = (html) => html.match(/<math\b[\s\S]*?<\/math>/g) ?? [];
 
 /**
- * What `run` returns and the warnings the build gives while it renders,
- * through the `warnMath` of the `env` it hands `run`.
+ * What `run` returns and the warnings the build gives through `env.warnMath`.
  *
  * @template T
  * @param {(env: { warnMath: ReturnType<typeof mathWarnings> }) => T} run

@@ -1,7 +1,6 @@
 /**
- * `src/engine/geometry/indicators.ts` and the room each label template
- * keeps for its indicators (spec 9.2, 10.9): one 20-unit glyph per target
- * kind, in an element's label and after an edge label's text.
+ * `src/engine/geometry/indicators.ts` and the room each label keeps for its indicators
+ * (spec 9.2, 10.9).
  */
 
 import assert from "node:assert/strict";

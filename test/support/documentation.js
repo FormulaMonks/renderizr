@@ -1,16 +1,9 @@
-/**
- * The documentation of a workspace as the page receives it: every section
- * and decision rendered to HTML by the build step (ADR 31). Page tests write
- * their documents in Markdown or AsciiDoc and hand the page what a build
- * would.
- */
+/** The documentation of a workspace as the page receives it, rendered to HTML by the build (ADR 31). */
 
 import { renderDocumentation } from "../../scripts/documentation/index.js";
 
 /**
- * A copy of `workspace` with its documentation rendered, so a test's own
- * source constants stay source for the next test. asciidoctor.js converts
- * asynchronously, so the copy arrives as a promise.
+ * A copy, so a test's source constants stay source for the next test.
  *
  * @template W
  * @param {W} workspace

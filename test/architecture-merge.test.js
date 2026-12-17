@@ -1,9 +1,6 @@
 /**
- * `architecture/scripts/merge.js`: it writes `workspace.json` again from
- * `workspace.dsl` the way edit mode's DSL pipeline does, so a committed
- * workspace that matches its DSL stays byte for byte, and a DSL error fails
- * the merge. The DSL pipeline's stub stands in for Structurizr's tools
- * here; the `structurizr` CI job runs the real ones on `architecture/`.
+ * Tests `architecture/scripts/merge.js`: a workspace that matches its DSL stays byte for byte, and
+ * a DSL error fails the merge. A stub stands in for Structurizr's tools.
  */
 
 import assert from "node:assert/strict";
@@ -21,7 +18,6 @@ import { fileURLToPath } from "node:url";
 import { mergeWorkspace } from "../architecture/scripts/merge.js";
 import { shellCommand } from "../scripts/structurizr-tools.js";
 
-/** The DSL pipeline's stand-in for Structurizr's tools, as a whole command. */
 const STUB = shellCommand(process.execPath, [
     fileURLToPath(
         new URL("../scripts/__fixtures__/structurizr-stub.js", import.meta.url),
@@ -31,7 +27,6 @@ const STUB = shellCommand(process.execPath, [
 const scratch = mkdtempSync(join(tmpdir(), "renderizr-architecture-merge-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
-/** Options that keep the tools' output out of the test report. */
 const QUIET = { output: { write() {} } };
 
 /** The stub's "DSL": a workspace in JSON, with an optional `stub` key. */
@@ -52,7 +47,6 @@ const dsl = (description, stub) =>
         ...(stub ? { stub } : {}),
     });
 
-/** A folder holding `workspace.dsl`, exported once to `workspace.json`. */
 async function exported(name) {
     const folder = join(scratch, name);
     rmSync(folder, { recursive: true, force: true });

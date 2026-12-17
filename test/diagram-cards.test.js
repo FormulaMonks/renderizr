@@ -1,8 +1,6 @@
 /**
- * A diagram card carries its view's title the way the diagrams page titles
- * it (spec #342, _Embedded views_). The build reads the raw workspace and
- * the page reads `WorkspaceModel`, so this pins the two to the same titles
- * for every view of the Big Bank plc workspace, untitled ones included.
+ * A diagram card titles its view as the diagrams page does (spec #342,
+ * _Embedded views_), for every view of the Big Bank plc workspace.
  */
 
 import assert from "node:assert/strict";
@@ -22,7 +20,6 @@ const BIG_BANK = () =>
         ),
     );
 
-/** The title the diagrams page's header shows for `view`. */
 const headerTitle = (model, view) => {
     const title = model.getTitleForView(view);
     const match = title.match(/^\[([^\]]+)\]\s*(.*)$/);

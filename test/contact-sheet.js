@@ -1,16 +1,8 @@
 #! /usr/bin/env node
 
 /**
- * The contact sheet (spec 15.2, ADR 11): every view of the acceptance set
- * screenshotted with Chrome's `--screenshot` in one self-contained HTML page.
- * A person reviewing a change to the engine works through it and files an
- * issue against any view that reads worse; nothing here compares pixels.
- *
- *   node test/contact-sheet.js [out-dir]        (default: ./contact-sheet)
- *
- * CI uploads `<out-dir>/index.html` as a workflow artifact. It is a review
- * aid and never a required check, so it fails only when it cannot produce a
- * sheet at all.
+ * The contact sheet (spec 15.2, ADR 11): every view of the acceptance set in one HTML page.
+ * Usage: `node test/contact-sheet.js [out-dir]`; it fails only when it cannot produce a sheet.
  */
 
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -34,7 +26,6 @@ const escapeHtml = (text) =>
         (character) => `&#${character.charCodeAt(0)};`,
     );
 
-/** Screenshot every view of `entry` with `chrome`, in each of its schemes. */
 async function shootWorkspace(chrome, entry, scratch) {
     const workspace = prepareWorkspace(entry);
     const keys = viewKeys(workspace).flatMap((key) =>
@@ -53,8 +44,7 @@ async function shootWorkspace(chrome, entry, scratch) {
                 });
                 return { image: (await readFile(path)).toString("base64") };
             } catch (error) {
-                // One view the engine cannot draw in time is a finding for the
-                // sheet, not a reason to lose every other screenshot.
+                // A view that times out is a finding, not a reason to lose the rest.
                 const failure = String(error.message).split("\n")[0];
                 process.stderr.write(
                     `warning: ${entry.name} ${key}: ${failure}\n`,

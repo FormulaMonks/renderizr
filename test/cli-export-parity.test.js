@@ -1,35 +1,6 @@
 /**
- * The CLI export parity test (spec #364, ADR 32): for every view kind, in the
- * light and dark schemes, in Arimo and Inter, the SVG `renderizr export`
- * writes in Node against the toolbar's own export of the same view, under
- * no perspective and under each perspective the fixture names, in
- * headless Chrome. Outside `<style>`, which holds the same faces in each
- * side's own serialization, the two match byte for byte, but for numbers
- * outside the text, which may differ by 0.1 px: fontkit's widths land a
- * few hundredths of a pixel from Chrome's `measureText`.
- *
- * The PNG resvg draws in Node against the toolbar's PNG of the same view:
- * the same size exactly, under 1% of the pixels apart, bold text drawn
- * bold inside the bold lines' boxes, and every color in the SVG one resvg
- * reads as Chrome does (resvg draws a color it cannot read black).
- *
- * Each fixture is built once per font as a single file with the engine
- * report on, whose `renderizrExportView` hook hands out the toolbar's
- * export. Both sides fetch the font from Google Fonts through the shared
- * cache, so the test needs the network on a cold cache. The Node side runs
- * the CLI's own `runExport`.
- *
- * Not part of `pnpm test`: CI runs it with `pnpm test:parity` in the e2e
- * job. `test/export-parity.test.js` is another test: the toolbar export
- * against the island, inside the page. Skips with a reason when Chrome is
- * missing, unless the `CI` environment variable is set: then a missing
- * Chrome fails the run, so CI never passes by skipping.
- *
- * With no font, the page draws in the fallback stack Chrome finds on the
- * machine and the CLI measures in Arimo; that case compares the SVG alone,
- * and skips on macOS.
- * Two runs of the CLI over the same workspace write the same bytes, in
- * Inter and with no font.
+ * CLI export parity (ADR 32): `renderizr export` in Node matches the toolbar's export in Chrome.
+ * Not part of `pnpm test`: CI runs it with `pnpm test:parity`.
  */
 
 import assert from "node:assert/strict";
@@ -63,11 +34,6 @@ import {
 } from "./support/acceptance.js";
 import { findChrome, openBrowser } from "./support/browser.js";
 
-/**
- * Why a test that needs Chrome skips, or false when it runs: with no
- * Chrome on the machine it skips, unless `env` sets `CI`, where it runs and
- * fails on the missing Chrome.
- */
 const chromeSkip = (chrome, env) =>
     chrome || env.CI
         ? false
@@ -76,7 +42,6 @@ const chromeSkip = (chrome, env) =>
 const CHROME = findChrome();
 const NO_CHROME = chromeSkip(CHROME, process.env);
 
-/** Fail a test that needs Chrome when there is none (CI set). */
 function requireChrome() {
     if (!CHROME)
         throw new Error(
@@ -91,9 +56,7 @@ test("a missing Chrome skips the browser tests, except under CI, where it fails 
     assert.equal(chromeSkip(null, { CI: "true" }), false);
 });
 
-/** One fixture per view kind the export draws. */
 const FIXTURES = [
-    // C4 views and a dynamic view.
     "export",
     // Filtered and custom views, and image views, which have no export.
     "view-types",
@@ -102,13 +65,11 @@ const FIXTURES = [
     "mermaid-flowchart",
     "mermaid-erd",
     "mermaid-sequence",
-    // Views under a perspective, and one that carries none of it.
     "perspectives",
     // Deployment views in each provider style (ADR 34): icon-only elements,
     // boundary styles and the light tile behind all-dark icons.
     ...PROVIDER_SET.map(({ source }) => basename(source, ".json")),
 ];
-/** The perspectives each fixture also exports under, beside none. */
 const PERSPECTIVES = { perspectives: ["Security", "Ownership"] };
 const FONTS = ["Arimo", "Inter"];
 const SCHEMES = ["light", "dark"];
@@ -117,13 +78,8 @@ const SCHEMES = ["light", "dark"];
 const TOLERANCE = 0.1;
 
 /**
- * Views whose toolbar export differs between Chrome on macOS and on Linux,
- * by `fixture font key`, skipped on macOS only. CI's Linux is the baseline.
- * Chrome measures a variable font through CoreText on macOS and HarfBuzz on
- * Linux, about 0.01 px apart ("Send reminder" in Inter bold at 23.75 px is
- * 169.9973 on macOS and 170.0051 on Linux). The Mermaid node size rounds
- * its measured width up, so the two toolbar exports end up 1 px apart, and
- * no single measure in Node can match both.
+ * Views whose toolbar export differs on macOS, skipped there: CoreText and
+ * HarfBuzz (CI's Linux baseline) measure about 0.01 px apart, and Mermaid rounds up.
  */
 const MACOS_DIFFERENCES = new Set(
     process.platform === "darwin" ? ["mermaid-flowchart Inter signup"] : [],
@@ -135,7 +91,6 @@ const LOCALE = Intl.DateTimeFormat().resolvedOptions().locale;
 const SCRATCH = await mkdtemp(join(tmpdir(), "renderizr-parity-"));
 after(() => rm(SCRATCH, { recursive: true, force: true }));
 
-/** A stream that keeps what is written to it. */
 const sink = () => {
     const stream = { text: "", write: (chunk) => (stream.text += chunk) };
     return stream;
@@ -145,7 +100,6 @@ const sink = () => {
 
 const withoutStyle = (svg) => svg.replace(/<style>[\s\S]*?<\/style>/, "");
 
-/** Each `<text>`'s content, and the SVG with every content taken out. */
 function splitText(svg) {
     const texts = [];
     const rest = svg.replace(
@@ -160,11 +114,7 @@ function splitText(svg) {
 
 const NUMBER = /(-?\d+(?:\.\d+)?)/;
 
-/**
- * Why `node` is not the toolbar's `chrome`, or null when it matches:
- * the same bytes outside `<style>`, but for numbers outside the text that
- * differ by `TOLERANCE` at most.
- */
+/** Why `node` differs from the toolbar's `chrome` outside `<style>` beyond `TOLERANCE`, or null. */
 function svgDifference(chrome, node) {
     const a = withoutStyle(chrome);
     const b = withoutStyle(node);
@@ -206,13 +156,11 @@ test("the comparison allows 0.1 px outside the text and nothing else", () => {
 
 /* ----------------------------------------------------------------- PNG */
 
-/** The most pixels two PNGs of one view may have apart. */
 const PIXELS_APART = 0.01;
 
 /**
- * The share of pixels, inside `mask` when given, whose colors differ by
- * more than a little, each composited over white so translucent edges
- * compare as drawn. Null when the sizes differ.
+ * The share of pixels, inside `mask` when given, that differ by more than a
+ * little, composited over white. Null when the sizes differ.
  */
 function pixelsApart(a, b, mask) {
     if (a.width !== b.width || a.height !== b.height) return null;
@@ -234,7 +182,6 @@ function pixelsApart(a, b, mask) {
     return total ? apart / total : 0;
 }
 
-/** Each `<text>` drawn bold in `svg`, with where it stands. */
 const boldLines = (svg) =>
     [...withoutStyle(svg).matchAll(/<text([^>]*)>([^<]*)<\/text>/g)]
         .filter(([, attributes]) => /font-weight="bold"/.test(attributes))
@@ -251,9 +198,8 @@ const boldLines = (svg) =>
         });
 
 /**
- * The PNG pixels the bold lines of `svg` cover, drawn at `size`, or null
- * when it has none. Each line's box is a little wider than any face draws
- * it, as the test measures no text.
+ * The PNG pixels the bold lines of `svg` cover at `size`, or null. Each box
+ * runs wide, as the test measures no text.
  */
 function boldMask(svg, size) {
     const lines = boldLines(svg);
@@ -286,21 +232,15 @@ function boldMask(svg, size) {
     return mask;
 }
 
-/** `svg` with every bold line drawn at the regular weight. */
 const unbold = (svg) =>
     svg.replace(/ font-weight="bold"/g, ' font-weight="400"');
 
-/** The attributes and style properties that hold a color. */
 const COLOR_ATTRIBUTE =
     /(?:^|[\s;"])(fill|stroke|stop-color|flood-color|lighting-color|color)(?:="([^"]*)"|:\s*([^;"]+))/g;
 
-/** What a color attribute may hold that is no color to read. */
 const NOT_A_COLOR = /^(?:none|currentcolor|inherit|url\(.*\))$/i;
 
-/**
- * Every distinct color `svg` draws with, the SVGs inside its `data:` URLs
- * included, which resvg reads with the same parser.
- */
+/** Every distinct color `svg` draws with, the SVGs in its `data:` URLs included. */
 function colorsOf(svg) {
     const colors = new Set();
     const scan = (text) => {
@@ -323,7 +263,6 @@ function colorsOf(svg) {
     return [...colors].sort();
 }
 
-/** Each of `colors` as resvg draws it, `[r, g, b]` over white. */
 function resvgColors(colors) {
     const rects = colors
         .map(
@@ -341,7 +280,6 @@ function resvgColors(colors) {
     });
 }
 
-/** Each of `colors` as Chrome reads it, `[r, g, b]` over white, null for one it cannot. */
 const chromeColors = (page, colors) =>
     page.evaluate(`(() => {
         const context = document.createElement("canvas").getContext("2d");
@@ -356,7 +294,6 @@ const chromeColors = (page, colors) =>
         });
     })()`);
 
-/** The colors of `colors` resvg draws other than Chrome, each with both readings. */
 async function unreadColors(page, colors) {
     if (!colors.length) return [];
     const chrome = await chromeColors(page, colors);
@@ -420,10 +357,6 @@ test("the bold mask covers each bold line and nothing when there is none", () =>
 
 /* --------------------------------------------------------------- sides */
 
-/**
- * The toolbar's SVG and PNG of view `key` in `scheme` under `perspective`
- * (none when null), from the single file in `site`, the PNG decoded.
- */
 async function toolbarSvg(browser, site, key, scheme, perspective) {
     const page = await browser.open(
         perspective
@@ -433,11 +366,8 @@ async function toolbarSvg(browser, site, key, scheme, perspective) {
     await page.waitFor(
         `location.protocol === "file:" && document.readyState === "complete"`,
     );
-    // The OS's own scheme reaches headless Chrome: pin it either way, and
-    // show everything the export shows. Mark the page before the reload, so
-    // the wait below passes only on the reloaded page: the page before it
-    // already meets the rest in the light scheme, with its ERD entities
-    // collapsed.
+    // The OS's scheme reaches headless Chrome, so pin it. Mark the page so the
+    // wait below passes only once it reloads.
     await page.evaluate(`
         window.beforeReload = true;
         localStorage.setItem("renderizr:theme", "${scheme}");
@@ -461,10 +391,7 @@ async function toolbarSvg(browser, site, key, scheme, perspective) {
     return { svg, png: PNG.sync.read(Buffer.from(png, "base64")) };
 }
 
-/**
- * Build `fixture` with `font` for Chrome, and export it in Node. With no
- * `font` (null), the site sets none and Arimo stands in for the CLI.
- */
+/** Build `fixture` with `font` for Chrome and export it in Node; with no font, Arimo stands in for the CLI. */
 async function bothSides(fixture, font, now) {
     const dir = join(SCRATCH, fixture, font ?? "no-font");
     await mkdir(dir, { recursive: true });
@@ -504,7 +431,6 @@ async function bothSides(fixture, font, now) {
     return { dir, workspace };
 }
 
-/** The family and TTF files the run draws `font`'s PNGs with. */
 async function rasterFont(font) {
     const chosen = exportFont({
         flags: { ...NO_BRANDING_FLAGS, font },
@@ -522,11 +448,7 @@ async function rasterFont(font) {
     };
 }
 
-/**
- * Why the PNG Node drew from `svg` is not the toolbar's `chrome`, each
- * reason one line: a size apart, too many pixels apart, bold text drawn
- * regular, or a color resvg reads other than Chrome.
- */
+/** Why the PNG Node drew from `svg` differs from the toolbar's `chrome`, one line per reason. */
 async function pngDifferences({ chrome, svg, png, raster, colorPage }) {
     const differences = [];
     if (png.width !== chrome.width || png.height !== chrome.height) {
@@ -548,9 +470,8 @@ async function pngDifferences({ chrome, svg, png, raster, colorPage }) {
             PNG.sync.read(await rasterize(unbold(svg), png, raster)),
             mask,
         );
-        // Drawn bold, the bold lines sit well nearer Chrome's than drawn
-        // regular, about half as far apart: a variable face drawn at its
-        // default weight would sit as far apart either way.
+        // A variable face drawn at its default weight sits as far apart either way;
+        // drawn bold, the bold lines sit much nearer Chrome's than drawn regular.
         if (!(bold < (regular * 2) / 3))
             differences.push(
                 `bold text drawn regular: ${(bold * 100).toFixed(1)}% apart bold, ${(regular * 100).toFixed(1)}% regular`,
@@ -560,11 +481,6 @@ async function pngDifferences({ chrome, svg, png, raster, colorPage }) {
     return differences;
 }
 
-/**
- * Compare every view of each of `cases` (`{ fixture, font }`, font null for
- * none) the CLI exported against the toolbar's, and resolve with each
- * case's number of views compared and failures. `png` adds the PNG checks.
- */
 async function compareCases(cases, now, { png }) {
     // Every build first: a view whose page shares the machine with a
     // build can miss the wait for its canvas.
@@ -654,11 +570,8 @@ test("the CLI's SVG and PNG match the toolbar's for every view kind, scheme, per
 });
 
 /**
- * Skips the no-font case on macOS. CI's Linux is the baseline: there
- * Chrome sets the fallback stack in Liberation Sans, which shares Arimo's
- * metrics, and reads its ascent and descent rounded to whole pixels at
- * 100 px (91 and 21), as the CLI's stand-in does. Chrome on macOS sets it
- * in Helvetica, at 92 and 23, so its text sits about 0.17 px higher.
+ * Skips the no-font case on macOS: Chrome there sets the fallback stack in
+ * Helvetica, about 0.17 px higher than Arimo's metrics on CI's Linux.
  */
 const NO_FONT_SKIP =
     NO_CHROME ||
@@ -681,7 +594,6 @@ test("with no font, the CLI's SVG in Arimo matches the toolbar's in the fallback
 
 /* --------------------------------------------------------- determinism */
 
-/** Every file in `dir`, by name, with its bytes. */
 const filesIn = async (dir) =>
     Object.fromEntries(
         await Promise.all(

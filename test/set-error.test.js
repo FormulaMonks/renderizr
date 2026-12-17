@@ -1,7 +1,6 @@
 /**
- * A set error in `pnpm dev`, from `src/components/set-error.ts` (spec 264,
- * _The toast_): the tools' or the set's message in an error toast over the
- * last set that loaded, or in place of the canvas while no set has loaded.
+ * `src/components/set-error.ts` (spec 264, _The toast_): a set error in
+ * `pnpm dev`, as a toast over the last set or in place of the canvas.
  */
 
 import assert from "node:assert/strict";

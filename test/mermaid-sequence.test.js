@@ -1,9 +1,6 @@
 /**
- * Mermaid sequence diagrams as the page draws them (spec: Sequence
- * diagrams): the resolved view and its sequence script, the layout,
- * participants and messages as element boxes and edges, the `sequence`
- * layer around them, the toolbar and the export. The build's half is in
- * `scripts/mermaid/sequence.test.js`.
+ * Tests Mermaid sequence diagrams as the page draws them (spec: Sequence diagrams).
+ * The build's half lives in `scripts/mermaid/sequence.test.js`.
  */
 
 import assert from "node:assert/strict";
@@ -39,7 +36,6 @@ const LABELS = { descriptions: true, technologies: true };
 /** A measure that needs no font: half the size per character. */
 const measure = (text, size) => text.length * size * 0.5;
 
-/** The `mermaid` model of `source`, as the build reads it. */
 function scriptOf(source) {
     const json = mermaidWorkspace([mermaidView("seq", source)]);
     readMermaidDiagrams(json);
@@ -48,7 +44,6 @@ function scriptOf(source) {
 
 const sequence = (body) => scriptOf(`sequenceDiagram\n${body}\n`);
 
-/** The layout of `body`, every participant at the least width. */
 const layout = (body) => layOutSequence(sequence(body), new Map(), measure);
 
 function modelOf(source) {
@@ -71,11 +66,9 @@ const FIXTURE = (() => {
     return json;
 })();
 
-/** Every shape of a layer the hook `data-sequence` names. */
 const shapes = (layer, name) =>
     layer.filter((shape) => shape.attrs["data-sequence"] === name);
 
-/** What draws with the messages' arrows: their numbers and dots. */
 const marks = (graph) => graph.edges.flatMap((edge) => edge.marks ?? []);
 
 /* ------------------------------------------------------- the resolved view */
@@ -385,9 +378,8 @@ test("the checkout fixture lays out as tall as Mermaid's picture at 1.5", () => 
         LABELS,
         measure,
     );
-    // Mermaid's own picture is 1268 tall at 1.5 (the 197 write-up); heights
-    // don't depend on the measure where nothing wraps, and `neo`'s taller
-    // participant row and the actor's Person take a little more.
+    // Mermaid's own picture is 1268 tall at 1.5; `neo`'s taller participant row and the
+    // actor's Person take a little more.
     const ratio = graph.bounds.height / 1268;
     assert.ok(ratio > 1 && ratio < 1.1, `${ratio}`);
 });
@@ -636,11 +628,9 @@ test("an export with descriptions off leaves the notes out", () => {
 
 const init = (config) => `%%{init: ${JSON.stringify(config)}}%%\n`;
 
-/** Every part a palette colors: participants, a bar, a note, a loop, a rect and numbers. */
 const STYLED =
     "sequenceDiagram\n  autonumber\n  A->>+B: hi\n  Note over A: n\n  loop L\n    B-->>-A: bye\n  end\n  rect\n    A->>B: c\n  end\n";
 
-/** The shape `offset` places after `shape` in `layer`. */
 const after = (layer, shape, offset) => layer[layer.indexOf(shape) + offset];
 
 const paletteOf = (model) => model.findViewByKey("seq").mermaid.palette;
@@ -874,9 +864,8 @@ test("descriptions off hides the notes, lays out without them and keeps a notes-
 /* -------------------------------------------------------------- animation */
 
 /**
- * Every unit a step fades: a bar its first message opens, a note before a
- * message and one after the last, a loop, and an alt whose middle section
- * holds only a note.
+ * Every unit a step fades: a bar its first message opens, notes before and after messages,
+ * a loop, and an alt whose middle section holds only a note.
  */
 const STEPPED = [
     "  A->>+B: one",
@@ -955,7 +944,6 @@ test("a sequence diagram steps once per message in source order, and one with no
     assert.equal(quiet.animation, undefined);
 });
 
-/** The unit key of the `index`th shape that `name` hooks, in either layer. */
 const unitOf = (graph, name, index = 0) => {
     const { unit } = [...graph.sequence.back, ...graph.sequence.front].filter(
         (shape) => shape.attrs["data-sequence"] === name,
@@ -963,7 +951,6 @@ const unitOf = (graph, name, index = 0) => {
     return unit && unitKey(unit);
 };
 
-/** The unit key of the text shape that reads `text`, in either layer. */
 const unitOfText = (graph, text) => {
     const { unit } = [...graph.sequence.back, ...graph.sequence.front].find(
         (shape) => shape.text === text,
@@ -1273,7 +1260,6 @@ test("every fixture view steps once per message, and the steps view fits each st
         assert.equal(stepStateOf(steps, step).sequence[empty], "faded");
 });
 
-/** An export of `graph` at `step`, framed as the page frames it. */
 const exportAt = (graph, step) =>
     exportSvg({
         graph,

@@ -1,10 +1,6 @@
 /**
- * `scripts/documentation/asciidoc.js` — the asciidoctor.js every AsciiDoc
- * section and decision goes through, in the build (ADR 31).
- *
- * These are input -> HTML tests: feed AsciiDoc in, assert the markup out.
- * Each AsciiDoc construct with a Markdown counterpart has to come out as the
- * markup the Markdown path writes, so the page styles both alike.
+ * `scripts/documentation/asciidoc.js` (ADR 31): every AsciiDoc construct with
+ * a Markdown counterpart writes the markup the Markdown path writes.
  */
 
 import assert from "node:assert/strict";
@@ -20,7 +16,6 @@ import { CLASSES } from "../src/model/documentation-classes.js";
 
 const asciidoc = createAsciiDoc();
 
-/** `source` rendered with `env`, as the build renders it. */
 const render = (source, env) => renderAsciiDoc(asciidoc, source, env);
 
 /* --------------------------------------------------------------- detection */
@@ -248,7 +243,6 @@ test("a quote block is a blockquote", async () => {
 
 /* ------------------------------------------------------------------- links */
 
-/** A resolver that knows one sibling file. */
 const resolveLink = (href) => {
     if (/^02-other\.(adoc|md)(#.*)?$/.test(href))
         return `#/?page=docs&section=02-other${href.includes("#") ? "&subsection=on-call" : ""}`;

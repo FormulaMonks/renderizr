@@ -1,9 +1,6 @@
 /**
- * The export (ADR 21): `src/engine/react-flow/export-svg.ts`, which
- * serializes a drawn graph and its title block as a standalone SVG, and the
- * title block's text from `src/engine/react-flow/export-file.ts`. Built from
- * `test/__fixtures__/export.json`. `test/export-parity.test.js` checks the
- * element labels against the island in Chrome.
+ * The export (ADR 21): `export-svg.ts` writes a drawn graph and its title
+ * block as a standalone SVG, here from `test/__fixtures__/export.json`.
  */
 
 import assert from "node:assert/strict";
@@ -34,7 +31,6 @@ const WORKSPACE = JSON.parse(
         "utf-8",
     ),
 );
-/** When the title block's tests say the site was built. */
 const BUILT = "2026-10-16T09:00:00Z";
 const LABELS = { descriptions: true, technologies: true };
 const TEXT = {
@@ -51,7 +47,6 @@ const TITLE_BLOCK = {
     modified: "10/1/2026",
 };
 
-/** Export view `key` of the fixture with `options` laid over the defaults. */
 function exported(key, options = {}) {
     const { scheme = "light", step, titleBlock = TITLE_BLOCK } = options;
     const graph = buildGraph(
@@ -75,7 +70,6 @@ function exported(key, options = {}) {
     };
 }
 
-/** The text of every `<text>` in `svg`, tspans joined with a space. */
 const texts = (svg) =>
     [...svg.matchAll(/<text [^>]*>(.*?)<\/text>/g)].map(([, inner]) =>
         inner
@@ -84,7 +78,6 @@ const texts = (svg) =>
             .join(" "),
     );
 
-/** The title block's group in `svg`. */
 const titleBlockOf = (svg) =>
     svg.match(/<g data-title-block="">.*?<\/g><\/svg>$/)?.[0] ?? "";
 
@@ -508,10 +501,7 @@ describe("export-svg", () => {
 });
 
 describe("export-file", () => {
-    /**
-     * `body` with the page's canvas answering `measureText` the way Chrome
-     * does: the font's bounding box rounded to whole pixels at 100px.
-     */
+    /** Run `body` with the canvas's `measureText` answering as Chrome does: the font's box rounded at 100px. */
     const withCanvas = (body) => {
         const original = document.createElement;
         const sheets = document.styleSheets;

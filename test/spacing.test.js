@@ -1,8 +1,6 @@
 /**
- * `src/engine/geometry/spacing.ts`: the room an automatic layout makes for
- * its boundaries after Dagre (spec 7.1, 8). A boundary that comes closer
- * than the gap to a sibling boundary, or to an element it is not drawn
- * around, has everything past a line between them moved by the shortfall.
+ * Tests `src/engine/geometry/spacing.ts` (spec 7.1, 8): a boundary closer than the gap to a sibling
+ * or an outside element moves everything past a line between them by the shortfall.
  */
 
 import assert from "node:assert/strict";
@@ -11,17 +9,12 @@ import { importSrc, srcTest as test } from "./support/ts.js";
 const { spaceBoundaries } = await importSrc("engine/geometry/spacing");
 const { boundsOf } = await importSrc("engine/geometry/bounds");
 
-/** The padding the boundaries here keep round their children. */
 const PADDING = 10;
 const GAP = 50;
 
 const box = (x, y, width = 100, height = 100) => ({ x, y, width, height });
 
-/**
- * A `DeriveBoundaries` for `children` (boundary id → ids directly inside
- * it): the box round the children, `PADDING` out on every side, with no
- * label band.
- */
+/** A `DeriveBoundaries` for `children`: the box round them, `PADDING` out, with no label band. */
 const deriveFrom = (children) => (placed) => {
     const derived = new Map();
     const derive = (id) => {
@@ -45,7 +38,6 @@ const deriveFrom = (children) => (placed) => {
     return new Map([...derived].filter(([, b]) => b));
 };
 
-/** The parent of each child in `children`. */
 const parentOf = (children) =>
     new Map(
         Object.entries(children).flatMap(([id, inside]) =>
@@ -53,7 +45,6 @@ const parentOf = (children) =>
         ),
     );
 
-/** Run the pass over `elements` in the boundaries `children` describes. */
 const space = (elements, children, extra = {}) =>
     spaceBoundaries({
         elements: new Map(Object.entries(elements)),
@@ -73,7 +64,6 @@ const at = (spaced, id) => {
 /* ---------------------------------------------------------------- no-op */
 
 test("boundaries already the gap apart leave every element where it is", () => {
-    // A ends at 110, B starts at 160: exactly the gap.
     const elements = { a: box(0, 0), b: box(170, 0) };
     const spaced = space(elements, { A: ["a"], B: ["b"] });
     assert.deepEqual(at(spaced, "a"), { x: 0, y: 0 }, "a moved");
@@ -88,7 +78,6 @@ test("a view with no boundaries is left as it is, overlaps and all", () => {
 /* ---------------------------------------------------------------- moves */
 
 test("a sibling boundary too close is moved away by the shortfall", () => {
-    // A ends at 110 and B starts at 130: 30 short of the gap.
     const spaced = space(
         { a: box(0, 0), b: box(140, 0) },
         { A: ["a"], B: ["b"] },
@@ -115,7 +104,6 @@ test("two overlapping sibling boundaries end up the gap apart", () => {
 });
 
 test("a boundary too close to an element it is not drawn around moves it", () => {
-    // The element sits 20 below the boundary's bottom edge at 110.
     const spaced = space({ a: box(0, 0), e: box(0, 130) }, { A: ["a"] });
     assert.deepEqual(
         at(spaced, "e"),
@@ -160,7 +148,6 @@ test("everything wholly past the line moves, and nothing before it", () => {
 });
 
 test("the smaller move wins, whichever axis it is on", () => {
-    // B is down and to the right of A: 20 short across, 40 short down.
     const spaced = space(
         { a: box(0, 0), b: box(140, 80) },
         { A: ["a"], B: ["b"] },
@@ -222,7 +209,6 @@ test("nested boundaries crowding across their parents are spaced at the outermos
 /* ---------------------------------------------------------- termination */
 
 test("a pair no line separates is left as it is, and the pass ends", () => {
-    // B's elements sit on either side of e along both axes.
     const spaced = space(
         { b1: box(0, 0), e: box(150, 150), b2: box(300, 300) },
         { B: ["b1", "b2"] },
@@ -247,7 +233,6 @@ test("a row of crowded boundaries is spaced in one move each, never bringing two
             return derive(placed);
         },
     });
-    // Each step leaves 10 between elements; the gap plus both paddings is 70.
     for (let i = 1; i < count; i++)
         assert.equal(
             spaced.elements.get(`e${i}`).x - spaced.elements.get(`e${i - 1}`).x,

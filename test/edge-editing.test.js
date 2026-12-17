@@ -1,7 +1,6 @@
 /**
- * Editing edges (spec 12, ADR 19): where a double-click puts a vertex, where
- * a dragged label lands along its route, which side an edge-end drag picks
- * and the vertex that holds it, and the layout changes each gesture makes.
+ * Editing edges (spec 12, ADR 19): vertices, label drags, edge-end sides and the
+ * layout changes each gesture makes.
  */
 
 import assert from "node:assert/strict";
@@ -47,7 +46,6 @@ const graphOf = (workspace, key, edited) =>
 /* ------------------------------------------------------------- vertices */
 
 test("a double-click adds its vertex between the two points of the leg it splits", () => {
-    // Source end, two vertices, target end: three legs.
     const route = [
         { x: 0, y: 0 },
         { x: 100, y: 0 },
@@ -136,7 +134,6 @@ test("the vertex snaps to the side's middle within reach", () => {
 });
 
 test("the vertex stays out of the side's outer 10%, after snapping", () => {
-    // 10% of a 200-wide side is 20; of a 100-high side, 10.
     assert.deepEqual(sideVertex(BOX, "top", { x: 90, y: 40 }, 8), {
         x: 120,
         y: 80,
@@ -161,7 +158,6 @@ test("a vertex holds a side while it sits exactly 20 units out from it, within i
 
 /* -------------------------------------------------------------- changes */
 
-/** The first edge of Big Bank's Containers view between two elements. */
 const containers = (edited) => graphOf(STORED, "Containers", edited);
 
 test("a route change carries the fields it sets, as drawn before, and every element on a view's first change", () => {

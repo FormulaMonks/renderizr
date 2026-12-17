@@ -1,7 +1,6 @@
 /**
- * The React-free pieces of the React Flow engine: the header summary of a
- * workspace, the `onViewShown` replay and the canvas's `data-ready` gate. The
- * engine itself is exercised in Chrome by `test/e2e.test.js`.
+ * Tests the React-free pieces of the React Flow engine: the header summary, the `onViewShown` replay
+ * and the canvas's `data-ready` gate.
  */
 
 import assert from "node:assert/strict";
@@ -78,7 +77,6 @@ test("the canvas is ready only for the view it painted", () => {
 
 /* ------------------------------------------------------------------- fonts */
 
-/** A stand-in for `document.fonts` whose loads resolve with `faces`. */
 const fontSet = (faces) => {
     const loads = [];
     return {
@@ -90,7 +88,6 @@ const fontSet = (faces) => {
     };
 };
 
-/** Let every pending promise callback run. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test("the diagram is first drawn in the fallback stack, after the --font family", () => {

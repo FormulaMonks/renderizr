@@ -1,20 +1,6 @@
 /**
- * Render a page in headless Chrome and hand back the DOM it produced.
- *
- * The alternative — grepping the built bundle for strings — proves the
- * workspace was embedded and nothing about whether the document opens to
- * anything. This runs the real artifact in a real browser and reads the real
- * document out of it, which is the only way to catch a build that ships
- * perfectly and renders a blank page.
- *
- * `--dump-dom` prints the serialized document *after* scripts have run, which
- * is all that is needed and needs no protocol client, no WebSocket and no new
- * dependency. Chrome does not always exit once it has printed, so the process
- * is killed as soon as the document is complete.
- *
- * The same run logs every console message to stderr, which is how the
- * acceptance harness hears about warnings, and `--screenshot` saves the window
- * as a PNG for the contact sheet, all with the same one executable.
+ * Render a page in headless Chrome and hand back the DOM, console and screenshots it produced,
+ * which catches a build that ships and renders a blank page.
  */
 
 import { spawn } from "node:child_process";
@@ -38,12 +24,7 @@ const CANDIDATES = [
     "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
 ];
 
-/**
- * The first Chrome-shaped executable on this machine, or null.
- *
- * `RENDERIZR_NO_BROWSER=1` forces the null, which is how the skip path itself
- * gets exercised on a machine that does have a browser.
- */
+/** `RENDERIZR_NO_BROWSER=1` forces null, to exercise the skip path on a machine with a browser. */
 export function findChrome() {
     if (process.env.RENDERIZR_NO_BROWSER) return null;
 
@@ -61,13 +42,10 @@ export function findChrome() {
 
 const FLAGS = [
     "--headless=new",
-    // Headless defaults to 800x600, which is below the application's own
-    // 900px breakpoint: the sidebar would render as a <select> and the tests
-    // would be asserting the phone layout without meaning to.
+    // Headless defaults to 800x600, below the 900px breakpoint of the phone layout.
     "--window-size=1400,1000",
     "--disable-gpu",
-    // The sandbox needs privileges a CI container usually does not have, and
-    // the page being rendered is one this suite just built.
+    // The sandbox needs privileges a CI container usually lacks.
     "--no-sandbox",
     "--no-first-run",
     "--no-default-browser-check",
@@ -80,37 +58,18 @@ const FLAGS = [
     "--metrics-recording-only",
     "--mute-audio",
     "--disable-features=Translate,MediaRouter,OptimizationHints",
-    // Virtual time runs the page's timers as fast as they can be run, so the
-    // deferred first paint and the diagram's settle pass both happen at once
-    // rather than in real seconds.
     "--virtual-time-budget=8000",
-    // Every console message the page writes goes to stderr as a
-    // `:CONSOLE` line, which is how the acceptance harness hears about
-    // warnings and uncaught errors without a protocol client.
+    // The acceptance harness reads warnings from the `:CONSOLE` lines on stderr.
     "--enable-logging=stderr",
     "--v=0",
 ];
 
-/**
- * For a page built to need no network (`offline`): no host resolves but the
- * loopback `serveDirectory` listens on, so a page that reaches for the network
- * fails at once instead of loading something, or waiting on it. A pending
- * request holds virtual time still, and the page would never finish.
- */
+/** A pending request holds virtual time still, so every host but the loopback fails at once. */
 const OFFLINE_FLAGS = [
     "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
 ];
 
-/**
- * Remove the Chrome profile at `profile`, never throwing.
- *
- * Chrome's helper processes go on writing into the profile for a moment after
- * the browser process exits, whether it was killed or closed, so a recursive
- * remove races them and throws ENOTEMPTY on `<profile>/Default`. Node 22's
- * `rmSync` loses that race often on Linux, where it failed the browser tests
- * at the end of each one. Retry a few times, and never let cleanup fail a
- * run: a leftover directory under the OS temp root is not worth a red build.
- */
+/** Never throws: Chrome's helpers keep writing after it exits, so `rmSync` hits ENOTEMPTY on Linux. */
 function removeProfile(profile) {
     try {
         rmSync(profile, {
@@ -124,11 +83,6 @@ function removeProfile(profile) {
     }
 }
 
-/**
- * Run Chrome on `url` with `FLAGS` plus `extra`, and resolve with its stdout
- * and stderr once `isDone(stdout, stderr)` says the output is complete or
- * Chrome exits. Rejects if Chrome fails or takes longer than `timeout`.
- */
 function runChrome(chrome, url, extra, { timeout, isDone }) {
     const profile = mkdtempSync(join(tmpdir(), "renderizr-chrome-"));
 
@@ -165,8 +119,7 @@ function runChrome(chrome, url, extra, { timeout, isDone }) {
 
         child.stdout.on("data", (chunk) => {
             out += chunk;
-            // Chrome has printed everything it was asked for; it does not
-            // reliably exit afterwards, so stop waiting for it to.
+            // Chrome does not reliably exit after printing.
             if (isDone(out, err)) finish(null, { out, err });
         });
 
@@ -185,11 +138,7 @@ function runChrome(chrome, url, extra, { timeout, isDone }) {
 
 const documentComplete = (out) => out.trimEnd().endsWith("</html>");
 
-/**
- * The console messages in Chrome's stderr log, in order. Chrome writes each
- * as `[…:INFO:CONSOLE:12] "message", source: url (12)` (older builds put the
- * line number in parentheses), whatever the level it was logged at.
- */
+/** Chrome writes each as `[…:INFO:CONSOLE:12] "message", source: url (12)`, whatever its level. */
 export function consoleMessages(stderr) {
     const messages = [];
     for (const match of stderr.matchAll(
@@ -201,20 +150,8 @@ export function consoleMessages(stderr) {
 }
 
 /**
- * Load `url` and resolve with the serialized DOM, every console message the
- * page wrote while it loaded, and `elapsed`: the wall-clock milliseconds from
- * launching Chrome to the document arriving. Rejects if Chrome fails or takes
- * longer than `timeout`: two minutes by default, since a full run of the
- * suite starts many Chromes side by side. `flags` are extra Chrome switches for this run, such
- * as `--force-prefers-reduced-motion`.
- *
- * The page cannot time itself here. `--virtual-time-budget` fakes every clock
- * inside it, `performance.now()` and `Date.now()` alike, and skips the waits
- * on timers, so a page that took seconds can report milliseconds. `elapsed`
- * is read from Node's own clock instead, which virtual time does not touch.
- * It includes Chrome's own start: take `launchCost` off it for the page's
- * share. Chromes running beside it slow it down too, so time one page at a
- * time.
+ * `elapsed` comes from Node's clock, since virtual time fakes the page's, and includes
+ * Chrome's start: take `launchCost` off it, and time one page at a time.
  */
 export async function renderPage(
     chrome,
@@ -235,14 +172,9 @@ export async function renderPage(
     };
 }
 
-/** A page with nothing to load or run. */
 const BLANK_PAGE = "data:text/html,<!doctype html><title>blank</title>";
 
-/**
- * What `renderPage` spends on Chrome rather than on the page: the wall-clock
- * milliseconds to launch Chrome and dump a blank page. The least of `runs`,
- * since the first launch also pays for a cold disk cache.
- */
+/** The least of `runs`, since the first launch also pays for a cold disk cache. */
 export async function launchCost(chrome, { runs = 3 } = {}) {
     let least = Number.POSITIVE_INFINITY;
     for (let run = 0; run < runs; run++) {
@@ -254,10 +186,6 @@ export async function launchCost(chrome, { runs = 3 } = {}) {
     return least;
 }
 
-/**
- * Load `url` and save a PNG of the window to `path`, once virtual time has
- * run the page's timers out. `offline` is as for `renderPage`.
- */
 export async function screenshot(
     chrome,
     url,
@@ -272,23 +200,11 @@ export async function screenshot(
     ];
     await runChrome(chrome, url, extra, {
         timeout,
-        // Chrome says so on stderr once the file is written, and may then
-        // linger like it does after `--dump-dom`.
         isDone: (out, err) => /bytes written to file/.test(`${out}${err}`),
     });
 }
 
-/**
- * Start Chrome with the DevTools protocol on a pipe, for the few tests that
- * have to drive a page: drag with the mouse, press keys and read state back.
- * `--remote-debugging-pipe` talks NUL-separated JSON over file descriptors 3
- * (to Chrome) and 4 (from Chrome), so it needs no WebSocket and no new
- * dependency either.
- *
- * Resolves with `open(url)`, which opens a tab and hands back a `page` to
- * drive, and `close()`, which ends Chrome. `extraFlags` go to Chrome after
- * the usual ones, such as `--lang` to pin the page's locale.
- */
+/** The DevTools protocol over `--remote-debugging-pipe`: NUL-separated JSON on fds 3 and 4. */
 export async function openBrowser(chrome, { extraFlags = [] } = {}) {
     const profile = mkdtempSync(join(tmpdir(), "renderizr-chrome-"));
     const flags = FLAGS.filter(
@@ -325,10 +241,8 @@ export async function openBrowser(chrome, { extraFlags = [] } = {}) {
             else waiting.resolve(message.result);
         }
     });
-    // Chrome closes its end of the pipe as it exits, killed by `close` or
-    // not, and a read or write still on its way then fails with ECONNRESET
-    // or EPIPE: the calls still waiting fail with it, and nothing throws
-    // past the test.
+    // A pipe Chrome closes on exit fails with ECONNRESET or EPIPE; the
+    // waiting calls fail with it, and nothing throws past the test.
     const fail = (error) => {
         for (const { reject } of pending.values()) reject(error);
         pending.clear();
@@ -367,7 +281,6 @@ export async function openBrowser(chrome, { extraFlags = [] } = {}) {
             };
             return {
                 evaluate,
-                /** Wait until `expression` is truthy in the page, then return it. */
                 async waitFor(expression, timeout = 30_000) {
                     const until = Date.now() + timeout;
                     while (Date.now() < until) {
@@ -384,13 +297,8 @@ export async function openBrowser(chrome, { extraFlags = [] } = {}) {
                     }
                     throw new Error(`The page never got to ${expression}`);
                 },
-                /**
-                 * Wait until the ready canvas holds still: its box on screen
-                 * and the viewport's transform the same across two frames,
-                 * so a gesture lands where it was measured.
-                 */
+                /** Wait until the canvas holds still for two frames, so a gesture lands where it was measured. */
                 async settle(timeout = 30_000) {
-                    // A tab in the background gets no frames: bring it up.
                     await call("Page.bringToFront");
                     return this.waitFor(
                         `new Promise((done) => {
@@ -419,7 +327,6 @@ export async function openBrowser(chrome, { extraFlags = [] } = {}) {
                         timeout,
                     );
                 },
-                /** Click at `at` with `modifiers` held (DevTools bits). */
                 async click(at, modifiers = 0) {
                     for (const [type, buttons] of [
                         ["mouseMoved", 0],
@@ -435,10 +342,7 @@ export async function openBrowser(chrome, { extraFlags = [] } = {}) {
                             modifiers,
                         });
                 },
-                /**
-                 * Press at `from`, move in `steps` to `to` and release, with
-                 * `modifiers` held (DevTools bits).
-                 */
+                /** `modifiers` are DevTools bits, as for `click` and `press`. */
                 async drag(from, to, steps = 10, modifiers = 0) {
                     const mouse = (type, { x, y }, buttons) =>
                         call("Input.dispatchMouseEvent", {
@@ -464,7 +368,6 @@ export async function openBrowser(chrome, { extraFlags = [] } = {}) {
                     }
                     await mouse("mouseReleased", to, 0);
                 },
-                /** Double-click at `at`. */
                 async doubleClick(at) {
                     const mouse = (type, clickCount, buttons) =>
                         call("Input.dispatchMouseEvent", {
@@ -480,7 +383,6 @@ export async function openBrowser(chrome, { extraFlags = [] } = {}) {
                         await mouse("mouseReleased", clickCount, 0);
                     }
                 },
-                /** Press a key by its physical `code`, with `modifiers` (DevTools bits). */
                 async press(key, code, modifiers = 0) {
                     for (const type of ["rawKeyDown", "keyUp"])
                         await call("Input.dispatchKeyEvent", {
@@ -511,13 +413,7 @@ const CONTENT_TYPES = {
     ".woff2": "font/woff2",
 };
 
-/**
- * Serve `root` over HTTP on a free port.
- *
- * The multi-file build loads its bundle with `<script type="module">`, which a
- * browser refuses to do over `file:` — so testing that output at all means
- * serving it, exactly as a reader would.
- */
+/** A browser refuses `<script type="module">` over `file:`, so the multi-file build needs a server. */
 export async function serveDirectory(root) {
     const server = createServer((request, response) => {
         const path = decodeURIComponent(request.url.split("?")[0]);

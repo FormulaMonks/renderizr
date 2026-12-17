@@ -1,7 +1,6 @@
 /**
- * Selection and snapping in edit mode (spec 10.2, 11): the order a click,
- * a modifier-click and a marquee leave the selection in, and where a moving
- * box comes to rest, with the alignment guides it draws.
+ * Tests selection and snapping in edit mode (spec 10.2, 11): the selection a click, modifier-click
+ * or marquee leaves, and where a moving box rests, with its alignment guides.
  */
 
 import assert from "node:assert/strict";
@@ -41,7 +40,6 @@ for (const [name, moving, at, dx] of ALIGNMENTS)
 
 test("a box snaps top, middle or bottom on the y axis and draws a horizontal guide", () => {
     const { offset, guides } = snapBox(box(400, 123), [box(0, 100)], 8);
-    // Its top (123) is 2 short of the other's middle (125).
     assert.deepEqual(offset, { x: 0, y: 2 });
     assert.deepEqual(guides, [
         { from: { x: 0, y: 125 }, to: { x: 500, y: 125 } },
@@ -170,7 +168,6 @@ test("after a marquee the element nearest its starting corner comes first", () =
         "middle",
         "far",
     ]);
-    // Drawn from the bottom-right corner instead.
     assert.deepEqual(marqueeSelection([], ELEMENTS, rect, { x: 550, y: 500 }), [
         "far",
         "middle",

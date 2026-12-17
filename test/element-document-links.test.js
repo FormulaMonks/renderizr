@@ -1,10 +1,6 @@
 /**
- * `classifyLink` in `src/model/targets.ts`: element links, and Mermaid
- * flowchart nodes' links, that name an element's documents lead to them
- * (spec: _Element links and links between documents_). Structurizr's
- * `{workspace}/documentation/<name>…#<section>` and
- * `{workspace}/decisions/<path>#<id>` and Renderizr's own routes with a slug
- * path all land on the documentation scope they name.
+ * `classifyLink` in `src/model/targets.ts`: links that name an element's documents
+ * lead to them (spec: _Element links and links between documents_).
  */
 
 import assert from "node:assert/strict";
@@ -94,7 +90,6 @@ const workspace = () => ({
 
 const model = (json = workspace()) => new WorkspaceModel(json);
 
-/** Where `url` leads: its kind and query, or `undefined` for nowhere. */
 const leads = (m, url) => {
     const target = classifyLink(m, url);
     return target && `${target.kind} ${target.search ?? target.url}`;
@@ -200,7 +195,6 @@ test("a route to the decisions keeps a filter that names a documentation scope",
             "decisions page=adrs&filter=internet-banking-system/api-application",
         ],
         ["#/?page=adrs&filter=*", "decisions page=adrs&filter=*"],
-        // Mobile App carries no decisions, and nobody answers to the rest.
         [
             "#/?page=adrs&filter=internet-banking-system/mobile-app",
             "decisions page=adrs",
@@ -232,7 +226,6 @@ test("an unknown section or decision in a known documentation scope opens that s
             "#/?page=adrs&adr=internet-banking-system/api-application/9",
             "decisions page=adrs&adr=internet-banking-system/api-application/1",
         ],
-        // The workspace's own still open the page, as they always did.
         [
             "{workspace}/documentation#no-such-section",
             "documentation page=docs",
@@ -257,7 +250,6 @@ test("an unknown element opens the page's landing", () => {
             "documentation page=docs",
         ],
         ["{workspace}/decisions/Nobody#1", "decisions page=adrs"],
-        // An element that carries none of what the link names.
         [
             "{workspace}/documentation/Mainframe Banking System#01-context",
             "documentation page=docs",
@@ -299,12 +291,10 @@ test("a workspace with no documentation or no decisions in any scope makes the l
         [
             ["{workspace}/decisions/Internet Banking System#1", undefined],
             ["#/?page=adrs&adr=internet-banking-system/1", undefined],
-            // Structurizr's own page opens there, like any link.
             [
                 "https://structurizr.com/share/1/decisions/Internet%20Banking%20System#1",
                 "link https://structurizr.com/share/1/decisions/Internet%20Banking%20System#1",
             ],
-            // The documentation still leads where it did.
             [
                 "{workspace}/documentation/Mobile App#01-mobile",
                 "documentation page=docs",

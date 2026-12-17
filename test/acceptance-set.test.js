@@ -1,6 +1,6 @@
 /**
- * `test/support/acceptance.js`: how the acceptance set's workspaces are
- * prepared to build offline (spec 15.3). Here only what needs no browser; `test/acceptance.test.js` builds and draws the set itself.
+ * `test/support/acceptance.js`: preparing the acceptance set's workspaces to
+ * build offline (spec 15.3), with no browser.
  */
 
 import assert from "node:assert/strict";
@@ -18,14 +18,12 @@ after(() => rm(SCRATCH, { recursive: true, force: true }));
 const AWS_THEME =
     "https://static.structurizr.com/themes/amazon-web-services-2020.04.30/theme.json";
 
-/** Prepare a workspace with no model and `views`. */
 async function prepareWithViews(name, views) {
     const source = join(SCRATCH, `${name}.json`);
     await writeFile(source, JSON.stringify({ name, model: {}, views }));
     return prepareWorkspace({ name, source });
 }
 
-/** Prepare a workspace that uses the AWS theme and nothing else. */
 const prepareWithAwsTheme = (name) =>
     prepareWithViews(name, { configuration: { themes: [AWS_THEME] } });
 

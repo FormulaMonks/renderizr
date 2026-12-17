@@ -1,8 +1,6 @@
 /**
- * `src/engine/geometry/boundary.ts`: each boundary's box derived from its
- * children, deepest first, and its label band wrapped to the box's width
- * (spec 8, ADR 9). Text is measured by a stand-in for canvas `measureText`
- * whose widths are easy to work out by hand.
+ * `src/engine/geometry/boundary.ts`: each boundary's box from its children,
+ * deepest first, and its label band wrapped to the box's width (spec 8, ADR 9).
  */
 
 import assert from "node:assert/strict";
@@ -26,7 +24,6 @@ const { LINE_HEIGHT, METADATA_SCALE, NAME_GAP, NAME_SCALE, textSize } =
 const measure = (text, fontSize, bold) =>
     text.length * fontSize * (bold ? 0.6 : 0.5);
 
-/** Equal to within floating-point noise. */
 const near = (actual, expected, message) =>
     assert.ok(
         Math.abs(actual - expected) < 1e-9,

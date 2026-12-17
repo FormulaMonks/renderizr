@@ -1,7 +1,6 @@
 /**
- * `src/engine/react-flow/graph.ts`: the plain geometry the React Flow island
- * draws for a stored-layout view. The island itself is exercised in Chrome by
- * `test/e2e.test.js`.
+ * `src/engine/react-flow/graph.ts`: the geometry the React Flow island draws
+ * for a stored-layout view. `test/e2e.test.js` covers the island in Chrome.
  */
 
 import assert from "node:assert/strict";
@@ -37,7 +36,6 @@ test("elements sit at their stored top-left, at their style's size", () => {
             shape,
         })),
         [
-            // A Person keeps the 400×400 Structurizr gives it by default.
             {
                 id: "1",
                 x: 200,
@@ -164,10 +162,7 @@ test("a Dark scheme icon wins over the tile", () => {
 
 /* ------------------------------------------------------------------ shapes */
 
-/**
- * The fixture's context view plus one software system per `shape`, each
- * tagged so a style of its own gives it that shape at 450×300.
- */
+/** The fixture's context view plus one software system per `shape`, styled to it at 450×300. */
 const withShapes = (shapes) => {
     const json = structuredClone(FIXTURE);
     const [context] = json.views.systemContextViews;
@@ -294,7 +289,6 @@ test("an edge leaves the Person by its bottom and enters the system by its top",
     assert.equal(edge.id, "10");
     assert.equal(edge.sourceId, "1");
     assert.equal(edge.targetId, "2");
-    // Leaves the Person through its bottom, enters the system through its top.
     assert.equal(edge.source.y, 600);
     assert.equal(edge.target.y, 800);
     assert.equal(edge.color, "#707070");
@@ -303,7 +297,6 @@ test("an edge leaves the Person by its bottom and enters the system by its top",
 
 /* -------------------------------------------------------------- boundaries */
 
-/** The fixture's container view with its container placed at (300, 300). */
 const containers = (edit = () => {}) => {
     const json = structuredClone(FIXTURE);
     json.views.systemContextViews[1].elements.push({ id: "3", x: 300, y: 300 });
@@ -327,7 +320,6 @@ test("a software system with its containers in the view is a boundary derived ar
     assert.equal(boundary.id, "2");
     assert.equal(boundary.kind, "Element");
     assert.deepEqual(boundary.children, ["3"]);
-    // The system stores (200, 200); the box comes from the container.
     assert.equal(boundary.x, 250);
     assert.equal(boundary.y, 250);
     assert.equal(boundary.width, 550);
@@ -530,12 +522,9 @@ test("zoom limits follow the fitted scale until the reader moves", () => {
 });
 
 test("a resize never clamps the zoom of a reader who has moved", () => {
-    // Zoomed to 0.6, then the window grows and the fitted scale rises to 0.9.
     assert.deepEqual(zoomLimits(0.9, 0.6, true), { floor: 0.6, ceiling: 4 });
-    // Zoomed to 3.5, then the window shrinks and the fitted scale drops.
     assert.equal(zoomLimits(0.2, 3.5, true).ceiling, 4);
     assert.equal(zoomLimits(0.2, 6, true).ceiling, 6);
-    // Zooming out still stops at the fitted scale.
     assert.equal(zoomLimits(0.5, 1.2, true).floor, 0.5);
 });
 
@@ -581,7 +570,6 @@ const BIG_BANK = JSON.parse(
     ),
 );
 
-/** Every Big Bank view that draws elements: all of them automatic layouts. */
 const BIG_BANK_VIEWS = [
     "SystemLandscape",
     "SystemContext",
@@ -605,7 +593,6 @@ const contains = (outer, inner) =>
     inner.x + inner.width <= outer.x + outer.width &&
     inner.y + inner.height <= outer.y + outer.height;
 
-/** Pairs of elements in `graph` that share area. */
 const overlapping = (graph) => {
     const pairs = [];
     for (const [i, a] of graph.elements.entries())
@@ -614,7 +601,6 @@ const overlapping = (graph) => {
     return pairs;
 };
 
-/** Each element id with the ids of every boundary drawn around it. */
 const ancestorsIn = (graph) => {
     const parent = new Map();
     for (const boundary of graph.boundaries)
@@ -651,7 +637,6 @@ for (const key of BIG_BANK_VIEWS)
         assert.deepEqual(graph.placements, [], "nothing was unplaced");
     });
 
-/** Big Bank with every view's separations set to `separation`. */
 const bigBankSeparatedBy = (separation) => {
     const json = structuredClone(BIG_BANK);
     for (const view of Object.values(json.views).filter(Array.isArray).flat())
@@ -716,17 +701,13 @@ for (const separation of [300, 100, 50])
     });
 
 /**
- * The gaps between Big Bank's Containers ranks under upstream's renderer,
- * top to bottom, read off its Dagre call in Chrome: three rank separations
- * (one boundary level, which Dagre 1.1.8's nesting triples) plus the room it
- * keeps for the tallest label between them.
+ * The gaps between Big Bank's Containers ranks under upstream's renderer, read off
+ * its Dagre call in Chrome: three rank separations plus the tallest label.
  */
 const UPSTREAM_CONTAINERS_GAPS = [980, 951, 1010, 982];
 
-/** Big Bank's rank separation in its Containers view. */
 const CONTAINERS_RANK_SEPARATION = 300;
 
-/** One label line at Big Bank's relationship font size, 24 × 1.2. */
 const LABEL_LINE = 28.8;
 
 test("Big Bank's Containers ranks are one rank separation apart plus the room upstream keeps for their labels", () => {
@@ -767,9 +748,8 @@ test("Big Bank's Containers ranks are one rank separation apart plus the room up
 });
 
 test("a dynamic view's response steps rank the way upstream ranks them", () => {
-    // SignIn runs SPA → Sign In Controller → Security Component → Database
-    // and back. Upstream hands Dagre each response drawn back to the
-    // source, which puts the Database on the top rank.
+    // Upstream hands Dagre each SignIn response drawn back to its source, which
+    // puts the Database on the top rank.
     const graph = buildGraph(
         new WorkspaceModel(BIG_BANK),
         "SignIn",
@@ -851,8 +831,7 @@ test("an automatic layout's kept vertices are what the router routes through", (
 });
 
 test("a relationship ending at a boundary stays out of the layout", () => {
-    // Big Bank's Live deployment view has one, which is how today's renderer
-    // loses the whole layout: Dagre throws on it.
+    // Big Bank's Live deployment view has one, and Dagre throws on it.
     const model = new WorkspaceModel(BIG_BANK);
     const graph = buildGraph(model, "LiveDeployment", "light", LABELS);
     const boundaries = new Set(graph.boundaries.map((b) => b.id));
@@ -905,7 +884,6 @@ test("an unplaced element goes next to its neighbor and the rest stay put", () =
     const system = graph.elements.find((e) => e.id === "2");
 
     assert.deepEqual([system.x, system.y], [200, 800], "the system moved");
-    // One separation (300) below the system, centered on it.
     assert.deepEqual(
         [person.x, person.y],
         [200 + (450 - 400) / 2, 800 + 300 + 300],
@@ -931,18 +909,12 @@ test("an unplaced element is one separation away: the wider of the view's two", 
         );
         return graph.elements.find((e) => e.id === "1").y;
     };
-    // The system's bottom edge is at 800 + 300.
     assert.equal(placedWith(100, 250), 1100 + 250, "nodeSeparation is wider");
     assert.equal(placedWith(400, 120), 1100 + 400, "rankSeparation is wider");
 });
 
-/**
- * Two separations that differ, so the leave-one-out below places by the
- * wider one, not by a separation every Big Bank view happens to share.
- */
 const LEAVE_ONE_OUT_SEPARATIONS = { rankSeparation: 300, nodeSeparation: 120 };
 
-/** Big Bank with `key`'s separations set to `LEAVE_ONE_OUT_SEPARATIONS`. */
 const bigBankWithSeparations = (key) => {
     const json = structuredClone(BIG_BANK);
     const view = Object.values(json.views)
@@ -954,11 +926,8 @@ const bigBankWithSeparations = (key) => {
 };
 
 /**
- * #35's leave-one-out measurement through `buildGraph`: Big Bank's views,
- * with separations that differ, laid out and saved as stored layouts, each
- * element in turn sent back to (0,0) and placed again. With boundaries
- * derived around the rest, it lands on no element and inside no boundary it
- * does not belong to.
+ * Leave-one-out over Big Bank's views saved as stored layouts: each element in
+ * turn goes back to (0,0) and `buildGraph` places it again.
  */
 test("Big Bank leave-one-out through buildGraph: no overlaps, no foreign boundaries", () => {
     const problems = [];
@@ -1007,10 +976,6 @@ test("Big Bank leave-one-out through buildGraph: no overlaps, no foreign boundar
     assert.deepEqual(problems, []);
 });
 
-/**
- * The unplaced-elements fixture (spec 7.2), pinned so that each of its views
- * keeps showing the case it is named for.
- */
 const UNPLACED = JSON.parse(
     readFileSync(
         new URL("./__fixtures__/unplaced-elements.json", import.meta.url),
@@ -1019,13 +984,9 @@ const UNPLACED = JSON.parse(
 );
 
 const UNPLACED_CASES = [
-    // Nothing at (0,0): the stored layout is drawn as it is.
     { key: "StoredLayout", placements: [] },
-    // Mail goes below Shop, its only neighbor here, far enough for the
-    // 65.6-high label between them plus 20 either side (105.6), which is
-    // more than one separation (100). Ledger, placed next, relates to Mail
-    // and Payments: the slot right of Mail is the one nearest their
-    // centroid, as far as its 140-wide label to Mail plus 40.
+    // Mail goes below Shop, its only neighbor, past the 105.6 label gap. Ledger
+    // takes the slot right of Mail nearest its neighbors' centroid.
     {
         key: "PartlyUnplaced",
         placements: [
@@ -1033,11 +994,8 @@ const UNPLACED_CASES = [
             { id: "6", x: 730, y: 505.6 },
         ],
     },
-    // The slot right of the API is nearest Mail's neighbors, but it comes
-    // within 60 of the Shop boundary Mail is not inside; so does the slot
-    // left of Payments, pushed out by the label between them. Mail takes
-    // the next nearest, right of the Web App, as far as their 192.8-wide
-    // label plus 40.
+    // Slots nearer Mail's neighbors come within 60 of the Shop boundary, so Mail
+    // goes right of the Web App, past their 192.8-wide label plus 40.
     { key: "ForeignBoundary", placements: [{ id: "5", x: 782.8, y: 100 }] },
     // Walls cover every slot around the Hub, so the Stray goes one
     // separation right of the view, level with the Hub's center.
@@ -1060,7 +1018,6 @@ test("each unplaced element of the unplaced-elements fixture lands where its vie
     }
 });
 
-/** Every label in `graph` that covers an element, by edge and element. */
 const labelsOnElements = (graph) => {
     const covered = [];
     for (const edge of graph.edges)
@@ -1120,10 +1077,6 @@ test("in ForeignBoundary, Mail keeps 60 clear of the Shop boundary", () => {
 
 /* ---------------- routing (spec 10) */
 
-/**
- * The FixtureContext view with a Writer placed right of the Reader, changed
- * further by `change`, drawn.
- */
 function routedGraph(change) {
     const json = structuredClone(FIXTURE);
     json.model.people.push({
@@ -1146,7 +1099,6 @@ function routedGraph(change) {
     );
 }
 
-/** Add a relationship to the model and to the FixtureContext view. */
 const relate = (json, id, sourceId, destinationId) => {
     const all = [...json.model.people, ...json.model.softwareSystems];
     const source = all.find((element) => element.id === sourceId);
@@ -1193,7 +1145,6 @@ test("the routing mode comes from the view, then the style", () => {
 });
 
 test("an edge routes round the elements in its way", () => {
-    // The system moves between the Reader and the Writer.
     const graph = routedGraph((json) => {
         json.views.systemContextViews[0].elements[1].x = 700;
         json.views.systemContextViews[0].elements[1].y = 250;
@@ -1222,7 +1173,6 @@ test("a relationship with vertices is routed through them", () => {
 });
 
 test("jump comes from the view, then the style, and the later edge draws the jump-over", () => {
-    // Reader → system runs down the middle; Reviewer → Writer runs across it.
     const crossing = (json) => {
         json.model.people.push({
             id: "5",
@@ -1330,7 +1280,6 @@ test("a self-relationship is drawn as a loop, inside the view's bounds", () => {
     assert.ok(loop, "the loop is drawn");
     assert.equal(loop.sourceId, "4");
     assert.equal(loop.targetId, "4");
-    // Out of the top, back in by the right: the top-right corner.
     assert.ok(Math.min(...loop.route.map((p) => p.y)) < writer.y);
     assert.ok(
         Math.max(...loop.route.map((p) => p.x)) > writer.x + writer.width,
@@ -1349,7 +1298,6 @@ test("a self-relationship is drawn as a loop, inside the view's bounds", () => {
 
 /* ---------------- edge labels and line styling (spec 10.8, 10.10) */
 
-/** FixtureContext as a dynamic view whose relationships are `relationships`. */
 function dynamicGraph(relationships, change = () => {}, labels = LABELS) {
     const json = structuredClone(FIXTURE);
     const [context] = json.views.systemContextViews;
@@ -1365,7 +1313,6 @@ function dynamicGraph(relationships, change = () => {}, labels = LABELS) {
     );
 }
 
-/** The FixtureContext view drawn after `change`. */
 function contextGraph(change, scheme = "light", labels = LABELS) {
     const json = structuredClone(FIXTURE);
     change(json);
@@ -1401,7 +1348,6 @@ test("a dynamic view's label is its order, then the view's description, then the
         })),
         [
             { description: "1: Opens the site", technology: "[HTTPS]" },
-            // No description in the view: the relationship's own.
             { description: "2: Browses", technology: "[HTTPS]" },
         ],
         "each step's label parts",
@@ -1522,7 +1468,6 @@ const near = (actual, expected, message) =>
         `${message}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`,
     );
 
-/** The point `fraction` of the way along a route, by length. */
 function along(route, fraction) {
     const lengths = route
         .slice(1)
@@ -1637,7 +1582,6 @@ test("a label keeps clear of a boundary's label band", () => {
     }
 });
 
-/** The side of `box` nearest `point`: the one an edge end sits on. */
 function nearestSide(point, box) {
     const distances = {
         top: Math.abs(point.y - box.y),
@@ -1651,9 +1595,8 @@ function nearestSide(point, box) {
 }
 
 test("on the stored-layout Big Bank's Containers, the customer's edges enter the apps' tops and every label is clear", () => {
-    // Choosing sides by length plus axis-aligned bends sent both edges into
-    // the apps' sides, along their edges, 52 apart: neither label found a
-    // clear spot, and one covered the other and Mobile App (#72).
+    // Choosing sides by length sent both edges along the apps' sides, 52 apart,
+    // so one label covered the other and Mobile App (#72).
     const json = JSON.parse(
         readFileSync(
             new URL("./__fixtures__/big-bank-plc-stored.json", import.meta.url),
@@ -1667,8 +1610,6 @@ test("on the stored-layout Big Bank's Containers, the customer's edges enter the
         LABELS,
     );
     const byId = new Map(graph.elements.map((e) => [e.id, e]));
-    // 29 and 30: Personal Banking Customer to Single-Page Application (17)
-    // and to Mobile App (18).
     for (const [id, targetId] of [
         ["29", "17"],
         ["30", "18"],
@@ -1830,7 +1771,6 @@ test("an element carries the kind of each target it offers, and one with none ca
     const targets = (id) => graph.elements.find((e) => e.id === id).targets;
 
     assert.deepEqual(targets("1"), ["link", "link"]);
-    // The system drills down to FixtureContainers; FixtureContext is on screen.
     assert.deepEqual(targets("2"), ["view"]);
     assert.deepEqual(
         contextGraph((json) => {
@@ -1906,8 +1846,6 @@ test("only items with targets are in the focus order, top to bottom then left to
         json.model.people[0].relationships[0].url = "https://example.com/r";
     });
 
-    // The reader is at y 200, the edge's label between it and the system at
-    // y 800, which drills down.
     assert.deepEqual(
         graph.focusOrder.map(({ type, id }) => `${type}:${id}`),
         ["element:1", "edge:10", "element:2"],
@@ -1932,7 +1870,6 @@ test("focusing an item already on screen leaves the viewport alone", () => {
 
 test("focusing an off-screen item pans it into view without changing zoom", () => {
     const size = { width: 800, height: 600 };
-    // At zoom 2 the box spans 2000..2100 by -200..-100 on screen.
     const panned = panIntoView(
         { x: 0, y: -400, zoom: 2 },
         { x: 1000, y: 100, width: 50, height: 50 },
@@ -1940,7 +1877,6 @@ test("focusing an off-screen item pans it into view without changing zoom", () =
     );
 
     assert.equal(panned.zoom, 2);
-    // Its right edge lands 16 inside the right side, its top 16 below the top.
     assert.equal(1000 * 2 + panned.x + 100, 800 - 16);
     assert.equal(100 * 2 + panned.y, 16);
 });

@@ -1,10 +1,6 @@
 /**
- * `src/components/menu.ts` — the sidebar every page navigates with.
- *
- * It is the one component all three pages share, it renders two entirely
- * different shapes depending on the viewport, and it is where "the link does
- * nothing" bugs live. The tests drive it through the real DOM in
- * `support/dom.js`: clicks are dispatched, not simulated by calling handlers.
+ * Tests `src/components/menu.ts`, the sidebar every page shares, through the real DOM in
+ * `support/dom.js`: the tests dispatch clicks rather than call handlers.
  */
 
 import assert from "node:assert/strict";
@@ -16,7 +12,6 @@ const { default: Menu } = await importSrc("components/menu");
 
 const { document } = dom;
 
-/** The fixture tree: two sections, the first with two pages under it. */
 const items = () => [
     {
         id: "section:one",
@@ -187,8 +182,6 @@ test("selecting elsewhere clears the previous mark", () => {
 });
 
 test("a non-selectable entry reports the click but does not become the selection", () => {
-    // The documentation's "on this page" anchors: they scroll the page being
-    // read rather than navigating to another one.
     const menu = renderMenu([
         { id: "page:one", title: "Install" },
         { id: "heading:limits", title: "Limits", selectable: false },
@@ -314,7 +307,6 @@ test("the select shows the number before the title", () => {
     );
 });
 
-/** A badge naming `item`'s scope, or none for the workspace's own. */
 const scopeBadge = (item) => {
     if (!item.scope) return null;
     const badge = document.createElement("span");

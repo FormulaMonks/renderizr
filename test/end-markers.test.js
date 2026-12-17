@@ -1,9 +1,6 @@
 /**
- * End markers on Mermaid edges (spec: End markers): the marker set's
- * geometry in `src/engine/geometry/markers.ts`, the router's fit for them
- * (straight ends, line insets, jump-overs, spreading), the flowchart edges
- * that carry them, and their export. C4 edges keep their one arrowhead,
- * which `test/edge-routing.test.js` and `test/export-parity.test.js` hold.
+ * End markers on Mermaid edges (spec: End markers): the marker set, the router's
+ * fit for them, flowchart edges and export. C4 edges keep their one arrowhead.
  */
 
 import assert from "node:assert/strict";
@@ -42,7 +39,6 @@ const { estimateText } = await importSrc("engine/geometry/boundary");
 const { exportSvg } = await importSrc("engine/react-flow/export-svg");
 const { exportFrame } = await importSrc("engine/geometry/canvas");
 
-/** The SVG file export writes for `graph`. */
 const exported = (graph) =>
     exportSvg({
         graph,
@@ -68,7 +64,6 @@ const MARKERS = END_MARKERS.filter((marker) => marker !== "none");
 
 /* ------------------------------------------------------------ path reading */
 
-/** The points of SVG path data: every end point and control point. */
 function pointsOf(d) {
     const tokens = d.match(/[MLQCAZ]|-?\d+(?:\.\d+)?(?:e-?\d+)?/gi) ?? [];
     const points = [];
@@ -91,7 +86,6 @@ function pointsOf(d) {
     return points;
 }
 
-/** How many subpaths path data has. */
 const subpaths = (d) => (d.match(/M/g) ?? []).length;
 
 /* ------------------------------------------------------------ the set */
@@ -262,7 +256,6 @@ test("a hollow circle breaks the line: the line ends at its far edge and the mar
             { x: 1, y: 0 },
             t,
         );
-        // The piece of line from the circle's near edge up to the tip.
         assert.match(
             stroke,
             new RegExp(`M ${-(center - 6) * k} 0 L 0 0`),
@@ -351,7 +344,6 @@ function straightRun(route, end) {
         if (Math.abs(dx * uy - dy * ux) > EPSILON) break;
         run = dx * ux + dy * uy;
     }
-    // The straight run leaves along a box axis.
     assert.ok(Math.abs(ux) < EPSILON || Math.abs(uy) < EPSILON);
     return run;
 }

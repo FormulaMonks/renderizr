@@ -1,11 +1,6 @@
 /**
- * `src/components/theme.ts` and `src/storage.ts`.
- *
- * The theme is the one preference that has to survive being published as a
- * Claude artifact, where the document runs in an opaque-origin frame and
- * `localStorage` throws on contact. A preference that cannot be saved must
- * degrade to "not saved" and never to a blank page, so the failure is asserted
- * here rather than assumed.
+ * Tests `src/components/theme.ts` and `src/storage.ts`. In a Claude artifact `localStorage` throws,
+ * and a preference that cannot be saved must degrade to "not saved", never a blank page.
  */
 
 import assert from "node:assert/strict";
@@ -83,7 +78,6 @@ test("initTheme follows the system while the reader is on system", () => {
     dom.setColorScheme("dark");
     assert.equal(document.documentElement.dataset.theme, "dark");
 
-    // …and stops following once they have chosen for themselves.
     theme.setMode("light");
     dom.setColorScheme("light");
     dom.setColorScheme("dark");
@@ -109,7 +103,6 @@ test("a setting written is a setting read back", () => {
 });
 
 test("storage that throws on read reports no setting", () => {
-    // Exactly what an opaque-origin frame does.
     window.localStorage = {
         getItem() {
             throw new DOMException("denied");

@@ -1,7 +1,6 @@
 /**
- * "Calculate layout" (spec 15): the automatic layout's branch of the
- * geometry, run once on a stored-layout view, turned into a calculated
- * layout the edit session stores as one change.
+ * "Calculate layout" (spec 15): the automatic layout run once on a stored
+ * layout view, turned into one change the edit session stores.
  */
 
 import assert from "node:assert/strict";
@@ -38,7 +37,6 @@ const OPTIONS = {
     vertices: true,
 };
 
-/** Big Bank as stored, every view with coordinates and no automatic layout. */
 const STORED = read("big-bank-plc-stored.json");
 
 const graphOf = (workspace, key, edited) =>
@@ -51,7 +49,6 @@ const graphOf = (workspace, key, edited) =>
         edited,
     );
 
-/** Run "Calculate layout" with `options` on view `key` of `workspace`. */
 const calculate = (workspace, key, options, edited) => {
     const model = new WorkspaceModel(workspace);
     const graph = graphOf(workspace, key, edited);

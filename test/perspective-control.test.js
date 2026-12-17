@@ -1,9 +1,6 @@
 /**
  * `src/components/perspective-control.ts`: the view toolbar's perspective
- * button, after the label toggles. It opens the popup menu with "No
- * perspective" first and then the view's names, shows pressed with filled
- * binoculars while a perspective is on, and hides in a view that carries
- * none. `Alt+P` opens it, by physical key, outside text fields.
+ * button, its popup menu and its `Alt+P` key.
  */
 
 import assert from "node:assert/strict";
@@ -18,7 +15,6 @@ const {
 } = await importSrc("components/perspective-control");
 const { notation } = await importSrc("components/shortcuts");
 
-/** `Alt+P` as the platform writes it: `⌥P` on macOS. */
 const KEY = notation("Alt+P");
 
 const { document } = dom;

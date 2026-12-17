@@ -1,7 +1,6 @@
 /**
- * `src/engine/react-flow/hover.ts`: which element is under the pointer, the
- * edges it highlights, and the order they draw in. The island draws the halo; the
- * engine itself is exercised in Chrome by `test/e2e.test.js`.
+ * `src/engine/react-flow/hover.ts`: the element under the pointer, the edges
+ * it highlights and the order they draw in.
  */
 
 import assert from "node:assert/strict";

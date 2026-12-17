@@ -1,8 +1,5 @@
 /**
- * `test/support/large-landscape.js`: the large fixture of spec 15.3, item 4.
- * A system landscape view with 300 elements, 600 relationships and 20
- * groups, once laid out automatically and once with a stored layout, written
- * the same way on every run and committed as
+ * Tests `test/support/large-landscape.js`, the large fixture of spec 15.3, item 4, committed as
  * `test/__fixtures__/large-landscape.json`.
  */
 

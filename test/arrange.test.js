@@ -1,7 +1,6 @@
 /**
- * Arranging a selection in edit mode (spec 13): align, distribute and
- * nudge as pure geometry, and the one layout change each makes, with the
- * vertices of relationships whose two ends move alike.
+ * Arranging a selection in edit mode (spec 13): align, distribute and nudge,
+ * and the one layout change each makes.
  */
 
 import assert from "node:assert/strict";
@@ -21,12 +20,10 @@ const box = (id, x, y, width = 100, height = 50) => ({
     height,
 });
 
-/** The new top-left of each element `positions` moves, as a plain object. */
 const moved = (positions) => Object.fromEntries(positions);
 
 /* ------------------------------------------------------------------ align */
 
-// The reference element first, then two others of other sizes.
 const SELECTION = [
     box("ref", 100, 100, 100, 50),
     box("b", 300, 220, 80, 40),
@@ -34,17 +31,11 @@ const SELECTION = [
 ];
 
 const ALIGNMENTS = [
-    // Left edges on the leftmost, c's, at x = 50.
     ["left", { ref: { x: 50, y: 100 }, b: { x: 50, y: 220 } }],
-    // Centers on the reference's, at x = 150.
     ["center", { b: { x: 110, y: 220 }, c: { x: 90, y: 400 } }],
-    // Right edges on the rightmost, b's, at x = 380.
     ["right", { ref: { x: 280, y: 100 }, c: { x: 260, y: 400 } }],
-    // Top edges on the topmost, the reference's, at y = 100.
     ["top", { b: { x: 300, y: 100 }, c: { x: 50, y: 100 } }],
-    // Middles on the reference's, at y = 125.
     ["middle", { b: { x: 300, y: 105 }, c: { x: 50, y: 95 } }],
-    // Bottom edges on the bottommost, c's, at y = 460.
     ["bottom", { ref: { x: 100, y: 410 }, b: { x: 300, y: 420 } }],
 ];
 
@@ -114,7 +105,6 @@ test("distribute vertically equalizes the gaps from top to bottom", () => {
         ],
         "vertical",
     );
-    // 350 spanned, 130 tall in all: two gaps of 110.
     assert.deepEqual(moved(positions), { b: { x: 50, y: 160 } });
 });
 
@@ -128,7 +118,6 @@ test("distribute puts elements on whole units", () => {
         ],
         "horizontal",
     );
-    // 110 spanned, 40 wide in all: gaps of 23.33.
     assert.deepEqual(moved(positions), {
         b: { x: 33, y: 0 },
         c: { x: 67, y: 0 },
@@ -232,7 +221,6 @@ test("nudge moves every element of the selection by the step, with no snapping",
 
 /* ----------------------------------------------------- one layout change */
 
-/** A graph as `moveChange` reads it: elements, edges and the canvas. */
 const graph = (elements, edges = []) => ({
     layout: "stored",
     canvas: { width: 2000, height: 2000 },
@@ -248,7 +236,6 @@ const edge = (key, sourceId, targetId, vertices) => ({
     vertices,
 });
 
-/** An edited layout that places every element of `elements`. */
 const placed = (elements) => ({
     elements: Object.fromEntries(
         elements.map(({ id, x, y }) => [id, { x, y }]),
@@ -306,7 +293,6 @@ test("a move never lands an element on (0,0)", () => {
         placed(elements),
         new Map([["a", { x: 0, y: 0 }]]),
     );
-    // (5,0) is where it already was, so nothing moved.
     assert.equal(change, null);
 });
 

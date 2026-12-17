@@ -1,9 +1,6 @@
 /**
- * `src/perspective-address.ts`: the perspective a reader picks, held by the
- * address alone as `?perspective=<name>` beside `view`. A pick replaces the
- * history entry, a name the workspace lacks leaves the address with a
- * notice (silently after a crossing), the name stays across views, and a
- * shared link that opens a view carrying none of it says so once.
+ * `src/perspective-address.ts`: the address alone holds the perspective a
+ * reader picks, as `?perspective=<name>` beside `view`.
  */
 
 import assert from "node:assert/strict";
@@ -81,10 +78,6 @@ test("a crossing carries the perspective the address names into its search", () 
 
 /* ------------------------------------------------------------- following */
 
-/**
- * A follower on the fixture from the address `start`, recording the
- * notices it shows and every perspective it applies.
- */
 function follow(start, { crossed = false, opened = true } = {}) {
     const history = createMemoryHistory({ initialEntries: [start] });
     const notices = [];
@@ -267,7 +260,6 @@ test("entering and leaving edit mode keeps the name and applies nothing", () => 
     page.follower.stop();
 });
 
-/** The fixture with no perspective on anything. */
 function withoutPerspectives() {
     const workspace = JSON.parse(
         readFileSync(

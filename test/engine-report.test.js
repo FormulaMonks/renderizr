@@ -1,8 +1,6 @@
 /**
- * `src/engine/react-flow/report.ts` and `report-script.ts`: the engine report
- * the acceptance harness reads back from a built page (spec 15.1), and the
- * script element it travels in. What a real build writes is checked in Chrome
- * by `test/acceptance.test.js`.
+ * Tests `src/engine/react-flow/report.ts` and `report-script.ts`: the engine report the acceptance
+ * harness reads back from a built page (spec 15.1), and the script element it travels in.
  */
 
 import assert from "node:assert/strict";
@@ -71,7 +69,6 @@ test("the report lists every drawn edge with its ends and route", () => {
         ],
         "the reported edges differ from the drawn ones",
     );
-    // Leaves the Person through its bottom, enters the system through its top.
     assert.equal(
         report.edges[0].route[0].y,
         600,

@@ -1,15 +1,6 @@
 /**
- * The DSL pipeline against Structurizr's real tools (spec 19.3): a first
- * `export`, a layout save, a DSL change, and a `merge` that keeps the layout,
- * with `validate` run on every `workspace.json` the writer produced, so
- * Structurizr reads what edit mode writes.
- *
- * It needs Java and the tools, so it runs only with `STRUCTURIZR_CLI` set,
- * as the `structurizr` CI job sets it:
- *
- *     STRUCTURIZR_CLI="java -jar structurizr.war" pnpm test:structurizr
- *
- * `scripts/dsl-pipeline.test.js` covers the pipeline's timing with a stub.
+ * Tests the DSL pipeline against Structurizr's real tools (spec 19.3). Runs only with the tools:
+ * `STRUCTURIZR_CLI="java -jar structurizr.war" pnpm test:structurizr`.
  */
 
 import assert from "node:assert/strict";
@@ -31,7 +22,6 @@ const DSL = fileURLToPath(
 /** Where the moved element goes, far from anything the DSL places. */
 const MOVED = { x: 4321, y: 1234 };
 
-/** The tools' output, kept for a failure's message. */
 function sink() {
     let text = "";
     const stream = new Writable({
@@ -44,7 +34,6 @@ function sink() {
     return stream;
 }
 
-/** Fail unless Structurizr's `validate` reads `json`. */
 async function validate(dir, json, step) {
     const output = sink();
     const { code } = await runTools(COMMAND, ["validate", "-workspace", json], {
@@ -58,7 +47,6 @@ async function validate(dir, json, step) {
     );
 }
 
-/** The first stored-layout view that holds the person named `name`. */
 function viewHolding(workspace, name) {
     const person = workspace.model.people.find((p) => p.name === name);
     for (const views of Object.values(workspace.views)) {
@@ -93,13 +81,11 @@ test("a DSL session exports, saves, merges a DSL change and keeps the layout, wi
             output,
         });
 
-        // The first run exports: there is no workspace.json yet.
         assert.equal(await pipeline.run(), true, output.text());
         await validate(dir, "workspace.json", "the first export");
         const exported = JSON.parse(await readFile(json, "utf8"));
         const { view } = viewHolding(exported, "Customer");
 
-        // The author moves Customer, as the page saves it.
         const person = exported.model.people.find((p) => p.name === "Customer");
         await writer.save({
             version: versionOf(await readFile(json, "utf8")),
@@ -108,7 +94,6 @@ test("a DSL session exports, saves, merges a DSL change and keeps the layout, wi
         });
         await validate(dir, "workspace.json", "a layout save");
 
-        // The DSL changes, and the next run merges.
         const text = await readFile(dsl, "utf8");
         const changed = text.replace(
             '"Buys things online"',

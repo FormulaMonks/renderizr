@@ -1,14 +1,6 @@
 /**
- * Seeded synthetic decision sets for the decision graph's layout tests, the
- * same sets the decision graph prototype (map #129, `prototype/131-decision-
- * graph.html`) measured its caps and fallbacks on.
- *
- * Each decision may supersede or amend a recent decision still in force and
- * reference a few older ones, a few decisions become hubs others reference
- * more often, and every link is stated from one side or both, in the
- * wordings real ADR tools write. The generator draws from Mulberry32 in the
- * prototype's exact order, title picks included, so a seed gives the
- * prototype's set decision for decision.
+ * Seeded decision sets for the decision graph's layout tests, drawn in the exact order of
+ * the prototype (map #129) that measured its caps, so a seed gives the prototype's set.
  */
 
 import { random } from "./large-landscape.js";
@@ -69,14 +61,13 @@ const HOW = [
     "",
 ];
 
-/** Supersede wordings, as each side states them. */
 const SUPERSEDES = [
     ["Supercedes", "Superceded by"],
     ["Supersedes", "Superseded by"],
     ["Overrides", "Overridden by"],
     ["supersedes", "superseded by"],
 ];
-/** Reference wordings, as each side states them; most are unknown wordings. */
+/** Most are unknown wordings. */
 const REFERENCES = [
     ["References", "Referenced by"],
     ["Relates to", "Relates to"],
@@ -87,10 +78,7 @@ const REFERENCES = [
 
 const DAY = 864e5;
 
-/**
- * `count` decisions, nine days apart from 2019, with `referenceMean` the mean
- * number of references each decision makes.
- */
+/** `referenceMean` is the mean number of references each decision makes. */
 export function syntheticDecisions(count, referenceMean, seed) {
     const r = random(seed);
     const pick = (list) => list[Math.floor(r() * list.length)];

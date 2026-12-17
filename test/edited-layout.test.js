@@ -1,7 +1,6 @@
 /**
- * Edited layouts (spec 9, 10.1, ADR 18): the model lays a view's edited
- * layout over its stored one, the geometry draws it with boundaries and
- * routes worked out again, and a drag turns into one layout change.
+ * Tests edited layouts (spec 9, 10.1, ADR 18): the model lays one over the stored layout, the
+ * geometry draws it and a drag turns into one layout change.
  */
 
 import assert from "node:assert/strict";
@@ -101,7 +100,6 @@ test("merging layouts keeps every element and takes the later position", () => {
 
 /* ------------------------------------------------------- relationship keys */
 
-/** A dynamic view listing `relationships` between two people. */
 const dynamicWorkspace = (relationships) => ({
     model: {
         people: [
@@ -127,11 +125,6 @@ const dynamicWorkspace = (relationships) => ({
     },
 });
 
-/**
- * The vertices each listing of view "Dynamic" in `workspace` ends up with,
- * by its order, once `relationships` (key to vertices) is laid over it: by
- * the page, which draws them, and by the writer, which saves them.
- */
 function routesByOrder(workspace, relationships) {
     const layout = {
         relationships: Object.fromEntries(
