@@ -126,7 +126,7 @@ const THEMES = join(REPO_ROOT, "test/__fixtures__/themes");
  */
 const THEME_COPIES = new Map([
     [
-        "https://static.structurizr.com/themes/amazon-web-services-2020.04.30/theme.json",
+        "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/amazon-web-services-2020.04.30/theme.json",
         {
             theme: join(THEMES, "amazon-web-services-2020.04.30/theme.json"),
             icons: join(THEMES, "amazon-web-services-2020.04.30"),
