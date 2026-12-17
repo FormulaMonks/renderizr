@@ -131,8 +131,6 @@ pnpm exec biome check .            # what's wrong
 pnpm exec biome check --write .    # fix what can be fixed
 ```
 
-`pnpm lint:comments` reads its baseline, `scripts/lint/comments-baseline.txt`, of files whose long comments predate the check. A file may never gain one. Once you shorten some, `pnpm lint:comments --update` lowers its count; it never raises one.
-
 `biome ci` never writes. When the pre-commit hook rejects your change, run `check --write` on the offending file and `git add` it again. The section below spells out the recipe.
 
 ## Branches
