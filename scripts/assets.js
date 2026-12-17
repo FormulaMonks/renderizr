@@ -1,3 +1,8 @@
+/**
+ * Reads what a workspace names (themes, icons, images, the logo and the font)
+ * and folds it into the workspace, so the page needs no network.
+ */
+
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -28,15 +33,12 @@ const BROWSER_UA =
 
 export const isUrl = (value) => /^https?:\/\//i.test(value);
 
-/** Whether `value` is a `file:` URL. */
 const isFileUrl = (value) => /^file:/i.test(value);
 
 const DATA_URI = /^data:[^,]*?(;base64)?,/is;
 
-/** Whether `value` is a `data:` URI. */
 export const isDataUri = (value) => DATA_URI.test(value);
 
-/** The bytes a `data:` URI carries. */
 const decodeDataUri = (uri) => {
     const [head, base64] = DATA_URI.exec(uri);
     const data = uri.slice(head.length);
@@ -45,10 +47,8 @@ const decodeDataUri = (uri) => {
         : Buffer.from(decodeURIComponent(data), "utf8");
 };
 
-/** How long one remote theme, icon, image or logo may take to download. */
 export const DOWNLOAD_TIMEOUT_MS = 10_000;
 
-/** The bytes at `url`. Throws when it answers with an error or is too slow. */
 async function fetchBytes(url) {
     let response;
     try {
@@ -71,7 +71,6 @@ async function fetchBytes(url) {
     return Buffer.from(await response.arrayBuffer());
 }
 
-/** The bytes at `url`, a `file:` URL or a remote one. */
 const readBytes = (url) =>
     isFileUrl(url) ? readFile(fileURLToPath(url)) : fetchBytes(url);
 
@@ -84,24 +83,18 @@ const readSource = async (source) =>
 
 /* --------------------------------------------------------------- downloads */
 
-/** How long a failed download stands before a load tries it again. */
 export const RETRY_FAILED_MS = 60_000;
 
 /**
- * Every theme, icon and image this process downloaded, by URL: what it read
- * as, and when it failed. Edit mode loads the workspace again on every
- * save, so without these a theme with hundreds of icons would download them
- * all each time, and a save would wait on every one that fails.
+ * Edit mode loads the workspace again on every save: without these, a theme's
+ * icons would download each time, and a save would wait on each failure.
  */
 const downloads = new Map();
 
-/** Failures already warned about, so a remembered one doesn't warn again. */
+/** So a remembered failure doesn't warn again. */
 const reported = new WeakSet();
 
-/**
- * `read(url)`, run once per process. One that failed fails again at once
- * until `RETRY_FAILED_MS` passes, and then runs again.
- */
+/** Once per process; a failure stands for `RETRY_FAILED_MS`. */
 function download(url, read) {
     // A file on disk is read again on every load, so edit mode picks up an
     // edited theme with the next save.
@@ -122,18 +115,13 @@ function download(url, read) {
     return entry.value;
 }
 
-/**
- * How many downloads run at once. A theme can name hundreds of icons; asked
- * for all together, the last in line would spend their time limit waiting.
- */
+/** Asked for all at once, a theme's icons would time out waiting in line. */
 const PARALLEL_DOWNLOADS = 16;
 
 let running = 0;
 const queue = [];
 
-/** `read(url)` once fewer than `PARALLEL_DOWNLOADS` others are running. */
 async function inTurn(read, url) {
-    // A finished download hands its place straight to the next in line.
     if (running >= PARALLEL_DOWNLOADS) {
         await new Promise((start) => queue.push(start));
     } else {
@@ -148,12 +136,11 @@ async function inTurn(read, url) {
     }
 }
 
-/** Forget every download, so the next load fetches again. For tests. */
+/** For tests. */
 export function forgetDownloads() {
     downloads.clear();
 }
 
-/** Warn about `error` with `message`, unless an earlier load already did. */
 function warnOnce(error, message) {
     if (error && typeof error === "object") {
         if (reported.has(error)) return;
@@ -164,10 +151,7 @@ function warnOnce(error, message) {
 
 /* ------------------------------------------------------------------ images */
 
-/**
- * Sniff type and intrinsic size from the bytes, so a mislabeled extension
- * cannot produce a broken <img> or a wrong aspect ratio.
- */
+/** Sniffs from the bytes, since a mislabeled extension would break an <img>. */
 function describeImage(buffer) {
     if (buffer.length > 24 && buffer.readUInt32BE(0) === 0x89504e47) {
         return {
@@ -233,10 +217,7 @@ function describeImage(buffer) {
     throw new Error("Unrecognized image format");
 }
 
-/**
- * `svg` with every comment gone, removed again until none is left: removing
- * one can join the halves of another.
- */
+/** Removing one comment can join the halves of another. */
 function withoutComments(svg) {
     let previous;
     let current = svg;
@@ -251,11 +232,8 @@ function withoutComments(svg) {
 const EDITOR_NAMESPACES = "sodipodi|inkscape|rdf|cc|dc";
 
 /**
- * `svg` with every element in an editor namespace gone, with its children:
- * once the namespace's declaration goes, an element left behind (such as
- * Inkscape's `<sodipodi:namedview>`) makes the SVG invalid XML, and the
- * browser draws a broken image (#409). Removed again until none is left,
- * since one may sit inside another.
+ * Once its namespace goes, an element left behind makes the SVG invalid XML,
+ * and the browser draws a broken image (#409).
  */
 function withoutEditorElements(svg) {
     const paired = new RegExp(
@@ -313,9 +291,8 @@ export function toDataUri(buffer, mime) {
 const SVG_SCRIPT = /<script[\s>]|\son\w+\s*=/i;
 
 /**
- * The logo at `logo.source`, a path, a URL or a `data:` URI, as a data URI
- * with its sniffed size. Whatever the source, its type comes from its bytes,
- * an SVG carrying script is refused and an oversized one warns.
+ * Takes the type from the bytes whatever the source, refuses an SVG that
+ * carries script and warns about an oversized logo.
  */
 export async function loadLogo(logo) {
     if (!logo) return null;
@@ -352,11 +329,9 @@ export async function loadLogo(logo) {
 /* -------------------------------------------------------------------- font */
 
 const FACE_RE = /\/\*\s*([\w-]+)\s*\*\/\s*(@font-face\s*\{[^}]*\})/g;
-/** The woff2 URL in each `src: url(...)` of an `@font-face` rule. */
 const FACE_URL_RE = /url\((https:\/\/[^)]+)\)/g;
 const familyParam = (family) => family.trim().replace(/\s+/g, "+");
 
-/** The file name Google's CSS keeps in the cache. */
 const CSS_FILE = "fonts.css";
 
 function fontCandidates({ family, weights, italic }) {
@@ -380,7 +355,6 @@ function fontCandidates({ family, weights, italic }) {
         : [`${name}:wght@${min}..${max}`, `${name}:wght@${list}`, name];
 }
 
-/** Google's CSS for `font`, from the first candidate it answers, or `null`. */
 async function fetchFontCss(font) {
     for (const candidate of fontCandidates(font)) {
         const response = await fetch(
@@ -392,7 +366,6 @@ async function fetchFontCss(font) {
     return null;
 }
 
-/** The woff2 at `url`. Throws when Google answers with an error. */
 async function fetchFontFile(url) {
     const response = await fetch(url, {
         headers: { "User-Agent": BROWSER_UA },
@@ -405,11 +378,7 @@ async function fetchFontFile(url) {
     return Buffer.from(await response.arrayBuffer());
 }
 
-/**
- * `read()`'s bytes, kept at `path` in the cache: read from there when a run
- * already wrote them, and written there when it did not. With no cache
- * (`path` null), every call reads afresh.
- */
+/** With no cache (`path` null), every call reads afresh. */
 async function cached(path, read) {
     const kept = path && (await readCached(path));
     if (kept) return kept;
@@ -418,15 +387,11 @@ async function cached(path, read) {
     return bytes;
 }
 
-/**
- * A folder for the static faces of a run with no cache, removed when the
- * process exits.
- */
+/** Holds the static faces of a run with no cache until the process exits. */
 let scratchFaces = null;
 
 const scratchFacesDir = () => (scratchFaces ??= scratchDir("renderizr-fonts-"));
 
-/** What an `@font-face` rule declares: its style and its weight range. */
 function faceDeclaration(face) {
     const style = /font-style:\s*([\w-]+)/.exec(face)?.[1] ?? "normal";
     const [, low = "400", high] =
@@ -434,10 +399,7 @@ function faceDeclaration(face) {
     return { style, min: Number(low), max: Number(high ?? low) };
 }
 
-/**
- * The weights to pin a variable face declared over `min` to `max` at: the
- * ones `font` asks for inside the range, else the lightest it covers.
- */
+/** The weights `font` asks for in the range, else the lightest it covers. */
 function weightsToPin(font, { min, max }) {
     const asked = [
         ...new Set(
@@ -450,17 +412,14 @@ function weightsToPin(font, { min, max }) {
 }
 
 /**
- * The static TTFs of the woff2 `faces` of `font`, by subset, style and
- * weight, written in `dir` next to the woff2: a variable face pinned at
- * each weight it needs, a static one decompressed as it is, since resvg
- * reads TTF and OTF only. A face a run already wrote is kept.
+ * resvg reads TTF and OTF only, so this pins each variable face at the weights
+ * it needs and decompresses each static one. A face a run already wrote stays.
  */
 async function staticFaces(font, faces, woff2Of, dir) {
     const written = new Map();
     for (const { subset, face, url } of faces) {
         const declared = faceDeclaration(face);
         const name = cacheFileName(url, ".woff2");
-        // What an error from reading the face calls it.
         const label = `the ${font.family} ${subset} ${declared.style} face at ${url}`;
         let ttf;
         const decompressed = async () => {
@@ -492,10 +451,7 @@ async function staticFaces(font, faces, woff2Of, dir) {
     return [...written.values()];
 }
 
-/**
- * The face whose `hhea` the text sits on: the upright one nearest the
- * regular weight.
- */
+/** The upright face nearest the regular weight holds the text's `hhea`. */
 const metricsFace = (faces) =>
     [...faces].sort(
         (a, b) =>
@@ -504,16 +460,8 @@ const metricsFace = (faces) =>
     )[0];
 
 /**
- * `font` from Google Fonts: its faces embedded in `css` as `data:` URLs,
- * the static TTFs resvg draws with as `faces` (each a `file` with its
- * `subset`, `style` and `weight`), the `hhea` ascent and descent the text
- * sits on as `metrics`, and the `unicode-range` of every subset Google
- * serves the family in, fetched or not, as `ranges` (null for a subset
- * that declares none). Google's CSS, the woff2 and the TTFs are
- * cached in the nearest project above `cwd` (see `cacheRoot`); with no
- * project, every run fetches, and the TTFs live in a folder removed when
- * the process exits. `announce: false` leaves out the line that says
- * what the run embeds, for a font that only measures.
+ * `font` from Google Fonts: its faces embedded in `css`, the static TTFs
+ * resvg draws with, its `hhea` metrics and each subset's `unicode-range`.
  */
 export async function loadFont(
     font,
@@ -579,7 +527,6 @@ export async function loadFont(
     // run has to fetch anyway.
     if (entry && fresh) await writeCached(join(entry, CSS_FILE), css);
 
-    // Each `@font-face` rule once, however many URLs it names.
     const rules = [...new Set(faces.map(({ face }) => face))];
     const embedded = rules
         .map((face) =>
@@ -618,17 +565,12 @@ export async function loadFont(
 
 /* --------------------------------------------------------------- workspace */
 
-/**
- * The fields of an image view that hold its picture (spec 14). `IMAGE_FIELDS`
- * in `src/model/resolve-view.ts` names the same three for the engine.
- */
+/** `src/model/resolve-view.ts` names the same three (spec 14). */
 const IMAGE_FIELDS = ["content", "contentLight", "contentDark"];
 
 /**
- * `style` with its icon resolved against `themeUrl`. A published theme names
- * its icons relative to its own URL (`AWS-Cloud_light-bg.png`). Once
- * `inlineWorkspaceAssets` folds the theme in, nothing remains to resolve them
- * against.
+ * A published theme names its icons relative to its own URL, and once the
+ * theme folds into the workspace nothing remains to resolve them against.
  */
 function withThemeIcon(style, themeUrl) {
     const { icon } = style;
@@ -643,10 +585,7 @@ function withThemeIcon(style, themeUrl) {
     return { ...style, icon: new URL(icon, themeUrl).href };
 }
 
-/**
- * Where the `themes` entry `entry` lives: a remote URL as written, else a
- * path or relative URL resolved against `base`, the workspace file's URL.
- */
+/** `base` is the workspace file's URL. */
 function themeLocation(entry, base) {
     if (typeof entry !== "string" || isUrl(entry) || isFileUrl(entry)) {
         return entry;
@@ -656,28 +595,17 @@ function themeLocation(entry, base) {
         : new URL(entry, base).href;
 }
 
-/** The theme at `url`. */
 const readTheme = async (url) =>
     JSON.parse((await readBytes(url)).toString("utf8"));
 
-/** The image at `url` as a data URI. */
 async function readImage(url) {
     const buffer = await readBytes(url);
     return toDataUri(buffer, describeImage(buffer).mime);
 }
 
 /**
- * Themes, element icons and image views are all fetched by Structurizr's
- * own pages at runtime. A self-contained page cannot do
- * that, so every one of them is resolved here and folded into the
- * workspace. An image that cannot be inlined keeps its URL, and the engine
- * draws its placeholder.
- *
- * `base` is the URL of the workspace file. A theme that isn't a URL is a
- * path read against the workspace file's folder, the way the DSL reads
- * `theme <file>`, and its icons resolve against the theme file. Only a
- * workspace on disk reads files: a remote one can't pull a local theme or
- * icon into the page.
+ * A self-contained page cannot fetch themes, icons or images, so this folds
+ * them in; an image that fails keeps its URL and draws as a placeholder.
  */
 async function inlineWorkspaceAssets(workspace, base) {
     const views = workspace.views ?? {};
@@ -714,10 +642,8 @@ async function inlineWorkspaceAssets(workspace, base) {
             ),
         ),
     );
-    // Themes lay their styles under the workspace's own, in the order the
-    // workspace names them, so a later theme restyles a tag an earlier one
-    // styles, as Structurizr reads them. Each keeps `fromTheme`, so a
-    // provider style's catalog can rank between the two (ADR 34).
+    // Themes lay their styles under the workspace's own, in the order named, so a
+    // later theme restyles an earlier one's tag; `fromTheme` ranks catalogs (ADR 34).
     styles.elements = [
         ...loaded.flatMap((theme, index) =>
             (theme?.elements ?? []).map((style) => ({
@@ -743,7 +669,6 @@ async function inlineWorkspaceAssets(workspace, base) {
     }
 
     const remote = new Map();
-    /** The files on disk that could not be read, with their errors. */
     const unread = [];
     const collect = (value) => {
         if (typeof value === "string" && readable(value)) {
@@ -799,11 +724,7 @@ async function inlineWorkspaceAssets(workspace, base) {
     return workspace;
 }
 
-/**
- * Every element's name and every relationship in `model`, by id, wherever the
- * workspace JSON nests them: relationships live on their source element, at
- * any depth of containers, components and deployment nodes.
- */
+/** Relationships live on their source element, at any depth of the model. */
 function modelIndex(model) {
     const names = new Map();
     const relationships = new Map();
@@ -825,12 +746,8 @@ function modelIndex(model) {
 }
 
 /**
- * Refuse a workspace the engine could not draw (spec 13): a filtered view
- * whose base view is itself a filtered view, or a dynamic-view relationship
- * whose order isn't an integer (digits only, after trimming; spec 11). The
- * engine checks both again (`findViewError` in `src/model/filter.ts`) with
- * the same messages, and `test/view-types.test.js` and
- * `test/animation.test.js` fail if the two drift apart.
+ * Refuses a workspace the engine could not draw (spec 11, 13). `findViewError`
+ * in `src/model/filter.ts` checks both again with the same messages.
  */
 export function validateWorkspace(workspace) {
     const filtered = workspace.views?.filteredViews ?? [];
@@ -864,9 +781,6 @@ export function validateWorkspace(workspace) {
     }
 }
 
-/**
- * The text of the workspace at `source`, a URL or a path read against `cwd`.
- */
 export function readWorkspace(source, { cwd = process.cwd() } = {}) {
     return isUrl(source)
         ? fetch(source).then((response) => {
@@ -880,7 +794,6 @@ export function readWorkspace(source, { cwd = process.cwd() } = {}) {
         : readFile(resolve(cwd, source), "utf-8");
 }
 
-/** The workspace `raw` holds, read from `source`. Throws when it isn't JSON. */
 export function parseWorkspace(raw, source) {
     try {
         return JSON.parse(raw);
@@ -889,10 +802,6 @@ export function parseWorkspace(raw, source) {
     }
 }
 
-/**
- * The workspace at `source`, a URL or a path read against `cwd`, ready for
- * the site.
- */
 export async function loadWorkspace(source, { cwd = process.cwd() } = {}) {
     return prepareWorkspace(
         parseWorkspace(await readWorkspace(source, { cwd }), source),
@@ -900,10 +809,7 @@ export async function loadWorkspace(source, { cwd = process.cwd() } = {}) {
     );
 }
 
-/**
- * The URL of the workspace file at `source`, a URL or a path read against
- * `cwd`. Without a source, a file in `cwd`.
- */
+/** Without a source, a file in `cwd`. */
 function workspaceUrl(source, cwd) {
     if (source === undefined) {
         return pathToFileURL(join(cwd, "workspace.json")).href;
@@ -913,12 +819,7 @@ function workspaceUrl(source, cwd) {
         : pathToFileURL(resolve(cwd, source)).href;
 }
 
-/**
- * `workspace` ready for the site: checked, its documentation rendered, its
- * Mermaid diagrams read, and its themes, icons and images folded in. Changes
- * `workspace` and returns it. `source` is where the workspace came from, a
- * URL or a path read against `cwd`: its local themes are read against it.
- */
+/** Changes `workspace` in place and returns it. */
 export async function prepareWorkspace(
     workspace,
     { source, cwd = process.cwd() } = {},
@@ -927,10 +828,8 @@ export async function prepareWorkspace(
     // Every section and decision of every documentation scope, rendered to
     // HTML once for every mode (ADR 31). The page reads the HTML.
     await renderDocumentation(workspace);
-    // Before inlining, which leaves a Mermaid diagram's content alone rather
-    // than fetch its picture from the Mermaid server. A diagram that can't be
-    // drawn warns and the build finishes (spec: When a diagram can't be
-    // drawn).
+    // Before inlining, so a Mermaid diagram's picture never comes from the
+    // Mermaid server. One that can't be drawn only warns.
     for (const notice of readMermaidDiagrams(workspace)) {
         process.stderr.write(`warning: ${notice}\n`);
     }

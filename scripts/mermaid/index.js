@@ -1,17 +1,6 @@
 /**
- * Reads every image view that carries Mermaid source and gives it a plain
- * `mermaid` model the page draws as a Mermaid diagram (ADR 24): the source
- * comes from the content fields under `mermaid.url`, Mermaid's own parser
- * reads it, and `flowchart.js` turns the result into nodes, edges and
- * subgraphs, `erd.js` into entities and relationships, or `sequence.js` into participants and the sequence script. `loadWorkspace` runs it, so builds, `pnpm dev` and edit mode
- * all parse the same way.
- *
- * The image view stays where it is, so the drawer, `image <element>` links
- * and Structurizr's own shape are unchanged, and nothing enters the model.
- * A diagram that can't be drawn gets `mermaid.error`, which the page shows
- * in place of the canvas. Every other image view is left alone, with no
- * warning: a picture, inlined Mermaid and every Mermaid type Renderizr
- * doesn't draw.
+ * Gives every image view with Mermaid source a `mermaid` model the page draws
+ * (ADR 24). `loadWorkspace` runs it, so every entry point parses alike.
  */
 
 import { CONTENT_FIELDS, decodeMermaid } from "./decode.js";
@@ -22,13 +11,8 @@ import { readSequence } from "./sequence.js";
 import { readPalette, readSequencePalette } from "./styling.js";
 import { diagramError, Ignored, NotDrawnYet } from "./warnings.js";
 
-/**
- * The Mermaid types Renderizr draws, by the keyword their source opens with.
- * ERDs and sequence diagrams join as their slices land (spec: Build order).
- */
 const DRAWN = /^\s*(flowchart|graph|erDiagram|sequenceDiagram)\b/;
 
-/** The model kind of a source Renderizr draws, by its opening keyword. */
 const kindOf = (source) => {
     const keyword = opening(source);
     if (/^\s*erDiagram\b/.test(keyword)) return "er";
@@ -36,21 +20,16 @@ const kindOf = (source) => {
     return "flowchart";
 };
 
-/** What reads each kind's parsed `db` and config into the page's model. */
 const READERS = {
     flowchart: (db, _config, ignored) => readFlowchart(db, ignored),
     er: (db, _config, ignored) => readErd(db, ignored),
     sequence: readSequence,
 };
 
-/** Mermaid's YAML frontmatter, which the parser counts no lines of. */
+/** The parser counts no lines of the frontmatter. */
 const FRONTMATTER = /^\s*---\n[\s\S]*?\n---\s*\n/;
 
-/**
- * The keyword a source opens with, past its frontmatter, directives and
- * comments, without parsing it, so a source that fails to parse still says
- * whether it is a type Renderizr draws.
- */
+/** Parses nothing, so a source that fails to parse still says its type. */
 function opening(source) {
     const lines = source
         .replace(FRONTMATTER, "")
@@ -61,9 +40,6 @@ function opening(source) {
 }
 
 /**
- * The keyword naming a source's type (`flowchart`, `pie`, `classDiagram`…),
- * past its frontmatter, directives and comments, without parsing it.
- *
  * @param {string} source
  * @returns {string}
  */
@@ -72,16 +48,10 @@ export const mermaidKeyword = (source) =>
         .trim()
         .split(/[\s;:]/)[0];
 
-/**
- * The Mermaid source an image view's content fields agree on:
- * `{ source }`, `{ error }` when they carry Mermaid source but can't be
- * drawn from, or `undefined` when they carry none.
- */
 function sourceOf(view, mermaidUrl) {
     const filled = CONTENT_FIELDS.filter(
         (field) => typeof view[field] === "string" && view[field].trim(),
     );
-    // CRLF becomes LF first, so the frontmatter reads the same either way.
     const decoded = filled.map((field) => {
         const value = decodeMermaid(view[field], mermaidUrl);
         return typeof value === "string"
@@ -90,8 +60,7 @@ function sourceOf(view, mermaidUrl) {
     });
     if (decoded.every((value) => value === undefined)) return undefined;
     const sources = decoded.filter((value) => typeof value === "string");
-    // The source Renderizr draws may sit in any field, so the fields' order
-    // never decides whether the view draws.
+    // The fields' order never decides whether the view draws.
     const drawn = sources.find((source) => DRAWN.test(opening(source)));
     if (sources.length && !drawn) return undefined;
     const kind = drawn ? kindOf(drawn) : undefined;
@@ -105,10 +74,8 @@ function sourceOf(view, mermaidUrl) {
 }
 
 /**
- * The parser's message without Jison's noise: no context line, no caret,
- * no list of what it expected. The line counts from the top of `source`,
- * frontmatter included, where the parser counts from below it and puts an
- * early end on the line after the last.
+ * Drops Jison's noise. The line counts from the top of `source`; the parser
+ * counts from below the frontmatter.
  */
 export function parseErrorReason(error, source = "") {
     const message = String(error?.message ?? error);
@@ -139,7 +106,6 @@ export function parseErrorReason(error, source = "") {
         : `a parse error: ${detail}`;
 }
 
-/** The model `view` draws from, or `{ error }`; `undefined` for an ordinary image view. */
 function readView(view, configuration, warnings) {
     const mermaidUrl =
         view.properties?.["mermaid.url"] ??
@@ -157,9 +123,8 @@ function readView(view, configuration, warnings) {
     }
     const ignored = new Ignored();
     const config = parsed.config ?? {};
-    // The config opens the source, so its entries come first. A sequence
-    // diagram's palette and its warnings are its own (spec: Sequence
-    // diagrams), its participants' colors in participant order.
+    // The config opens the source, so its entries warn first (spec: Sequence
+    // diagrams).
     const palette =
         kind === "sequence"
             ? readSequencePalette(config, parsed.db.getActors().size, ignored)
@@ -181,12 +146,7 @@ function readView(view, configuration, warnings) {
     };
 }
 
-/**
- * Gives every image view in `workspace` that carries Mermaid source its
- * `mermaid` model, in place. Returns the notices to print, in view order
- * and one per diagram at most: the error of a diagram that can't be drawn,
- * or the ignored-styling warning of one that draws.
- */
+/** Sets `mermaid` in place and returns at most one notice per diagram. */
 export function readMermaidDiagrams(workspace) {
     const views = workspace.views ?? {};
     const configuration = views.configuration ?? {};

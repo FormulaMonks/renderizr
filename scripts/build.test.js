@@ -30,15 +30,8 @@ import {
 } from "./__fixtures__/helpers.js";
 
 /**
- * End-to-end: render the committed fixture workspace with the real CLI and
- * inspect what lands on disk.
- *
- * The fixture carries no themes and no remote icons, so a build makes no
- * network requests at all — these pass offline and produce the same bytes
- * every time.
- *
- * Each mode is built once and shared by the assertions below; a build takes a
- * couple of seconds.
+ * Renders the committed fixture with the real CLI and inspects what lands on
+ * disk. The fixture has no themes or remote icons, so the builds run offline.
  */
 
 const SCRATCH = await mkdtemp(join(tmpdir(), "renderizr-e2e-"));
@@ -55,10 +48,7 @@ const once = (body) => {
     };
 };
 
-/**
- * Poison `fetch` inside the CLI's process so the fixture builds below prove
- * they need no network, rather than merely not happening to use one here.
- */
+/** Poisons `fetch` in the CLI, so the builds prove they need no network. */
 const OFFLINE = {
     NODE_OPTIONS: [
         process.env.NODE_OPTIONS,
@@ -81,7 +71,6 @@ const build = async (name, args) => {
     return { out, ...result };
 };
 
-/** Run `node <args>` and report the exit status rather than throwing. */
 const runNode = (args) =>
     new Promise((resolve) => {
         execFile(process.execPath, args, (error, stdout, stderr) =>
@@ -100,7 +89,6 @@ const singleFile = once(() =>
     ]),
 );
 const based = once(() => build("based", ["--base", "/docs/"]));
-/** `--single-file` and nothing else: the page as Renderizr ships it. */
 const defaultSingleFile = once(() =>
     build("default-single", ["--single-file"]),
 );
@@ -151,29 +139,19 @@ test("index.html is titled after the workspace and links the built assets", asyn
     assert.match(html, /<div id="app"><\/div>/);
 });
 
+/* --------------------------------------------------- embedded in the bundle */
+
 /*
- * ------------------------------------------------------- embedding, not rendering
- *
- * The assertions in this section are substring searches against a minified
- * chunk. They establish one thing only: the data reached the bundle. They say
- * nothing about whether the application renders it, and they would still pass
- * against an SPA that threw on boot — so they are named for what they check.
- *
- * What the build renders of the documentation is covered by the unit tests
- * in `documentation.test.js`, `test/markdown.test.js`,
- * `test/markdown-alerts.test.js` and `test/asciidoc.test.js`, and what the
- * pages do with it by `test/docs.test.js` and `test/adrs.test.js`.
+ * These only prove the data reached the bundle; the unit tests for the
+ * Markdown, the documentation and the pages check what happens to it.
  */
 
 /**
- * `code` with each string the build broke across lines to keep them short
- * joined again, as it reads once evaluated: the minifier ends a line inside
- * a string with a backslash, and `scripts/short-lines.js` writes a literal
- * as `"one"+⏎"two"`.
+ * The minifier ends a line inside a string with a backslash, and
+ * `scripts/short-lines.js` writes a literal as `"one"+⏎"two"`.
  */
 const unbroken = (code) => code.replace(/\\\n|"\+\n"/g, "");
 
-/** The entry chunk, which is where the embedded workspace ends up. */
 const entryChunk = async (out) => {
     const dir = join(out, "assets");
     const files = await readdir(dir);
@@ -243,7 +221,6 @@ test("the ADR and documentation pages are shipped in a chunk of their own", asyn
     assert.ok(chunk, `no documentation chunk in ${assets.join(", ")}`);
     const code = await readFile(join(out, "assets", chunk), "utf-8");
     const entry = await entryChunk(out);
-    // The decision graph's dot marks, and the documentation pager.
     for (const marker of DOCS_MARKERS) {
         assert.ok(unbroken(code).includes(marker), `${chunk} lacks ${marker}`);
         assert.ok(!entry.includes(marker), `the entry chunk holds ${marker}`);
@@ -291,9 +268,8 @@ test("the React Flow engine reaches the entry chunk, and the vendored renderer d
 });
 
 test("the entry chunk is a syntactically valid ES module", async () => {
-    // A grep for an embedded string passes against a bundle that is broken
-    // JavaScript. Parsing it does not: `node --check` runs the real parser
-    // over the whole chunk, minifier output and all.
+    // A grep passes against a bundle that is broken JavaScript; `node --check`
+    // parses the whole chunk.
     const code = await entryChunk(await multiFile().then(({ out }) => out));
     const path = join(SCRATCH, "entry-chunk.mjs");
     await writeFile(path, code);
@@ -340,7 +316,6 @@ test("a single-file build writes index.html and nothing else", async () => {
     assert.deepEqual(await readdir(out), ["index.html"]);
 });
 
-/** Nothing in `html` can start a request: the self-containment property. */
 const assertSelfContained = (html) => {
     // Bundled JavaScript is full of strings that look like markup, so the
     // question is only answerable of the document with its code emptied out.
@@ -357,7 +332,6 @@ const assertSelfContained = (html) => {
     );
     assert.ok(!/<img[^>]*src=["']?https?:/i.test(skeleton));
 
-    // And nothing anywhere in the file can start a request on its own.
     assert.ok(
         !/url\(\s*["']?https?:/i.test(html),
         "a stylesheet fetches a remote asset",
@@ -367,10 +341,8 @@ const assertSelfContained = (html) => {
         "a stylesheet @imports a URL",
     );
 
-    // The property, not a tag census: nothing left in the document may name
-    // something to go and get. Counting elements would make this test fail
-    // the day an inline theme script is added, for a reason that has nothing
-    // to do with self-containment.
+    // Checks the property: a count of elements would fail the day an inline
+    // theme script lands, for a reason unrelated to self-containment.
     for (const { attribute, value } of assetReferences(skeleton)) {
         assert.ok(
             value.startsWith("#") || value.startsWith("data:"),
@@ -385,11 +357,8 @@ test("the single file is genuinely self-contained", async () => {
 });
 
 test("the self-containment check can actually fail", () => {
-    // `assetReferences` is asked a question the real output answers with
-    // silence — there are no references left to inspect. This is the control:
-    // the same machinery, over a document that is not self-contained, has to
-    // find every one of them, and the skeleton has to keep the attributes that
-    // carry the evidence.
+    // The control: over a document that is not self-contained, the same
+    // machinery finds every reference, so their absence above means something.
     const bad = htmlSkeleton(
         "<html><head>" +
             '<link rel="stylesheet" href="https://fonts.googleapis.com/css">' +
@@ -468,7 +437,6 @@ test("the logo is inlined into the single file as a data URI", async () => {
 
 const ENTERPRISE = join(REPO_ROOT, "test/__fixtures__/enterprise");
 
-/** Build the enterprise fixture, a set, into `name` with `args`. */
 const buildSet = async (name, args) => {
     const out = join(SCRATCH, name);
     const result = await runCli([ENTERPRISE, "--out", out, ...args], {
@@ -484,7 +452,6 @@ const buildSet = async (name, args) => {
 const multiFileSet = once(() => buildSet("set-multi", []));
 const singleFileSet = once(() => buildSet("set-single", ["--single-file"]));
 
-/** The workspace files of the enterprise fixture besides the landscape's. */
 const SET_FILES = ["orders.json", "payments.json", "storefront.json"];
 
 test("a set's build writes one JSON file per software system scoped workspace, named after its slug", async () => {
@@ -546,16 +513,12 @@ test("--single-file inlines every workspace of a set into the one file", async (
 
 /* -------------------------- a set whose elements carry documentation scopes */
 
-/**
- * A set whose only documentation and decisions sit on the Payments software
- * system, in the workspace scoped to it.
- */
+/** Only its Payments software system carries documentation and decisions. */
 const DOCUMENTED_SET = join(
     REPO_ROOT,
     "test/__fixtures__/enterprise-documentation",
 );
 
-/** Build `DOCUMENTED_SET` into `name` with `args`. */
 const buildDocumentedSet = async (name, args) => {
     const out = join(SCRATCH, name);
     const result = await runCli([DOCUMENTED_SET, "--out", out, ...args], {
@@ -604,7 +567,6 @@ test("a set whose only documentation sits on a software system scoped workspace'
 
 /* ---------------------------------------------------------------- --artifact */
 
-/** Render `workspace` with `--artifact` into `name`, offline. */
 const buildArtifact = async (name, workspace, args = []) => {
     const out = join(SCRATCH, name);
     const result = await runCli(
@@ -625,11 +587,9 @@ const bigBankArtifact = once(() =>
     buildArtifact("artifact-big-bank", BIG_BANK),
 );
 
-/** The manifest an `--artifact` build wrote into `out`. */
 const manifestOf = async (out) =>
     JSON.parse(await readFile(join(out, "manifest.json"), "utf-8"));
 
-/** The runtime files a manifest lists. */
 const runtimeOf = (manifest) =>
     manifest.files.filter((file) => file.layer === "runtime");
 
@@ -705,9 +665,8 @@ test("two --artifact renders of different workspaces write byte-identical runtim
 });
 
 /**
- * Renderizr as `npx` installs it: the package's files inside another
- * `node_modules`, beside its dependencies. The dependencies come from a link
- * to the repository's own, so the copy builds offline.
+ * Renderizr as `npx` installs it, inside another `node_modules`; a link to
+ * the repository's own dependencies lets the copy build offline.
  */
 const npxInstall = once(async () => {
     const install = join(SCRATCH, "npx");
@@ -737,7 +696,6 @@ test("--artifact writes renderizr.js when npx installs Renderizr under node_modu
         `build failed:\n${result.stdout}\n${result.stderr}`,
     );
 
-    // The same runtime as the build from the repository, byte for byte.
     const { out: repoOut } = await emptyArtifact();
     assert.deepEqual(
         runtimeOf(await manifestOf(out)),
@@ -823,10 +781,7 @@ test("no file of an --artifact build references a network asset", async () => {
 
 /* ------------------------------------------------------- --artifact branding */
 
-/**
- * Like `OFFLINE`, with Google Fonts stubbed: the branding fixture names a
- * font, and this embeds one without going out to the network.
- */
+/** Like `OFFLINE`, with Google Fonts stubbed for the branding fixture. */
 const STUBBED_FONTS = {
     NODE_OPTIONS: [
         process.env.NODE_OPTIONS,
@@ -836,7 +791,6 @@ const STUBBED_FONTS = {
         .join(" "),
 };
 
-/** Render `workspace` with `--artifact` into `name`, with fonts stubbed. */
 const buildBrandedArtifact = async (name, workspace, args = []) => {
     const out = join(SCRATCH, name);
     const result = await runCli(
@@ -855,7 +809,6 @@ const brandedArtifact = once(() =>
     buildBrandedArtifact("artifact-branded", BRANDING),
 );
 
-/** The `workspace.json` an `--artifact` build wrote into `out`. */
 const payloadOf = async (out) =>
     JSON.parse(await readFile(join(out, "workspace.json"), "utf-8"));
 
@@ -997,11 +950,9 @@ test("--help describes --artifact", async () => {
 
 /* ------------------------------------------------------- --artifact, a set */
 
-/** Render the set in `from` with `--artifact` into `name`, offline. */
 const buildArtifactSet = (name, from = ENTERPRISE) => buildArtifact(name, from);
 const artifactSet = once(() => buildArtifactSet("artifact-set"));
 
-/** Each file the manifest in `out` lists, by path, with its hash. */
 const hashesOf = async (out) =>
     Object.fromEntries(
         (await manifestOf(out)).files.map(({ path, sha256 }) => [path, sha256]),
@@ -1026,7 +977,6 @@ test("--artifact renders a set as workspace.json for the landscape scoped worksp
     ]);
     assert.ok(landscape.crossings.length > 0, "the landscape crosses nowhere");
 
-    // Each payload carries its own workspace and branding.
     const payments = JSON.parse(
         await readFile(join(out, "payments.json"), "utf-8"),
     );
@@ -1117,24 +1067,18 @@ const ARCHITECTURE = join(REPO_ROOT, "architecture/workspace.json");
 const architectureArtifact = once(() =>
     buildBrandedArtifact("artifact-architecture", ARCHITECTURE),
 );
-/** The fixture workspace, with documentation and decisions of its own. */
 const fixtureArtifact = once(() =>
     buildArtifact("artifact-fixture", WORKSPACE),
 );
 
-/** The documentation runtime's file. */
 const DOCS_RUNTIME = "renderizr-docs.js";
 
-/**
- * Text only the documentation stack holds: the decision graph's dot marks
- * and the documentation pager.
- */
+/** The decision graph's dot marks and the documentation pager. */
 const DOCS_MARKERS = ['data-mark="dot"', "docs-pager"];
 
 /**
- * Text only markdown-it and highlight.js hold: markdown-it's name and its
- * setext heading rule, and highlight.js's language registry. Both render
- * documentation in the build, so no file of the page carries them.
+ * markdown-it's name and setext heading rule, and highlight.js's language
+ * registry: both render documentation in the build (ADR 31).
  */
 const RENDERER_MARKERS = ["markdown-it", "lheading", "registerLanguage"];
 
@@ -1267,18 +1211,12 @@ test("--artifact writes the same runtime for a workspace with documentation as f
 
 /* --------------------------------------------------------------- short lines */
 
-/**
- * The longest line any file may hold outside a data URI: twice the 400
- * characters the minifier aims for, since it breaks a line at the first
- * place it can once the line passes them.
- */
+/** Twice the minifier's 400, since it breaks a line only once past them. */
 const LONGEST_LINE = 800;
 
 /**
- * The lines of `text` longer than `LONGEST_LINE` once data URIs are gone,
- * and in a JSON file `json`, once its strings are empty: JSON cannot break
- * a string across lines, and the workspace's own strings, such as
- * Structurizr's `structurizr.dsl` property, can be any length.
+ * Ignores data URIs and, in JSON, strings: JSON cannot break a string, and a
+ * workspace's own strings, such as `structurizr.dsl`, can be any length.
  */
 const longLines = (text, { json = false } = {}) =>
     text
@@ -1397,9 +1335,8 @@ test("the binary prints its usage and exits 0 for --help", async () => {
 
     assert.equal(code, 0);
     assert.match(stdout, /Renderizr: render a Structurizr workspace/);
-    // The usage line has to name the binary package.json actually installs —
-    // `bin` declares only `renderizr`, so `build` would send the reader to a
-    // command that is not on their PATH.
+    // `bin` declares only `renderizr`, so `build` would name a command that is
+    // not on the reader's PATH.
     assert.match(stdout, /renderizr <workspace\.json\|url> \[options\]/);
     assert.doesNotMatch(stdout, /^\s{2}build </m);
 });
@@ -1444,13 +1381,7 @@ test("RENDERIZR_ENGINE_REPORT=1 builds the engine report into the page", async (
 
 /* ---------------------------------------------------- no edit-mode code */
 
-/**
- * Strings only edit mode's page code carries: the session token's storage
- * key, the pencil's reason on an automatic-layout view, the classes of Done
- * and of the link to a base view's editing route, the save endpoint and its
- * token header, the save status, the leave dialog, the
- * alignment guides, the align buttons and the "Keyboard shortcuts" dialog.
- */
+/** Strings only edit mode's page code carries. */
 const EDIT_MODE_MARKERS = [
     "renderizr:session-token",
     "This view uses automatic layout",
@@ -1465,7 +1396,6 @@ const EDIT_MODE_MARKERS = [
     "close-shortcuts",
 ];
 
-/** Every JavaScript and HTML file a build wrote under `out`, as one string. */
 const builtOutput = async (out) => {
     const files = await readdir(out, { recursive: true });
     const texts = await Promise.all(
@@ -1492,10 +1422,7 @@ test("no edit-mode code reaches a build's output", async () => {
     }
 });
 
-/**
- * Strings only `pnpm dev`'s page code carries: the set error's event and
- * what the page says about it (spec 264).
- */
+/** Strings only `pnpm dev`'s page code carries (spec 264). */
 const DEV_SET_MARKERS = [
     "renderizr:set-error",
     "The page keeps the last set that did",
@@ -1542,8 +1469,7 @@ test("the edit-mode markers are in the page when edit mode is compiled in", asyn
 });
 
 /**
- * Strings only the generated Mermaid parser carries: Jison's error text, a
- * flowchart lexer token and js-yaml's license line. Minifying keeps string
+ * Strings only the generated Mermaid parser carries. Minifying keeps string
  * literals, so a page that bundled the parser would carry them.
  */
 const MERMAID_PARSER_MARKERS = [
@@ -1580,10 +1506,7 @@ test("the Mermaid parser runs in the build and never reaches the page (ADR 24)",
 
 /* ------------------------------------------------------------------ Preact */
 
-/**
- * Strings only React DOM's production build carries: the link its minified
- * errors point to and the name of its internals. Preact carries neither.
- */
+/** Strings only React DOM's production build carries. */
 const REACT_MARKERS = [
     "react.dev/errors",
     "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
@@ -1617,20 +1540,12 @@ test("package.json depends on Preact in place of React", async () => {
 /* --------------------------------------------------- the single-file budget */
 
 /**
- * The single file as the fixture workspace renders it with the default flags,
- * in bytes: `index.html` with every asset inlined, the one file
- * `--single-file` writes, measured once the page ran on Preact in place of
- * React (ADR 28), which took about a fifth off it. The budget covers only
- * what Renderizr ships, so it leaves out the logo, fonts and imagery a user
- * may add. The page's code makes up nearly all of it; the fixture workspace
- * adds a few kilobytes.
+ * The fixture's `--single-file` page on Preact (ADR 28), every asset inlined;
+ * it leaves out the logo, fonts and imagery a user may add.
  */
 const SINGLE_FILE_BYTES = 758_408;
 
-/**
- * The single file's measured size plus 10%: past it, the page grows more
- * than planned.
- */
+/** Past 10% over the measured size, the page grows more than planned. */
 const SINGLE_FILE_BUDGET_BYTES = Math.floor(SINGLE_FILE_BYTES * 1.1);
 
 test("a default --single-file build stays within its measured size plus 10%", async () => {
@@ -1646,22 +1561,14 @@ test("a default --single-file build stays within its measured size plus 10%", as
 /* ---------------------------------------------------- the --artifact budget */
 
 /**
- * The runtime `--artifact` writes, in bytes: `renderizr.js`,
- * `renderizr-vendor.js` and `renderizr.css` together, measured once the page
- * ran on Preact (ADR 28) and the documentation stack moved to
- * `renderizr-docs.js`. It is the same for every workspace at a version, so
- * any fixture measures it.
+ * `renderizr.js`, `renderizr-vendor.js` and `renderizr.css` together, the same
+ * for every workspace at a version, measured on Preact (ADR 28).
  */
 const RUNTIME_BYTES = 536_716;
 
-/**
- * `renderizr-docs.js`, in bytes: the documentation and decision pages and
- * the decision graph, measured once markdown-it and highlight.js moved into
- * the build (ADR 31) and Temml's stylesheet and font joined the pages.
- */
+/** Measured once markdown-it and highlight.js moved into the build (ADR 31). */
 const DOCS_RUNTIME_BYTES = 56_135;
 
-/** Each part of the `--artifact` runtime, with its measured size. */
 const ARTIFACT_BUDGETS = [
     {
         name: "the runtime",

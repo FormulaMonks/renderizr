@@ -1,8 +1,6 @@
 /**
- * The link resolver the build renders documentation with (ADR 31): a
- * relative link between the author's own files becomes the address of the
- * page of this site that shows the same document, and a heading gets the id
- * GitHub would give it, so links written for GitHub land here too.
+ * The link resolver (ADR 31): a relative link between the author's files opens
+ * the page that shows that document, and headings take GitHub's ids.
  */
 
 import {
@@ -13,11 +11,7 @@ import {
 import { decodeAddress, HAS_SCHEME } from "./addresses.js";
 
 /**
- * What a link in the documentation turns into.
- *
- * - a string: the in-app route to use as the new `href`
- * - `null`: a link to a document that is not part of this workspace
- * - `undefined`: not a link this resolver has an opinion about; left alone
+ * `null` marks a document outside the workspace, `undefined` a link left alone.
  *
  * @typedef {string | null | undefined} ResolvedLink
  * @typedef {(href: string) => ResolvedLink} LinkResolver
@@ -30,19 +24,8 @@ const DECISION_FILE = /^(\d+)[-_. ]/;
 const DECISIONS_DIRECTORY = /^(decisions?|adrs?)$/i;
 
 /**
- * Turn a `markdown-it` heading into the id GitHub would give it.
- *
- * These documents are written to be read on GitHub first, so their own
- * cross-references — `[terms](#customs--documentation-terms)` — use GitHub's
- * slugs. `markdown-it-anchor`'s default percent-encodes instead, which gave
- * that heading the id `customs-%26-documentation-terms`: every link to a
- * heading with an `&`, a `/`, a `?` or a `.` in it went nowhere, and the id
- * was double-encoded again on its way into the URL.
- *
- * This is `github-slugger`'s rule: lowercase, drop everything that is not a
- * letter, mark, number, connector, space or hyphen, then spaces become
- * hyphens. It is not trimmed and runs of hyphens are not collapsed, because
- * GitHub does neither — `A & B` really is `a--b`.
+ * `github-slugger`'s rule, so links written for GitHub (`#customs--terms`) land
+ * here. GitHub neither trims nor collapses hyphens: `A & B` is `a--b`.
  *
  * @param {string} text
  * @returns {string}
@@ -54,28 +37,13 @@ export const githubSlug = (text) =>
         .replace(/ /g, "-");
 
 /**
- * Resolve the relative links authors write between their own files —
- * `04-file-definitions.md#1-cbp-form-7501`, `../decisions/0052-duty-line.md`
- * — to the page and heading of this site that holds the same content.
+ * Every section and decision lives behind a hash router, so a relative link
+ * left as written leads nowhere. An element's own documents come first.
  *
- * On GitHub those paths are real files. Here every section and decision lives
- * in one document behind a hash router, so left as they were they resolved
- * against the page's own URL and led nowhere — out of the artifact entirely,
- * in a single-file build.
- *
- * `docs` and `decisions` each hold the page that shows them, the workspace's
- * own sections or decisions, and every documentation scope, so a link inside
- * an element's documentation reaches that element's documents first. Either
- * is `null` when the workspace shows no such page.
- *
- * @param {{
- *   docs?: { page: string, sections: object[], scopes?: object[] } | null,
- *   decisions?: { page: string, decisions: object[], scopes?: object[] } | null,
- * }} options
+ * @param {{ docs?: { page: string, sections: object[], scopes?: object[] } | null, decisions?: { page: string, decisions: object[], scopes?: object[] } | null }} options
  * @returns {(context: LinkContext, scope?: string) => LinkResolver}
  */
 export function createLinkResolver({ docs, decisions }) {
-    /** File name -> addressed section id, of the scope at each slug path. */
     const sectionsIn = (path, list) =>
         new Map(
             list.map((section) => [
@@ -92,7 +60,6 @@ export function createLinkResolver({ docs, decisions }) {
                 sectionsIn(scope.path, scope.sections),
             ]),
     );
-    /** Number -> addressed decision id, of the scope at each slug path. */
     const decisionsIn = (path, list) =>
         new Map(
             list.map((decision) => [
@@ -112,8 +79,6 @@ export function createLinkResolver({ docs, decisions }) {
 
     const route = (search) => `#/?${searchOf(search)}`;
 
-    // `scope` is the slug path of the documentation scope the link sits in;
-    // its own sections come first, then the workspace's.
     return (context, scope) => (href) => {
         if (!href || href.startsWith("#") || href.startsWith("/")) return;
         if (HAS_SCHEME.test(href)) return;

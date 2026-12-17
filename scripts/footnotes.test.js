@@ -1,3 +1,8 @@
+/**
+ * Footnotes (ADR 31): both syntaxes number them across the section and give
+ * them GitHub's ids. `test/docs.test.js` covers how the page lists them.
+ */
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -6,20 +11,12 @@ import {
     renderSection,
 } from "./documentation/index.js";
 
-/**
- * Footnotes in the build (ADR 31): both syntaxes number them across the
- * whole section, in the order their references first appear, and give them
- * GitHub's ids, `fn-<label>` and `fnref-<label>`, and the same classes. The
- * page lists each page's own at its foot (`test/docs.test.js`).
- */
-
 const markdown = (content) =>
     renderSection({ filename: "01-a.md", format: "Markdown", content });
 
 const asciidoc = (content) =>
     renderSection({ filename: "01-a.adoc", format: "AsciiDoc", content });
 
-/** Each reference's number, its href and its id, in the order they appear. */
 const references = (html) =>
     [
         ...html.matchAll(
@@ -27,7 +24,6 @@ const references = (html) =>
         ),
     ].map(([, href, id, number]) => `${number} #${href} ${id}`);
 
-/** Each listed footnote's id and number, and the back links it carries. */
 const footnotes = (html) =>
     [...html.matchAll(/<li id="([^"]*)" value="(\d+)">([\s\S]*?)<\/li>/g)].map(
         ([, id, value, body]) =>

@@ -1,3 +1,5 @@
+/** Tests for reading a Mermaid sequence diagram into the `mermaid` model. */
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -5,7 +7,6 @@ import { mermaidView, mermaidWorkspace } from "../__fixtures__/mermaid.js";
 import { readMermaidDiagrams } from "./index.js";
 import { ignoredWarning } from "./warnings.js";
 
-/** The `mermaid` model and the notices of one image view `seq` drawing `source`. */
 function readOne(source) {
     const workspace = mermaidWorkspace([mermaidView("seq", source)]);
     const notices = readMermaidDiagrams(workspace);
@@ -14,7 +15,6 @@ function readOne(source) {
 
 const sequence = (body) => readOne(`sequenceDiagram\n${body}\n`);
 
-/** The script's items without what every one of a kind repeats. */
 const kinds = (mermaid) => mermaid.items.map((item) => item.kind);
 
 test("a sequence diagram image view gains a sequence model and stays an image view", () => {
@@ -427,7 +427,7 @@ test("the sequence fixture reads every view with only the fallbacks it means to 
 
 const init = (config) => `%%{init: ${JSON.stringify(config)}}%%\n`;
 
-/** `color`, as Mermaid's theme code writes it, in `#rrggbb`, to compare against measured tables. */
+/** `#rrggbb`, to compare with the measured tables. */
 function hex(color) {
     const names = { black: "#000000", white: "#ffffff", lightgrey: "#d3d3d3" };
     const value = String(color).trim().toLowerCase();
@@ -461,9 +461,8 @@ const inHex = (colors) =>
     Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, hex(v)]));
 
 /**
- * The sequence variables of each named theme as research 195 measured them
- * on Mermaid 12.2.0's own pictures, and the base theme's with
- * `primaryColor: "#d6eaf8"` (the sign-in fixture).
+ * As research 195 measured them on Mermaid 12.2.0's pictures; the base theme
+ * with `primaryColor: "#d6eaf8"`, as the sign-in fixture sets it.
  */
 const MEASURED = {
     default: {

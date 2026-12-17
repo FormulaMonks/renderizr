@@ -129,7 +129,6 @@ function hashComments(source) {
     return found;
 }
 
-/** Every comment in `source` past the limit, as `{ line, lines }`. */
 export function violations(source, path) {
     return commentsOf(source, path)
         .map(({ line, text }) => ({ line, lines: proseLines(text) }))

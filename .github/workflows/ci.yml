@@ -1,66 +1,13 @@
-# Validates every pull request and every push to main.
-#
-# Six jobs, in order of how fast they tell you something is wrong:
-#
-#   title   the pull request title is a conventional commit (pull requests only)
-#   static  lint + typecheck, one Node, seconds
-#   test    the node:test suite, on every supported Node
-#   e2e     renders the Big Bank plc example end to end, on every developable
-#           Node, and guards the product's core promise: `--single-file` output
-#           that makes no network requests. It also runs the React Flow
-#           engine's acceptance harness over every view of the acceptance set,
-#           and the export parity test: `renderizr export` against the
-#           toolbar's export, for every view kind
-#   consumer  the >=22.13 floor, on Node 22.13 exactly, via npm and production
-#             dependencies only — what `npx github:FormulaMonks/renderizr`
-#             actually does
-#   structurizr  Structurizr's own tools, pinned: the committed acceptance
-#                fixture matches what `pnpm fixtures:acceptance` writes, and
-#                architecture/workspace.json matches what
-#                `pnpm architecture:merge` writes
-#   ci      one required status check that stands for all of the above
-#
-# Outside `ci`, and so never required: `contact sheet`, which screenshots
-# every acceptance view for people to review, on pull requests that touch the
-# engine.
-#
-# Node matrix: one floor, proved two ways (ADR 27).
-#
-# `engines.node` says ">=22.13" and README.md badges it. That is the floor for
-# people who *run* Renderizr — `npx github:FormulaMonks/renderizr`, which is
-# npm installing the runtime dependencies and executing scripts/build.js — and
-# for people who develop it: pnpm 11 requires Node >=22.13 (it imports
-# `node:sqlite`).
-#
-# The pnpm jobs — test, e2e — run on 22, 24 and 26, which means the newest
-# release of each line. A separate `consumer` job proves the floor itself, on
-# 22.13 exactly, the way a user actually meets it: npm, production
-# dependencies only, no pnpm and no dev toolchain. If that job ever fails,
-# `engines.node` is a lie and the floor has to move.
-#
-# .nvmrc/.mise.toml pin 26 for development; that is the toolchain, not the
-# supported range. Every job that reads `node-version-file: .nvmrc` (static,
-# structurizr, the contact sheet, and the pages and release workflows) runs on
-# it.
-#
-# test/__fixtures__/ holds byte-for-byte copies of Structurizr's Big Bank plc,
-# groups and Amazon Web Services workspaces, so the end-to-end render and the
-# acceptance set run off disk instead of reaching for the network.
-#
-# `edited` is in the pull_request trigger list — which the default (opened,
-# synchronize, reopened) does not include — so that editing a pull request
-# title re-runs the `title` job and turns the check green without a push or a
-# manual re-run. The cost is that editing a description also re-runs the whole
-# matrix. That is deliberate: the alternative, skipping the heavy jobs on an
-# `edited` event, is a branch-protection bypass — push failing code, edit the
-# description, and the newest `ci` run reports success with everything skipped.
-# Wasting a few minutes of a hosted runner is the cheaper mistake.
+# Validates every pull request and every push to main; ADR 27 sets the Node
+# matrix.
 
 name: ci
 
 on:
   pull_request:
     branches: [main]
+    # `edited` re-runs `pr title` after a title edit. Skipping the other jobs on
+    # it would let a description edit turn a failing `ci` green.
     types: [opened, edited, reopened, synchronize]
   push:
     branches: [main]
@@ -69,33 +16,19 @@ on:
 permissions:
   contents: read
 
-# Supersede in-flight PR runs, but let pushes to main finish — those are the
-# runs whose result the badge and the release process read.
+# Supersede in-flight pull request runs, but let pushes to main finish: the
+# badge and the release read those.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Committed, a byte-for-byte copy of Structurizr's, and the same workspace
-  # the README and the documentation tell people to try first.
   BIG_BANK: test/__fixtures__/big-bank-plc.json
   PNPM_VERSION: "11"
 
 jobs:
-  # Every pull request is squash-merged and the squash message is the pull
-  # request title (MAINTAINERS.md → "What a maintainer does"; CONTRIBUTING.md →
-  # "How a review goes"), and release-please derives the next version and the
-  # CHANGELOG.md entry from exactly those messages. So the title is not a
-  # nicety — it is release input, and it is the one thing in this repository
-  # that nothing else validated: `.husky/commit-msg` runs commitlint on local
-  # commits, but `git commit --no-verify` skips it, a fork's clone never
-  # installs the hook at all, and none of those individual messages survive the
-  # squash anyway. This job checks the string that actually ships.
-  #
-  # It runs the repository's own `commitlint.config.cjs` through the
-  # `@commitlint/cli` already in devDependencies, rather than a third-party
-  # title-linting action: same rules locally and in CI by construction, and no
-  # fourth action to pin and keep pinned.
+  # The title becomes the squash commit that release-please reads, and no hook
+  # checks it, so lint it here with the repository's own commitlint config.
   pr_title:
     name: pr title
     if: github.event_name == 'pull_request'
@@ -121,9 +54,8 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # The title goes through the environment, never through the run script's
-      # text — a pull request title is attacker-controlled and `${{ }}` would
-      # interpolate it into the shell before bash ever sees a quote.
+      # A pull request title is attacker-controlled, so it reaches the shell
+      # through the environment, never through `${{ }}`.
       - name: Lint the pull request title
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
@@ -228,10 +160,6 @@ jobs:
       - name: Confirm the fixture is really on disk
         run: test -s "$BIG_BANK"
 
-      # `pnpm render` is `tsc && node scripts/build.js` — the same command the
-      # documentation and CONTRIBUTING document. No `--` before the arguments: pnpm
-      # forwards them, and node:util parseArgs would read everything after a
-      # `--` as a positional workspace.
       - name: Render Big Bank plc (multi-file)
         run: pnpm render "$BIG_BANK" --out dist-e2e
 
@@ -240,7 +168,6 @@ jobs:
           test -f dist-e2e/index.html
           test -d dist-e2e/assets
           test -f dist-e2e/favicon.png
-          # One entry script, one stylesheet, both emitted by the build.
           ls dist-e2e/assets/index-*.js >/dev/null
           ls dist-e2e/assets/style-*.css >/dev/null
           grep -q '<div id="app"' dist-e2e/index.html
@@ -252,7 +179,6 @@ jobs:
 
       - name: Assert the single-file output is one document
         run: |
-          # index.html and nothing else: no assets directory to go with it.
           test "$(ls dist-single)" = "index.html"
           # A real page, not a stub. The Big Bank render is ~1 MB.
           test "$(wc -c < dist-single/index.html)" -gt 500000
@@ -275,12 +201,8 @@ jobs:
             exit 1
           fi
 
-      # The core promise: opened over file://, from an email attachment or
-      # inside a sandboxed frame, the single-file build makes no network
-      # requests, and neither does the --artifact folder under the artifact
-      # viewer's CSP. Asset-bearing tags only — ordinary <a href="https://..."> in
-      # the rendered documentation is content, not a request, and a blanket
-      # `grep https://` would fail forever on it.
+      # The core promise: the single-file build and the --artifact folder make no
+      # network requests. Only asset-bearing tags count; content links are fine.
       - name: Assert no external asset references
         run: |
           cat > "${RUNNER_TEMP}/no-external-assets.mjs" <<'CHECK'
@@ -323,16 +245,13 @@ jobs:
             dist-single/index.html \
             dist-artifact/*
 
-      # Spec 15: every view of the acceptance set drawn by the React Flow
-      # engine in headless Chrome (preinstalled on ubuntu-latest) and checked
+      # Spec 15: every acceptance view drawn in headless Chrome and checked
       # through its geometry report, including the 2 s time to data-ready.
       - name: Acceptance harness (React Flow engine)
         run: node --test test/acceptance.test.js
 
-      # ADR 32: the SVG `renderizr export` writes in Node against the
-      # toolbar's export of the same view in headless Chrome, for every view
-      # kind, in both schemes, in Arimo and Inter. Both sides fetch the fonts
-      # from Google Fonts, so this step needs the network.
+      # ADR 32. Both sides fetch the fonts from Google Fonts, so this step needs
+      # the network.
       - name: Export parity (renderizr export against the toolbar)
         run: pnpm test:parity
 
@@ -345,14 +264,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # Structurizr's own tools against what this repository commits (spec 19.3).
-  # The acceptance fixture keeps its layout in its committed workspace.json,
-  # and `pnpm fixtures:acceptance` merges the DSL into it; this job runs that
-  # with the Structurizr version .mise.toml pins and fails when the committed
-  # fixture is out of date. mise installs that structurizr.war, its
-  # `structurizr-cli` wrapper and Java 21, the same tools a maintainer gets
-  # from `mise install`. Renovate bumps the version in .mise.toml
-  # (renovate.json, customManagers).
+  # Structurizr's own tools, at the version .mise.toml pins, against what this
+  # repository commits (spec 19.3).
   structurizr:
     name: structurizr
     runs-on: ubuntu-latest
@@ -380,30 +293,22 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # Only Java and Structurizr: Node and pnpm come from the steps above.
-      # mise caches the 200 MB WAR between runs, keyed on mise.lock. The
-      # install runs without --locked: a Renovate bump moves the version in
-      # .mise.toml alone, and mise then resolves the new WAR and its checksum
-      # in place of the locked one. An unchanged version still installs
-      # against mise.lock's checksum.
+      # Java and Structurizr only. The install skips --locked so a Renovate bump
+      # to .mise.toml can resolve the new WAR and its checksum.
       - name: Set up mise
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install: false
 
-      # The tests run the tools from temporary folders outside the checkout,
-      # where mise's shims find no .mise.toml, so the installed folders go
-      # on the PATH themselves: Java 21's `bin` and the folder holding
-      # structurizr.war and its `structurizr-cli` wrapper.
+      # The tests run the tools outside the checkout, where mise's shims find no
+      # .mise.toml, so the tools' folders go on the PATH.
       - name: Install Structurizr's tools
         run: |
           mise install java http:structurizr
           echo "$(mise where java)/bin" >> "$GITHUB_PATH"
           mise where http:structurizr >> "$GITHUB_PATH"
 
-      # Edit mode's DSL pipeline against the real tools: export, a layout
-      # save, a DSL change and a merge that keeps the layout, with every
-      # workspace.json the writer produced validated (spec 19.3).
+      # Edit mode's DSL pipeline against the real tools (spec 19.3).
       - name: Run the DSL pipeline against the tools
         run: pnpm test:structurizr
 
@@ -418,9 +323,8 @@ jobs:
           echo "::error title=Acceptance fixture out of date::pnpm fixtures:acceptance changed test/__fixtures__/acceptance. Run it with the Structurizr version .mise.toml pins (mise install puts it on the PATH) and commit the result."
           exit 1
 
-      # GitHub Pages publishes Renderizr's own architecture documentation from
-      # the committed architecture/workspace.json, so it has to match
-      # workspace.dsl and the folders it imports.
+      # GitHub Pages publishes the committed architecture/workspace.json, so it
+      # has to match workspace.dsl.
       - name: Merge the architecture DSL into its workspace
         run: pnpm architecture:merge
 
@@ -432,11 +336,8 @@ jobs:
           echo "::error title=Architecture workspace out of date::pnpm architecture:merge changed architecture/workspace.json. Run it with the Structurizr version .mise.toml pins (mise install puts it on the PATH), or save from renderizr edit on architecture/, and commit the result."
           exit 1
 
-  # Every acceptance view in one HTML page, for a person reviewing a change to
-  # the engine to file an issue against any view that reads worse (ADR 11).
-  # Only on pull requests that touch `src/engine/` or `src/model/` (spec 16).
-  # A review aid: `ci` does not need it, so it can never block a merge, and
-  # nothing in it compares pixels.
+  # Every acceptance view on one page, for reviewing an engine change (ADR 11,
+  # spec 16). It stays outside `ci`, so it never blocks a merge.
   contact_sheet:
     name: contact sheet
     if: github.event_name == 'pull_request'
@@ -489,16 +390,8 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  # The `engines.node: ">=22.13"` floor, proved the way a user meets it: on
-  # Node 22.13 exactly, the lowest Node a user may run.
-  #
-  # Deliberately uses npm and not pnpm, and installs production dependencies
-  # only: that is what `npx github:FormulaMonks/renderizr` does. No lockfile, no
-  # dev toolchain, no Biome, no TypeScript — just the runtime dependencies and
-  # `node scripts/build.js`, which is the `renderizr` bin.
-  #
-  # The fixture is committed, so this job needs no network, which a user on a
-  # locked-down machine will not have either.
+  # Proves the `engines.node` floor the way `npx github:FormulaMonks/renderizr`
+  # meets it: Node 22.13, npm, production dependencies only, no network.
   consumer:
     name: consumer (node 22.13, npm)
     runs-on: ubuntu-latest
@@ -541,9 +434,8 @@ jobs:
             exit 1
           fi
 
-  # One check to require in branch protection. A matrix leg that is skipped or
-  # canceled is not a pass, so test the result explicitly rather than relying
-  # on `needs` alone.
+  # The one required check. A skipped or canceled matrix leg is not a pass, so
+  # test each result rather than trusting `needs` alone.
   ci:
     name: ci
     if: always()
@@ -553,10 +445,8 @@ jobs:
       - name: Check the results
         env:
           RESULTS: ${{ needs.static.result }} ${{ needs.test.result }} ${{ needs.e2e.result }} ${{ needs.consumer.result }} ${{ needs.structurizr.result }}
-          # `pr_title` is the one job that legitimately does not run on a push
-          # to main — there is no pull request to read a title from. That is
-          # the only case in which a non-success is accepted, and it is matched
-          # exactly rather than by treating "skipped" as a pass everywhere.
+          # `pr_title` may skip only on a push to main, where there is no title,
+          # and that case is matched exactly.
           PR_TITLE_RESULT: ${{ needs.pr_title.result }}
           EVENT: ${{ github.event_name }}
         run: |

@@ -1,21 +1,13 @@
 /**
- * The static faces resvg reads, made from the woff2 faces Google Fonts
- * serves, and the ascent and descent the text sits on (spec #364, _Fonts_).
- * wawoff2 decompresses a woff2 to TTF; harfbuzzjs's `hb-subset` pins a
- * variable face's `wght` axis at one weight. Both load on first use, so a
- * build without a font never loads them.
+ * Makes the static faces resvg reads from Google Fonts' woff2 faces (spec #364).
+ * wawoff2 and harfbuzzjs load on first use, so a build without a font skips them.
  */
 
-/**
- * The weight CSS draws `normal` text at: the face the text's ascent and
- * descent come from, and the one a regular line measures in.
- */
+/** The face the text's ascent and descent come from. */
 export const REGULAR = 400;
 
-/** The weight CSS draws `bold` text at. */
 export const BOLD = 700;
 
-/** A four-letter table or axis tag as the number harfbuzz takes. */
 const tag = (text) =>
     ((text.charCodeAt(0) << 24) |
         (text.charCodeAt(1) << 16) |
@@ -23,13 +15,8 @@ const tag = (text) =>
         text.charCodeAt(3)) >>>
     0;
 
-/** What an error calls a face the caller gave no name for. */
 const UNNAMED = "the face";
 
-/**
- * The tables of the TTF or OTF in `bytes`, by tag, as views on its bytes.
- * Throws on bytes that hold no font, naming the face `name`.
- */
 function tables(bytes, name = UNNAMED) {
     const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
     const version = data.getUint32(0);
@@ -52,10 +39,6 @@ function tables(bytes, name = UNNAMED) {
     return found;
 }
 
-/**
- * Whether the face in `ttf` varies its weight along a `wght` axis. `name`
- * says which face in an error.
- */
 export function isVariable(ttf, name = UNNAMED) {
     const fvar = tables(ttf, name).get("fvar");
     if (!fvar) return false;
@@ -68,11 +51,7 @@ export function isVariable(ttf, name = UNNAMED) {
     return false;
 }
 
-/**
- * The face's ascent and descent from its `hhea` table, as multiples of the
- * font size, unrounded: what the page and the CLI set text on. `name` says
- * which face in an error.
- */
+/** Unrounded multiples of the font size: what the page and the CLI set text on. */
 export function hheaMetrics(ttf, name = UNNAMED) {
     const faceTables = tables(ttf, name);
     const head = faceTables.get("head");
@@ -86,17 +65,11 @@ export function hheaMetrics(ttf, name = UNNAMED) {
     };
 }
 
-/** wawoff2's decompressor, loaded once, without its compressor. */
 let decompress;
 
-/** The decompression running last, which the next one waits for. */
 let queue = Promise.resolve();
 
-/**
- * The TTF the woff2 in `woff2` compresses. One decompression runs at a
- * time: wawoff2 shares one wasm module, and two calls at once can hand
- * back each other's bytes.
- */
+/** One at a time: two calls into wawoff2's shared wasm module can swap their bytes. */
 export function decompressWoff2(woff2) {
     decompress ??= import("wawoff2/decompress.js").then(
         (module) => module.default,
@@ -108,7 +81,6 @@ export function decompressWoff2(woff2) {
     return run;
 }
 
-/** harfbuzzjs's subsetter, instantiated once. */
 let harfbuzz;
 
 async function subsetter() {
@@ -129,11 +101,6 @@ async function subsetter() {
 /** harfbuzz's mode for a blob it may write to. */
 const WRITABLE = 2;
 
-/**
- * The variable face in `ttf` pinned at `weight` on its `wght` axis: a static
- * TTF with every glyph and table kept. Throws when harfbuzz cannot pin it,
- * naming the face `name` and the weight.
- */
 export async function pinWeight(ttf, weight, name = UNNAMED) {
     const hb = await subsetter();
     const at = hb.malloc(ttf.length);

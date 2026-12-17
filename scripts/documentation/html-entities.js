@@ -1,11 +1,8 @@
 /**
- * Text into HTML and back, for every module of the build that writes markup
- * by hand or reads what markdown-it, asciidoctor.js or the sanitizer wrote
- * (ADR 31). One pair, so every piece of markup the build writes escapes the
- * same characters.
+ * Text into HTML and back, shared so every piece of markup the build writes
+ * escapes the same characters (ADR 31).
  */
 
-/** The characters `escapeHtml` writes as entities, and their entities. */
 const ESCAPES = Object.freeze({
     "&": "&amp;",
     "<": "&lt;",
@@ -13,7 +10,6 @@ const ESCAPES = Object.freeze({
     '"': "&quot;",
 });
 
-/** The named entities `unescapeHtml` reads, by lowercase name. */
 const NAMED = Object.freeze({
     amp: "&",
     lt: "<",
@@ -22,12 +18,10 @@ const NAMED = Object.freeze({
     apos: "'",
 });
 
-/** The highest code point Unicode holds. */
 const MAX_CODE_POINT = 0x10ffff;
 
 /**
- * `value` as HTML text, safe inside a double-quoted attribute too: `&`, `<`,
- * `>` and `"` become entities, the way markdown-it escapes them.
+ * Safe inside a double-quoted attribute too, the way markdown-it escapes.
  *
  * @param {unknown} value
  * @returns {string}
@@ -36,9 +30,7 @@ export const escapeHtml = (value) =>
     String(value).replace(/[&<>"]/g, (character) => ESCAPES[character]);
 
 /**
- * The text `html` escapes: the entities of `NAMED` and every numeric one
- * read back. One pass reads each entity once, so `&amp;lt;` reads as `&lt;`
- * and never as `<`. An entity it does not know stays as written.
+ * One pass reads each entity once, so `&amp;lt;` reads as `&lt;`, never `<`.
  *
  * @param {unknown} html
  * @returns {string}

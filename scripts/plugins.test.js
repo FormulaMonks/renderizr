@@ -1,3 +1,4 @@
+/** Tests for the Vite plugins that compile the workspace and the set into the page. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -8,10 +9,7 @@ import {
     workspaceModule,
 } from "./plugins.js";
 
-/**
- * A stand-in for the Rollup plugin context: `generateBundle` only ever calls
- * `emitFile` and `error` on it.
- */
+/** `generateBundle` only ever calls `emitFile` and `error` on the context. */
 function pluginContext() {
     const emitted = [];
     const errors = [];
@@ -29,7 +27,6 @@ function pluginContext() {
     };
 }
 
-/** The shape Vite hands `generateBundle` for a build of this app. */
 const makeBundle = ({
     code = 'console.log("app");',
     css = "body{color:red}",
@@ -162,8 +159,7 @@ test("Vite's preload marker is neutralized rather than left dangling", () => {
 });
 
 test("Vite 8.4's hashed preload marker is neutralized whole", () => {
-    // Vite 8.4 appends a 32-digit hex id to the marker. Left behind, the id
-    // sticks to `void 0` (`void 0fbceaeb…`) and the chunk no longer parses.
+    // A leftover id sticks to `void 0` (`void 0fbceaeb…`) and breaks the chunk.
     const bundle = makeBundle({
         code: 'import("./docs.js").then(() => __VITE_PRELOAD__fbceaeb420aa49ca8ce0f2e1a4b1c2d3);',
     });
@@ -176,9 +172,6 @@ test("Vite 8.4's hashed preload marker is neutralized whole", () => {
 });
 
 test("$& and friends in minified vendor code are not read as substitutions", () => {
-    // A literal `$&` in a replacement string splices the whole match back in;
-    // getting this wrong produces a plausible-looking file with the bundle
-    // spliced into itself.
     const code = 'const patterns = ["$&", "$\'", "$`", "$1", "$$"];';
     const bundle = makeBundle({ code, css: 'a::after{content:"$&"}' });
     runSingleFile(bundle);
@@ -189,9 +182,7 @@ test("$& and friends in minified vendor code are not read as substitutions", () 
 });
 
 test("blank lines leave the page's markup and stay in the inlined code", () => {
-    // esbuild writes documentation and decisions as template literals with
-    // real line breaks, so a blank line in the code is a Markdown paragraph
-    // break and has to survive.
+    // esbuild keeps real line breaks in template literals, so this is Markdown.
     const code = "const section = `First paragraph.\n\nSecond paragraph.`;";
     const css = "a{color:red}\n\nb{color:blue}";
     const bundle = makeBundle({ code, css });
@@ -264,7 +255,6 @@ const LORA = {
     faces: [{ file: "/cache/lora-400.ttf" }],
 };
 
-/** A set as `loadSet` gives it, and its branding as `loadSetBranding` does. */
 const SET = {
     landscape: {
         workspace: { name: "Acme" },
@@ -300,10 +290,7 @@ const SET_BRANDING = {
     ],
 };
 
-/**
- * What the page's set module exports, evaluated: `setModule`'s source has
- * only `export const` lines of JSON.
- */
+/** `setModule`'s source has only `export const` lines of JSON. */
 const setModuleExports = (plugin) => {
     const source = plugin.load(plugin.resolveId("virtual:renderizr/set"));
     return Object.fromEntries(
@@ -319,7 +306,6 @@ const setModuleExports = (plugin) => {
     );
 };
 
-/** What `plugin` writes into a multi-file build, by file name. */
 const emittedBy = (plugin) => {
     const context = pluginContext();
     plugin.generateBundle?.call(context, {}, {});
@@ -372,8 +358,6 @@ test("a multi-file build writes one JSON file per workspace, named after its slu
     const plugin = setModule(pageSet(SET, SET_BRANDING));
     const { crossings, workspaces, inlined } = setModuleExports(plugin);
     assert.deepEqual(crossings, SET.landscape.crossings);
-    // Each names what its software system carries as a documentation
-    // scope, when it carries anything, for the landscape to offer.
     assert.deepEqual(workspaces, [
         { slug: "orders", name: "Orders" },
         {

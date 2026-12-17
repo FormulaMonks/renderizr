@@ -1,51 +1,29 @@
+/**
+ * The files a `workspace.dsl` reads, so the dev server re-exports only the
+ * DSL a change touches (spec 264). Structurizr does the parsing (ADR 16).
+ */
+
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 /**
- * The DSL scan (spec 264, _Previewing a set with `pnpm dev`_): the files a
- * `workspace.dsl` reads, so the dev server re-exports only the DSL a change
- * touches.
- *
- *     const scan = await scanDsl("/w/orders/workspace.dsl");
- *     holds(scan, "/w/shared/people.dsl"); // true when orders includes it
- *
- * It reads the DSL's text for `workspace extends`, `!include` (a file or a
- * whole folder), `!docs`, `!adrs` and `!script` files, each relative to the
- * file that names it, and follows `workspace extends` and `!include`
- * transitively. It is no parser: Renderizr leaves the DSL to Structurizr's
- * tools (ADR 16). A path it can't resolve, such as `${SHARED}/people.dsl`
- * or a script that reads files of its own, makes the DSL `unresolvable`, and
- * the dev server re-exports it on every change. A URL is no dependency: the
- * dev server watches none.
- */
-
-/**
  * @typedef {object} DslScan
- * @property {string[]} files Every absolute path the DSL reads, itself
- *   first: a file, or a folder for everything under it.
- * @property {boolean} unresolvable Whether a path it names can't be
- *   resolved, so any change may touch it.
+ * @property {string[]} files Itself first; a folder covers everything under it.
+ * @property {boolean} unresolvable Any change may touch it.
  *
  * @typedef {object} DslReference
  * @property {"extends" | "include" | "docs" | "adrs" | "script"} directive
- * @property {string} path The path as written, without its quotes.
+ * @property {string} path
  */
 
-/** The languages an inline `!script` block names in place of a file. */
 const SCRIPT_LANGUAGES = /^(groovy|kotlin|ruby|javascript)$/i;
 
-/**
- * What a script calls to read a file of its own, in the languages
- * Structurizr runs: `new File(…)`, `Files.readAllLines`, `Paths.get`,
- * Ruby's `File.read` or Node's `fs`.
- */
+/** A script that reads files of its own hides them from the scan. */
 const READS_FILES =
     /\b(?:File|Files|Paths?|FileReader)\s*[.(]|\bjava\.(?:io|nio)\b|\brequire\s*\(\s*["']fs["']/;
 
-/** A token: a quoted string, or a run of anything but whitespace. */
 const TOKEN = String.raw`("[^"]*"|\S+)`;
 
-/** The directives that name a file, at the start of a line. */
 const DIRECTIVES = [
     [
         "extends",
@@ -57,17 +35,13 @@ const DIRECTIVES = [
     ["script", new RegExp(String.raw`^\s*!script\s+${TOKEN}`, "i")],
 ];
 
-/** `text` without its comments: `/* … *\/` blocks, `//` and `#` lines. */
 const withoutComments = (text) =>
     text
         .replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ""))
         .split(/\r?\n/)
         .map((line) => (/^\s*(\/\/|#)/.test(line) ? "" : line));
 
-/**
- * The body of the `{ … }` block that opens on line `at` of `lines`, or
- * the rest of the text when it never closes.
- */
+/** The rest of the text when the block never closes. */
 function blockAt(lines, at) {
     const rest = lines.slice(at).join("\n");
     const open = rest.indexOf("{");
@@ -81,13 +55,10 @@ function blockAt(lines, at) {
     return rest.slice(open + 1);
 }
 
-/** Whether `path` is a URL, which no watcher can follow. */
 const isUrl = (path) => /^[a-z][a-z0-9+.-]*:\/\//i.test(path);
 
 /**
- * The files the DSL `text` names, in order, and whether one of them, or
- * an inline script that reads files of its own, can't be resolved. Pure:
- * it reads nothing.
+ * Pure: it reads nothing.
  *
  * @returns {{ references: DslReference[], unresolvable: boolean }}
  */
@@ -115,13 +86,9 @@ export function dslReferences(text) {
 
 /* ------------------------------------------------------------------- scan */
 
-/** The text of the file at `path`, or `null` when it isn't one. */
 const readText = (path) => readFile(path, "utf8").catch(() => null);
 
-/**
- * Every file under the folder `path`, recursively, leaving out names that
- * start with a dot; `null` when `path` isn't a folder.
- */
+/** Skips dotfiles; `null` when `path` isn't a folder. */
 async function filesUnder(path) {
     const entries = await readdir(path, { withFileTypes: true }).catch(
         () => null,
@@ -139,8 +106,6 @@ async function filesUnder(path) {
 }
 
 /**
- * Scan the DSL at `file`, an absolute path, for every file it reads.
- *
  * @returns {Promise<DslScan>}
  */
 export async function scanDsl(file) {
@@ -174,7 +139,6 @@ export async function scanDsl(file) {
     return { files: [...files], unresolvable };
 }
 
-/** Whether `path` is `folder` or lies under it. */
 export const under = (path, folder) => {
     const inside = relative(folder, path);
     return (
@@ -182,14 +146,11 @@ export const under = (path, folder) => {
     );
 };
 
-/** Whether a change to `path`, an absolute path, touches the DSL `scan`. */
 export const holds = (scan, path) =>
     scan.files.some((dependency) => under(path, dependency));
 
 /**
- * The DSL, of `scans` by path, that a change to the `changed` paths
- * touches and must re-export: each whose dependencies hold one of them,
- * each that is unresolvable, and each not scanned yet (`null`).
+ * A DSL not scanned yet (`null`) or unresolvable always re-exports.
  *
  * @param {string[]} changed
  * @param {Map<string, DslScan | null>} scans

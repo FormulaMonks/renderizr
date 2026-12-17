@@ -1,3 +1,8 @@
+/**
+ * Tests for `renderizr edit` (spec 4.1 to 4.5, ADR 15): which file a path opens,
+ * what the terminal says about it, and the server it starts.
+ */
+
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { copyFile, mkdir, readFile, utimes, writeFile } from "node:fs/promises";
@@ -23,17 +28,11 @@ import { versionOf } from "./workspace-writer.js";
 import { shellCommand } from "./structurizr-tools.js";
 import { fixture, withTempDir } from "./__fixtures__/helpers.js";
 
-/**
- * `renderizr edit` (spec 4.1 to 4.5, ADR 15): which file a path opens, what
- * the terminal says about it, and the server it starts.
- */
-
 const VIEW_TYPES = new URL(
     "../test/__fixtures__/view-types.json",
     import.meta.url,
 );
 
-/** Write `files` (name to content) into `dir`. */
 const writeFiles = (dir, files) =>
     Promise.all(
         Object.entries(files).map(([name, content]) =>
@@ -127,7 +126,6 @@ test("a JSON session with no workspace.dsl beside it prints no hint", async () =
     });
 });
 
-/** Tools that answer the version check, or don't, recording each check. */
 const tools = (ok) => {
     const checks = [];
     const check = (command, options) => {
@@ -310,7 +308,6 @@ test("a DSL session prints no notice", () => {
 
 /* ------------------------------------------------------------------ server */
 
-/** A port nothing listens on right now, on 127.0.0.1. */
 const freePort = () =>
     new Promise((resolve, reject) => {
         const server = createNetServer();
@@ -321,7 +318,6 @@ const freePort = () =>
         });
     });
 
-/** Hold `port` on 127.0.0.1 until the returned function is called. */
 const occupy = (port) =>
     new Promise((resolve, reject) => {
         const server = createNetServer();
@@ -331,10 +327,6 @@ const occupy = (port) =>
         );
     });
 
-/**
- * Start edit mode on a copy of the view-types fixture in a scratch folder,
- * hand it to `body`, and close it afterwards.
- */
 const withEditServer = (options, body) =>
     withTempDir(async (dir) => {
         const json = join(dir, "workspace.json");
@@ -353,7 +345,6 @@ const withEditServer = (options, body) =>
         }
     });
 
-/** The workspace module as the page imports it, through Vite. */
 const fetchWorkspaceModule = async (origin) => {
     const response = await fetch(
         `${origin}/@id/__x00__virtual:renderizr/workspace`,
@@ -451,9 +442,8 @@ test("the workspace module follows workspace.json on disk", async () => {
 /* ------------------------------------------------------------- the endpoint */
 
 /**
- * POST `body` to the save endpoint at `url`'s server with `headers` laid over
- * the ones a page of edit mode's own sends. Resolves with `{ status, body }`.
- * `node:http` rather than `fetch`, which won't send a `Host` of our choosing.
+ * Lays `headers` over the ones edit mode's own page sends; `node:http` because
+ * `fetch` won't send a `Host` of our choosing.
  */
 function postSave(url, token, body, headers = {}) {
     const { hostname, port, host } = new URL(url);
@@ -498,13 +488,11 @@ function postSave(url, token, body, headers = {}) {
     });
 }
 
-/** The version the workspace module carries, as the page reads it. */
 const servedVersion = async (origin) =>
     /export const version = "([^"]+)"/.exec(
         await fetchWorkspaceModule(origin),
     )?.[1];
 
-/** A save of the Warehouse view that moves element 20. */
 const moveSave = (version, x = 205) => ({
     version,
     view: "Warehouse",
@@ -512,9 +500,8 @@ const moveSave = (version, x = 205) => ({
 });
 
 /**
- * Wait until `check()` holds, for up to 30 s. A run of the DSL pipeline
- * waits out its debounce and a flush and starts a process, which takes a
- * while on a machine running the whole suite at once.
+ * Up to 30 s: a run of the DSL pipeline waits out its debounce and a flush and
+ * starts a process, which takes a while on a busy machine.
  */
 async function eventually(check, message) {
     const until = Date.now() + 30_000;
@@ -526,9 +513,8 @@ async function eventually(check, message) {
 }
 
 /**
- * Write `text` to `file` and wait until `check()` holds, as `eventually`
- * does. While the server has sent `sent` nothing new, the write goes again
- * every 2 s: a watcher still starting on a busy machine can miss it.
+ * Writes again every 2 s while the server has sent nothing new: a watcher still
+ * starting on a busy machine can miss a write.
  */
 async function writeUntil(file, text, sent, check, message) {
     const before = sent.length;
@@ -545,12 +531,8 @@ async function writeUntil(file, text, sent, check, message) {
 }
 
 /**
- * Change `json` until edit mode tells the pages, so the watcher is surely
- * watching it before a test times changes of its own. The server can start
- * a moment before the watcher watches the file: Vite's watcher says it is
- * ready once it has scanned a file added after its first scan, and on macOS
- * starts the file's FSEvents stream only afterwards. A change made in
- * between never reaches the watcher.
+ * Makes sure the watcher watches `json` before a test times changes: on macOS,
+ * Vite's watcher says it is ready before the file's FSEvents stream starts.
  */
 async function untilWatched(json, sent) {
     const workspace = JSON.parse(await readFile(json, "utf8"));
@@ -645,7 +627,6 @@ test("the save endpoint refuses a save against a version the file no longer has"
 
 /* ------------------------------------------------------------ live reload */
 
-/** Every event `server` sends its pages from now on, as `{ event, data }`. */
 function recordEvents(server) {
     const sent = [];
     const send = server.ws.send.bind(server.ws);
@@ -656,10 +637,6 @@ function recordEvents(server) {
     return sent;
 }
 
-/**
- * How many times edit mode has finished handling the watcher's news of a
- * change to `file`, from now on, as `{ count }`.
- */
 function recordHotUpdates(server, file) {
     const handled = { count: 0 };
     const plugin = server.config.plugins.find(
@@ -815,8 +792,8 @@ test("a workspace.json caught halfway through a write reaches the page once the 
 });
 
 /**
- * A stand-in for Vite's websocket server with one open page per entry of
- * `delays`, each answering a flush after that many ms, or never for `null`.
+ * A stand-in for Vite's websocket server: one page per `delays` entry, answering
+ * a flush after that many ms, or never for `null`.
  */
 function fakePages(delays) {
     const listeners = new Map();
@@ -879,7 +856,6 @@ test("a flush with no page open resolves at once and sends nothing", async () =>
 
 /* ------------------------------------------------------------- branding */
 
-/** What `server` logs as warnings and as errors from now on. */
 function recordLog(server) {
     const log = { warn: [], error: [] };
     const { logger } = server.config;
@@ -961,7 +937,7 @@ test("edit mode fails to start on an invalid branding property", async () => {
 
 /* ------------------------------------------------------------ DSL sessions */
 
-/** Structurizr's tools, stubbed, as a whole command (spec 5.1). */
+/** The stubbed Structurizr tools (spec 5.1). */
 const STUB = shellCommand(process.execPath, [fixture("structurizr-stub.js")]);
 
 /** A workspace in the stub's DSL: JSON, with `stub` steering the stub. */
@@ -979,13 +955,8 @@ const stubDsl = (name, stub) =>
         ...(stub ? { stub } : {}),
     });
 
-/** A stream that drops the tools' output. */
 const quiet = new Writable({ write: (_chunk, _encoding, done) => done() });
 
-/**
- * Start edit mode on a DSL session over `dsl` in a scratch folder, with the
- * stub as the tools, hand it to `body`, and close it afterwards.
- */
 const withDslServer = (dsl, body) =>
     withTempDir(async (dir) => {
         const file = join(dir, "workspace.dsl");
@@ -1006,7 +977,6 @@ const withDslServer = (dsl, body) =>
         }
     });
 
-/** The pipeline's error the workspace module carries. */
 const servedError = async (origin) =>
     JSON.parse(
         /export const error = (.*);/.exec(

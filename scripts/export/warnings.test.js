@@ -1,3 +1,5 @@
+/** Tests for what `renderizr export` could not draw as asked (ADR 32). */
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {

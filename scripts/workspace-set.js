@@ -1,3 +1,8 @@
+/**
+ * The set loader (ADR 26) `renderizr` and `pnpm dev` share: it turns the
+ * positionals into a landscape scoped workspace and the ones it maps.
+ */
+
 import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -15,88 +20,36 @@ import {
 } from "./structurizr-tools.js";
 
 /**
- * The set loader (ADR 26), which `renderizr` and `pnpm dev` share: it turns
- * the positionals into a set, one landscape scoped workspace and the
- * software system scoped workspaces it maps, ready for the site.
- *
- *     const set = await loadSet(["landscape.json", "teams/"]);
- *
- * - **Positionals** are `workspace.json` and `workspace.dsl` files, URLs
- *   and folders, in any order. A folder gives its `*workspace.json` and
- *   `*workspace.dsl` files, without recursing.
- * - **Element links** on the software systems of every workspace in the set
- *   are followed when they are an absolute `http(s)://` or `file:///` URL
- *   whose path ends in `workspace.json` or `workspace.dsl`, until a pass
- *   adds nothing. A link to a URL already loaded, or to a software system
- *   that already has its workspace, is skipped; a positional beats a link,
- *   and `notices` says so.
- * - **A `workspace.dsl`** goes through the author's Structurizr tools,
- *   `export -format json`, from an empty temporary folder. A followed DSL
- *   goes to them as its URL. A `workspace.json` runs no tools.
- * - **A lone workspace**, one positional whose links lead nowhere, comes out
- *   as `loadWorkspace` gives it, whatever its scope, with no checks, no
- *   crossings and no warnings.
- *
- * A set that breaks the rules throws an Error naming the files, elements and
- * URLs involved. What the site can still render right comes back in
- * `warnings`.
- */
-
-/**
  * @typedef {object} Crossing
- *   An element or relationship of one workspace that leads into another
- *   workspace of the set.
- * @property {string} element The id of the element or relationship that
- *   carries the link, in the workspace that holds it.
+ * @property {string} element The id of the element or relationship carrying the link.
  * @property {string} slug The slug of the workspace it leads into.
- * @property {"workspace-link" | "followed-link" | "name"} via What leads
- *   there: a `{workspace:N}/…` element link, an element link the loader
- *   followed, or a software system name that matches the workspace's.
+ * @property {"workspace-link" | "followed-link" | "name"} via
  * @property {string} [url] The element link, for the two link kinds.
  *
  * @typedef {object} SetMember
- * @property {string} source Where the workspace came from: the positional
- *   as written, a folder member as `folder/name`, a followed `file:///`
- *   link as its path, and a URL as itself.
- * @property {object} workspace The workspace JSON, ready for the site.
- * @property {string | null} slug The slug of the software system the
- *   workspace is scoped to, which names it in the workspace trail; `null`
- *   for the landscape scoped workspace and a lone workspace.
- * @property {{ id: string, name: string } | null} system The software
- *   system the workspace is scoped to; `null` where `slug` is.
- * @property {Crossing[]} crossings The elements of this workspace that lead
- *   into another workspace of the set, at most one per element and target,
- *   in element order.
- * @property {import("../src/model/targets").SetDocuments | null} documents
- *   What the software system the workspace is scoped to carries as a
- *   documentation scope, so the landscape scoped workspace can offer it
- *   without loading the workspace; `null` where `slug` is, or when it
- *   carries no sections or decisions.
+ * @property {string} source Where the workspace came from, as messages name it.
+ * @property {object} workspace
+ * @property {string | null} slug `null` for the landscape scoped workspace and a lone workspace.
+ * @property {{ id: string, name: string } | null} system `null` where `slug` is.
+ * @property {Crossing[]} crossings At most one per element and target, in element order.
+ * @property {import("../src/model/targets").SetDocuments | null} documents So the landscape scoped workspace offers them unloaded.
  *
  * @typedef {object} WorkspaceSet
- * @property {SetMember} landscape The landscape scoped workspace, where the
- *   reader lands; for a lone workspace, that workspace.
- * @property {SetMember[]} workspaces The software system scoped workspaces,
- *   positionals first, then followed links in the order they were read.
- * @property {string[]} warnings `{workspace:N}` links that match no
- *   workspace, and crossings to a view or page the target lacks.
- * @property {string[]} notices The links a positional or an earlier link
- *   beat.
+ * @property {SetMember} landscape For a lone workspace, that workspace.
+ * @property {SetMember[]} workspaces Positionals first, then followed links in read order.
+ * @property {string[]} warnings
+ * @property {string[]} notices The links a positional or an earlier link beat.
  */
 
-/** The `configuration.scope` of a landscape scoped workspace. */
 const LANDSCAPE = "Landscape";
 
-/** The `configuration.scope` of a software system scoped workspace. */
 const SOFTWARE_SYSTEM = "SoftwareSystem";
 
-/** The file names a folder positional expands to. */
 export const WORKSPACE_FILE = /workspace\.(json|dsl)$/;
 
 /** Structurizr's link into the workspace with server id `N`. */
 const WORKSPACE_LINK = /^\{workspace:(\d+)\}/;
 
-/** The model's lists of top-level elements. */
 const MODEL_ELEMENTS = [
     "people",
     "softwareSystems",
@@ -104,7 +57,6 @@ const MODEL_ELEMENTS = [
     "deploymentNodes",
 ];
 
-/** The lists an element nests its child elements in. */
 const NESTED_ELEMENTS = [
     "containers",
     "components",
@@ -114,10 +66,7 @@ const NESTED_ELEMENTS = [
     "containerInstances",
 ];
 
-/**
- * Why a `workspace.dsl` didn't load: Structurizr's tools refused it.
- * `source` names the file as messages do, `detail` is what the tools said.
- */
+/** Structurizr's tools refused a `workspace.dsl`; `detail` is what they said. */
 export class DslError extends Error {
     constructor(source, detail) {
         super(`Structurizr's tools couldn't read ${source}:\n${detail}`);
@@ -128,14 +77,8 @@ export class DslError extends Error {
 }
 
 /**
- * Load the set the `positionals` name. `cwd` resolves relative paths, `env`
- * names the Structurizr tools and `output` takes what the tools print.
- *
- * `pnpm dev` reloads the set on every change (spec 264), and two options
- * serve it: `exports`, a `Map` of each DSL's export by its path or URL,
- * which the load reuses and fills, so a DSL goes to the tools only when the
- * map lacks it; and `onRead`, which hears the path of each local file the
- * load reads, as it reads it, even when the load then fails.
+ * `pnpm dev` reloads the set on every change (spec 264): `exports` caches each
+ * DSL's export, and `onRead` hears each local file read, even when the load fails.
  *
  * @param {string[]} positionals
  * @param {{ cwd?: string, env?: object, output?: object, exports?: Map<string, Promise<string>>, onRead?: (path: string) => void }} [options]
@@ -213,29 +156,17 @@ export async function loadSet(
     };
 }
 
-/**
- * Write the `notices` and `warnings` of `set`, as `loadSet` gives it, to
- * `output`, one a line, each warning marked as one.
- */
 export function writeSetMessages(set, output) {
     for (const notice of set.notices) output.write(`${notice}\n`);
     for (const warning of set.warnings) output.write(`warning: ${warning}\n`);
 }
 
-/**
- * A slug of `name`, the name of the software system a workspace is scoped
- * to, by the one slug rule documentation scopes take too (ADR 30): accents
- * dropped, lowercase, every run of characters other than Unicode letters and
- * numbers turned into `-`.
- */
+/** The one slug rule documentation scopes take too (ADR 30). */
 export { slugOf };
 
 /* -------------------------------------------------------------- locations */
 
-/**
- * Where a workspace lives: `source` as messages name it, a local `path` or
- * a web `url`, and the `key` that tells two spellings of one place apart.
- */
+/** `key` tells two spellings of one place apart. */
 function locate(value, cwd) {
     if (/^https?:\/\//i.test(value)) {
         const url = new URL(value).href;
@@ -249,7 +180,6 @@ function locate(value, cwd) {
     return { source: value, path, key: path };
 }
 
-/** The positionals as locations, each folder expanded, each place once. */
 async function expand(positionals, cwd) {
     const locations = [];
     for (const positional of positionals) {
@@ -279,11 +209,9 @@ async function expand(positionals, cwd) {
     );
 }
 
-/** Whether `location` is a `workspace.dsl`, which only the tools read. */
 const isDsl = ({ path, url }) =>
     (path ?? new URL(url).pathname).endsWith(".dsl");
 
-/** The workspace JSON at `location`, parsed. */
 async function readJson(location, context) {
     if (location.path) context.onRead(location.path);
     const text = isDsl(location)
@@ -294,10 +222,7 @@ async function readJson(location, context) {
     return parseWorkspace(text, location.source);
 }
 
-/**
- * The export of the DSL at `location`: the one `exports` holds, else a new
- * one, which `exports` holds from then on unless it fails.
- */
+/** A failed export leaves `exports`, so the next load retries it. */
 function exported(location, { exports, command, output }) {
     const held = exports.get(location.key);
     if (held) return held;
@@ -310,10 +235,8 @@ function exported(location, { exports, command, output }) {
 }
 
 /**
- * The workspace JSON Structurizr's tools export from the DSL at `location`,
- * run from an empty temporary folder (ADR 26). A local DSL goes to them as
- * its absolute path, a followed one as its URL, so a relative `!include`
- * in a DSL fetched over the web fails with the tools' own message.
+ * A followed DSL goes to the tools as its URL, so a relative `!include` in it
+ * fails with the tools' own message (ADR 26).
  */
 async function exportDsl(location, { command, output }) {
     const folder = await mkdtemp(join(tmpdir(), "renderizr-export-"));
@@ -351,26 +274,19 @@ async function exportDsl(location, { command, output }) {
 
 /* ---------------------------------------------------------------- members */
 
-/** The software systems of `workspace`. */
 const softwareSystems = (workspace) => workspace?.model?.softwareSystems ?? [];
 
-/** The `configuration.scope` of `workspace`, or `undefined`. */
 const scopeOf = (workspace) => workspace?.configuration?.scope;
 
 /**
- * The software systems a software system scoped workspace may be scoped
- * to. Structurizr's rule for the scope: the workspace details exactly one
- * software system, the one software system in its model with containers.
+ * Structurizr's rule: a software system scoped workspace details the one
+ * software system in its model with containers.
  */
 const detailedSystems = (workspace) =>
     softwareSystems(workspace).filter(
         (system) => (system.containers ?? []).length > 0,
     );
 
-/**
- * The software system `workspace` is scoped to, or `null` when it isn't
- * software system scoped or doesn't detail exactly one.
- */
 function scopedSystem(workspace) {
     if (scopeOf(workspace) !== SOFTWARE_SYSTEM) return null;
     const detailed = detailedSystems(workspace);
@@ -379,7 +295,6 @@ function scopedSystem(workspace) {
         : null;
 }
 
-/** A member of the set, from `location` and its `workspace`. */
 function member(location, workspace) {
     const system = scopedSystem(workspace);
     return {
@@ -393,9 +308,7 @@ function member(location, workspace) {
 }
 
 /**
- * What `system`, the software system `workspace` is scoped to, carries as a
- * documentation scope, or `null` when it carries nothing. Its slug path is
- * the one `documentationScopes` in `src/model/documentation.ts` gives it:
+ * Its slug path matches `documentationScopes` in `src/model/documentation.ts`:
  * its sibling slug among the workspace's software systems.
  */
 function documentsOf(workspace, system) {
@@ -411,7 +324,6 @@ function documentsOf(workspace, system) {
     return documents.documentation || documents.decisions ? documents : null;
 }
 
-/** Why software system scoped `workspace` has no one software system. */
 function detailProblem(workspace) {
     const detailed = detailedSystems(workspace);
     return detailed.length === 0
@@ -421,11 +333,6 @@ function detailProblem(workspace) {
 
 /* ---------------------------------------------------------------- follow */
 
-/**
- * The element link `url` when the loader follows it: an absolute
- * `http(s)://` or `file:///` URL whose path ends in `workspace.json` or
- * `workspace.dsl`. `undefined` for every other link.
- */
 function followable(url) {
     const link = typeof url === "string" ? url.trim() : "";
     if (!/^(https?:\/\/|file:\/\/\/)/i.test(link)) return undefined;
@@ -436,11 +343,6 @@ function followable(url) {
     }
 }
 
-/**
- * Follow the element links of `members`, adding each workspace they lead
- * to, pass by pass, until a pass adds nothing. Returns the notices for the
- * links it skipped.
- */
 async function follow(members, context) {
     const notices = [];
     const loaded = new Set(members.map(({ key }) => key));
@@ -485,11 +387,6 @@ async function follow(members, context) {
     return notices;
 }
 
-/**
- * The member a followed element link leads to. Throws, naming the element,
- * its workspace and the URL, when the link fails to load or leads anywhere
- * but the workspace scoped to the element's software system.
- */
 async function followLink({ location, element, carrier, link }, context) {
     const failure = (why, cause) =>
         new Error(
@@ -543,10 +440,7 @@ async function followLink({ location, element, carrier, link }, context) {
 
 /* ------------------------------------------------------------------ check */
 
-/**
- * The landscape scoped workspace of `members`, a set of two or more. Throws
- * when the set breaks a rule of ADR 26.
- */
+/** Throws when the set breaks a rule of ADR 26. */
 function checkSet(members) {
     for (const { source, workspace } of members) {
         const scope = scopeOf(workspace);
@@ -605,7 +499,6 @@ function checkSet(members) {
 
 /* ------------------------------------------------------------------ match */
 
-/** Every view key `workspace` holds. */
 const viewKeys = (workspace) =>
     new Set(
         Object.values(workspace.views ?? {})
@@ -615,11 +508,8 @@ const viewKeys = (workspace) =>
     );
 
 /**
- * Why the crossing `url` can't land where it says in `target`, or `null`.
- * The path after `{workspace:N}` reads against the target the way an
- * element link reads against its own workspace: `/diagrams#key` names a
- * view, `/documentation` and `/decisions` name those pages, which any
- * documentation scope of the target may hold.
+ * The path after `{workspace:N}` reads against the target the way an element
+ * link reads against its own workspace; any documentation scope may hold a page.
  */
 function missingLanding(url, target) {
     const rest = url.replace(WORKSPACE_LINK, "");
@@ -642,12 +532,6 @@ function missingLanding(url, target) {
     return null;
 }
 
-/**
- * Every element of `workspace` that can carry an element link, nested ones
- * included, in model order: people, software systems with their containers
- * and components, custom elements, then deployment nodes with everything
- * they hold.
- */
 function elementsOf(workspace) {
     const model = workspace?.model ?? {};
     const found = [];
@@ -663,12 +547,7 @@ function elementsOf(workspace) {
     return found;
 }
 
-/**
- * Every element and relationship of `workspace` that can carry a link, as
- * `{ id, label, url, system }`: `label` names it in a warning, and
- * `system` says it is a software system, which alone matches a workspace
- * by its name.
- */
+/** `system` marks a software system, which alone matches a workspace by name. */
 function linkCarriers(workspace) {
     const elements = elementsOf(workspace);
     const systems = new Set(softwareSystems(workspace));
@@ -696,18 +575,8 @@ function linkCarriers(workspace) {
 }
 
 /**
- * Record the crossings of every member of `members`, and return the
- * warnings for `{workspace:N}` links that match no workspace and for
- * crossings to a view or page the target lacks. `landscape` is the set's
- * landscape scoped workspace, or `null` for a lone workspace, none of whose
- * `{workspace:N}` links match anything.
- *
- * A `{workspace:N}` link, on any element or relationship, matches the
- * workspace scoped to the software system of the same name as the software
- * system carrying it, then the one software system scoped workspace whose
- * id is `N` when `N` is nonzero. The landscape scoped workspace is never a
- * match by `N`. A software system never crosses into the workspace scoped
- * to it.
+ * A `{workspace:N}` link matches the workspace scoped to the same-named software
+ * system, then the one software system scoped workspace with id `N`.
  */
 function matchCrossings(members, landscape) {
     const warnings = [];

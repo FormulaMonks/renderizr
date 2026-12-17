@@ -1,18 +1,7 @@
 #! /usr/bin/env node
 /**
- * Writes `scripts/mermaid/parser.js`, the Mermaid reader the build runs
- * (ADR 24): Mermaid's own flowchart, ERD and sequence grammars and db
- * classes, its frontmatter and directive reader and its theme code, at the
- * tag `MERMAID_VERSION` pins, cut loose from Mermaid core by `plugins.js`.
- * `pnpm mermaid:parser` runs it.
- *
- * It checks Mermaid's source out at the tag and installs the bundling tools
- * into a work folder of its own, so neither `mermaid` nor Jison ever enters
- * Renderizr's dependencies. Every path the bundle names is relative to that
- * folder, so two runs write the same bytes on any machine.
- *
- * Renovate raises `MERMAID_VERSION` (the custom manager in `renovate.json`);
- * its pull request then needs this script's output committed.
+ * Writes `scripts/mermaid/parser.js` (ADR 24) from a work folder of its own, so neither
+ * `mermaid` nor Jison enters Renderizr's dependencies. A Renovate bump needs its output committed.
  */
 
 import { execFileSync } from "node:child_process";
@@ -29,15 +18,12 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { trim } from "./plugins.js";
 
-/** The Mermaid release the parser is generated from. */
 // renovate: datasource=npm depName=mermaid
 export const MERMAID_VERSION = "12.4.1";
 
 /**
- * The tools the bundle is made with, pinned so a rerun at the same Mermaid
- * version writes the same bytes. `mermaid` itself is only there for its
- * published default config, and `khroma` is Mermaid's own dependency,
- * pinned here because the parser bundles it.
+ * Pinned, so a rerun writes the same bytes. `mermaid` gives only its default
+ * config; the parser bundles `khroma`.
  */
 const TOOLS = {
     esbuild: "0.28.2",
@@ -56,7 +42,6 @@ const run = (command, args, cwd) =>
         stdio: ["ignore", "ignore", "inherit"],
     });
 
-/** The work folder: Mermaid's source at the tag, the tools, the entry and the stub. */
 function prepare(work) {
     const checkout = join(work, "mermaid");
     if (!existsSync(checkout)) {
@@ -104,7 +89,6 @@ function prepare(work) {
     copyFileSync(join(here, "stub.js"), join(work, "src", "stub.js"));
 }
 
-/** Mermaid's MIT notice, from its checkout, as the comment the parser opens with. */
 function notice(work) {
     const license = readFileSync(join(work, "mermaid", "LICENSE"), "utf8")
         .trim()
@@ -122,8 +106,7 @@ ${license}
 }
 
 /**
- * Where the checkout and the bundling tools are kept between runs: the
- * user's own cache folder, not a shared temp folder another user could fill
+ * The user's own cache, since another user could fill a shared temp folder
  * first, and outside the repo, whose `tsconfig.json` would change the bundle.
  */
 const CACHE = join(

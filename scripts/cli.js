@@ -1,3 +1,4 @@
+/** Parses the arguments of the `renderizr` CLI and of its commands. */
 import { parseArgs } from "node:util";
 import { colorError } from "./branding.js";
 import { DEFAULT_PORT, resolveSession, ToolsError } from "./edit.js";
@@ -111,12 +112,8 @@ export function usage(stream = process.stdout) {
 }
 
 /**
- * Parse the CLI arguments. Exits the process on `--help` or a usage error.
- */
-/**
- * `args` without a leading `--`: `pnpm render -- <workspace> --flag`
- * forwards the separator, and `parseArgs` would read every flag after it as
- * one more workspace.
+ * pnpm forwards the `--` in `pnpm render -- <workspace> --flag`, and
+ * `parseArgs` would read every flag after it as one more workspace.
  */
 export const withoutSeparator = (args) =>
     args[0] === "--" ? args.slice(1) : args;
@@ -187,18 +184,12 @@ export function parseCliArgs(args = withoutSeparator(process.argv.slice(2))) {
     };
 }
 
-/** Split a comma-separated flag value, trimmed and without empty entries. */
 const list = (value) =>
     value
         .split(",")
         .map((entry) => entry.trim())
         .filter(Boolean);
 
-/**
- * The branding flags as `scripts/branding.js` takes them: each value the run
- * passed, `null` for each it didn't, and the font options with their
- * defaults.
- */
 function branding(values) {
     return {
         branding: {
@@ -214,12 +205,10 @@ function branding(values) {
     };
 }
 
-/** `list(value)`, each entry once, in the order it first appears. */
 const unique = (value) => [...new Set(list(value))];
 
 /* -------------------------------------------------------------------- edit */
 
-/** The branding flags, which `renderizr edit` takes as the build does. */
 const BRANDING_OPTIONS = Object.fromEntries(
     Object.entries(OPTIONS).filter(
         ([name]) =>
@@ -236,10 +225,7 @@ export const EDIT_OPTIONS = {
     help: { type: "boolean", short: "h", default: false },
 };
 
-/**
- * The build's flags edit mode refuses, and why (spec 4.3): edit mode writes
- * no output and always runs the React Flow engine.
- */
+/** Edit mode writes no output and always runs React Flow (spec 4.3). */
 const REFUSED_BY_EDIT = new Map([
     ["out", "edit mode writes no output"],
     ["single-file", "edit mode writes no output"],
@@ -298,25 +284,19 @@ export function editUsage(stream = process.stdout) {
     stream.write(`${EDIT_USAGE.trimStart()}\n`);
 }
 
-/** Print `message` and the edit usage to stderr, and exit 1. */
 function editUsageError(message) {
     process.stderr.write(`${message}\n\n`);
     editUsage(process.stderr);
     process.exit(1);
 }
 
-/** The refused build flag `arg` spells, or `undefined`. */
 function refusedFlag(arg) {
     if (arg === "-o" || /^-o./.test(arg)) return "out";
     const name = /^--([^=]+)/.exec(arg)?.[1];
     return name && REFUSED_BY_EDIT.has(name) ? name : undefined;
 }
 
-/**
- * Parse the arguments of `renderizr edit` (everything after `edit`) and
- * resolve the session its path opens, against `cwd`. Exits the process on
- * `--help` and on a usage error.
- */
+/** Exits the process on `--help` and on a usage error. */
 export function parseEditArgs(args, { cwd = process.cwd() } = {}) {
     // Before `parseArgs`, which would only call these unknown.
     for (const arg of args) {
@@ -389,11 +369,7 @@ export function parseEditArgs(args, { cwd = process.cwd() } = {}) {
 /** The formats `renderizr export` writes, in the order it writes them. */
 export const EXPORT_FORMATS = ["svg", "png"];
 
-/**
- * `renderizr export` takes the build's branding flags, so one flag set
- * serves both commands: the font flags and `--primary-color` change the
- * drawing, and the logo flags change nothing.
- */
+/** The font flags and `--primary-color` change the drawing; the logo flags do nothing. */
 export const EXPORT_OPTIONS = {
     ...BRANDING_OPTIONS,
     view: { type: "string" },
@@ -468,17 +444,13 @@ export function exportUsage(stream = process.stdout) {
     stream.write(`${EXPORT_USAGE.trimStart()}\n`);
 }
 
-/** Print `message` and the export usage to stderr, and exit 1. */
 function exportUsageError(message) {
     process.stderr.write(`${message}\n\n`);
     exportUsage(process.stderr);
     process.exit(1);
 }
 
-/**
- * Parse the arguments of `renderizr export` (everything after `export`).
- * Exits the process on `--help` and on a usage error.
- */
+/** Exits the process on `--help` and on a usage error. */
 export function parseExportArgs(args) {
     let parsed;
     try {
@@ -530,7 +502,6 @@ export function parseExportArgs(args) {
         // The set loader (`scripts/workspace-set.js`) reads them (ADR 26).
         workspaces: positionals,
         out: values.out,
-        // In the order the run writes them, each once.
         formats: EXPORT_FORMATS.filter((format) => formats.includes(format)),
         // Every view when null; `runExport` checks each key exists.
         views,

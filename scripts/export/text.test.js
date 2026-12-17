@@ -1,3 +1,5 @@
+/** Tests for how `renderizr export` sets text with fontkit (ADR 32). */
+
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -7,7 +9,6 @@ import { fixture, withTempDir } from "../__fixtures__/helpers.js";
 import { exportText, fontkitMeasure, glyphCoverage, openFace } from "./text.js";
 import { decompressWoff2 } from "../fonts.js";
 
-/** The woff2 at `path` as a static TTF in `dir`, as `loadFont` gives a face. */
 async function face(dir, path, subset) {
     const file = join(dir, `${subset}.ttf`);
     await writeFile(file, await decompressWoff2(await readFile(path)));
@@ -88,7 +89,6 @@ test("measuring and the coverage open each face once", async () => {
 // Arimo's `hhea` ascent and descent, which Liberation Sans shares.
 const ARIMO_METRICS = { ascent: 1854 / 2048, descent: 434 / 2048 };
 
-/** The ascent and descent `exportText` sets Arimo's text on. */
 const setting = (standIn) =>
     withTempDir(async (dir) => {
         const loaded = {

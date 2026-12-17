@@ -1,7 +1,6 @@
 /**
  * The CLI behind the bin: the build, edit mode or the export. `./build.js`
- * imports it only once the running Node meets the floor, so nothing here
- * loads on an older one.
+ * imports it only once the running Node meets the floor.
  */
 
 import { resolve } from "node:path";
@@ -19,7 +18,6 @@ import { brandingOf, pageSet, UNNAMED_WORKSPACE } from "./plugins.js";
 import { styles } from "./terminal.js";
 import { loadSet, writeSetMessages } from "./workspace-set.js";
 
-/** `renderizr <workspace>`: the build, which writes the static site. */
 async function buildSite() {
     const options = parseCliArgs();
 
@@ -59,10 +57,7 @@ async function buildSite() {
     );
 }
 
-/**
- * `renderizr edit [path]`: edit mode's local server (spec 4, ADR 15). It runs
- * until the author stops it with Ctrl+C.
- */
+/** Edit mode's local server (spec 4, ADR 15). */
 async function startEditMode(args) {
     const options = parseEditArgs(args);
     const style = styles();
@@ -80,8 +75,6 @@ async function startEditMode(args) {
     for (const notice of notices)
         process.stderr.write(`${styles(process.stderr).yellow(notice)}\n`);
 
-    // What edit mode opened, and, in a DSL session, the workspace.json it
-    // saves beside the DSL (spec 4.2).
     const lines = [
         "",
         `  ${style.green("✔")} ${style.bold("Edit mode is running")}`,
@@ -107,11 +100,7 @@ async function startEditMode(args) {
     process.stdout.write(lines.join("\n"));
 }
 
-/**
- * `renderizr export <workspace>`: an export of every view, in Node (ADR 32).
- * Its module loads only here, so the build and edit mode never load it, nor
- * fontkit behind it.
- */
+/** Imports the export alone, so the build never loads fontkit (ADR 32). */
 async function exportViews(args) {
     const options = parseExportArgs(args);
     const { runExport } = await import("./export/index.js");
@@ -123,8 +112,6 @@ async function exportViews(args) {
     }
 }
 
-// `edit` and `export` are the subcommands; any other first argument is a
-// workspace.
 const [command, ...rest] = withoutSeparator(process.argv.slice(2));
 if (command === "edit") await startEditMode(rest);
 else if (command === "export") await exportViews(rest);

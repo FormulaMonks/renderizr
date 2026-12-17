@@ -1,35 +1,6 @@
 /**
- * A highlight.js grammar for Structurizr DSL, Renderizr's own, written from
- * Structurizr's DSL language reference. A fence selects it by one name only:
- * `structurizr` in Markdown and `[source,structurizr]` in AsciiDoc.
- *
- * Token classes, picked from the colors `markdown-renderer.module.css`
- * already defines for both color schemes, so the DSL adds no CSS:
- *
- * - `keyword`: `!` directives (`!include`, `!docs`, `!identifiers`, …) and
- *   the blocks that structure a workspace (`workspace`, `model`, `views`,
- *   `styles`, `group`, `properties`, …). The page draws `meta` in the
- *   comments' gray, which would hide the directives.
- * - `type`: element, relationship and view types (`person`,
- *   `softwareSystem`, `container`, `systemContext`, `dynamic`, …).
- * - `attr`: statements and style properties (`include`, `autoLayout`,
- *   `tags`, `shape`, `background`, …).
- * - `literal`: enumerated values (`Cylinder`, `Orthogonal`, `true`, `lr`).
- * - `title`: the identifier an `=` assigns.
- * - `operator`: `->` and `=`.
- * - `string`, with `${NAME}` substitution as `template-variable`, for
- *   `"…"` and `"""` text blocks.
- * - `number`: numbers and `#rrggbb` colors.
- * - `comment`: `//`, `#` at the start of a line, and `/* … *\/`.
- *
- * DSL keywords ignore case, and so does the grammar. A dotted identifier
- * (`internetBanking.api`) reads as one word, so a segment named like a
- * keyword stays plain.
- *
- * Known gaps, left as they are: a word that is both a type and a value takes
- * the type's color (`shape Person`); directive arguments and relationship
- * ends stay plain; `include *`, expressions and `!script` bodies stay plain;
- * a bare identifier that spells a keyword takes its color.
+ * Renderizr's own highlight.js grammar for Structurizr DSL (`structurizr`), in the
+ * token classes `markdown-renderer.module.css` already colors, so it adds no CSS.
  */
 
 const DIRECTIVES = [
@@ -182,8 +153,6 @@ const LITERALS = [
 ];
 
 /**
- * The Structurizr DSL grammar, for `registerLanguage("structurizr", …)`.
- *
  * @param {import("highlight.js").HLJSApi} hljs
  * @returns {import("highlight.js").Language}
  */
@@ -199,6 +168,7 @@ export default function structurizr(hljs) {
         case_insensitive: true,
         keywords: {
             $pattern: /!?[A-Za-z_][\w.-]*/,
+            // Not `meta`: the page draws it in the comments' gray.
             keyword: [...DIRECTIVES, ...BLOCKS],
             type: TYPES,
             attr: STATEMENTS,

@@ -1,10 +1,6 @@
 /**
- * The markdown-it every Markdown section and decision renders through in the
- * build (ADR 31), so Markdown reads the way GitHub renders it: GitHub's
- * heading ids, the author's raw HTML sanitized, alerts, math, footnotes and
- * the rest of GitHub's formatting, with links and images resolved against
- * the documentation scope of each render. A feature extends it with
- * `md.use()`.
+ * The markdown-it every Markdown section and decision renders through (ADR 31),
+ * so Markdown reads the way GitHub renders it. Features extend it with `md.use()`.
  */
 
 import markdownIt from "markdown-it";
@@ -28,9 +24,7 @@ import { singleTildeStrikethrough } from "./strikethrough.js";
 import { taskLists } from "./task-lists.js";
 
 /**
- * What one render resolves against, as markdown-it's `env`: the documentation
- * scope's link and image resolvers. A rule a plugin adds reads the same
- * `env`, so one markdown-it serves every section and decision.
+ * Plugin rules read the same `env`, so one markdown-it serves every render.
  *
  * @typedef {object} RenderEnv
  * @property {import("./links.js").LinkResolver | null} [resolveLink]
@@ -42,24 +36,15 @@ import { taskLists } from "./task-lists.js";
  */
 
 /**
- * Empty element pairs left behind by the source markdown (`<p></p>`,
- * `<em></em>`, …) are stripped from the rendered output. The tag list is
- * deliberately explicit and the closing tag is a backreference: structural
- * markup (empty table cells, the table and alert wrappers, inline SVG icons)
- * has to survive even when it looks "empty".
+ * The explicit tag list and backreference keep structural markup that looks
+ * empty (table cells, alert wrappers, inline SVG icons).
  */
 const EMPTY_ELEMENT_PATTERN =
     /<(p|h[1-6]|em|strong|b|i|s|small|span|a|ul|ol|li|blockquote)(?:\s[^>]*)?>[\s​-‍﻿]*<\/\1\s*>/gi;
 
 /**
- * Give every heading its GitHub id, from the text as it was written.
- *
- * It has to run before `replacements` and `smartquotes`: by the time
- * `markdown-it-anchor` sees the heading, the typographer has turned `--` into
- * `–` and `"` into `”`, and GitHub slugs the text before any of that. The ids
- * are made unique here too, the way GitHub does it (`same`, `same-1`, …) —
- * the anchor plugin treats an id that is already set as the author's own and
- * refuses a duplicate rather than numbering it.
+ * Runs before `replacements` and `smartquotes`, since GitHub slugs the text as
+ * written, and numbers duplicates itself, since the anchor plugin refuses them.
  */
 function headingIds(state) {
     const seen = new Set();
@@ -85,7 +70,6 @@ function headingIds(state) {
     });
 }
 
-/** Point relative image paths at the copy the workspace embeds. */
 function resolveImages(state) {
     const resolve = state.env?.resolveImage;
     if (!resolve) return;
@@ -99,12 +83,7 @@ function resolveImages(state) {
     }
 }
 
-/**
- * Point relative links at the page of this site that holds the same
- * content. A link to a document the workspace does not contain stays
- * readable but stops being a link: there is nothing to follow it to, and
- * following it anyway left the site.
- */
+/** A link to a document the workspace lacks stays readable but stops being a link. */
 function resolveLinks(state) {
     const resolve = state.env?.resolveLink;
     if (!resolve) return;
@@ -140,11 +119,7 @@ function resolveLinks(state) {
 }
 
 /**
- * The markdown-it every section and decision renders through: GitHub's
- * heading ids, headings shifted one level so the page title stays the `h1`,
- * the author's raw HTML sanitized, GitHub's alerts, highlighted fences, tables in their own scroll container,
- * and links and images resolved through the render's `env`. A later plugin
- * extends it with `md.use()`.
+ * Headings shift one level so the page title stays the `h1`.
  *
  * @returns {import("markdown-it").default}
  */
@@ -161,19 +136,8 @@ export function createMarkdown() {
         )
         .use(anchor)
         /*
-         * Setext headings are off.
-         *
-         * These documents use `---` as a separator, and in markdown a `---`
-         * that has lost the blank line above it turns the whole preceding
-         * paragraph into an <h2>. That used to be a cosmetic surprise; now
-         * that the navigation is derived from heading structure it is a
-         * structural one — the paragraph becomes the shallowest heading in
-         * the document, so it takes over as a page, demotes the real title
-         * and pushes the real sub-heads down a level.
-         *
-         * Every heading here is written ATX (`##`), which is also what
-         * markdownlint enforces on this content, so nothing is lost. With the
-         * rule off, `---` is always the thematic break the author meant.
+         * Setext headings are off: a `---` separator that lost its blank line
+         * would turn the paragraph above into a heading that takes over a page.
          */
         .disable("lheading")
         .use(alerts, {
@@ -194,18 +158,15 @@ export function createMarkdown() {
         .use(htmlMedia)
         .use(colorSchemeImages);
 
-    // Every table gets its own scroll container, so a seven-column table
-    // scrolls inside the prose measure instead of dragging the whole page
-    // sideways with it.
+    // Every table gets its own scroll container, so a wide table scrolls
+    // inside the prose measure instead of the whole page.
     md.renderer.rules.table_open = (tokens, idx, options, _env, self) =>
         `<div class="${CLASSES.tableWrap}">${self.renderToken(tokens, idx, options)}`;
     md.renderer.rules.table_close = () => "</table></div>";
 
     md.use(collapsedSections);
-    // Embeds read image tokens alone, after linkify has run, so a bare
-    // published PNG stays an ordinary link. They run before `doc_images`,
-    // and the media and color-scheme plugins rewrite the rendered HTML
-    // after both.
+    // Embeds read image tokens after linkify, so a bare published PNG stays a
+    // link. They run before `doc_images`; media and color schemes run last.
     md.use(embeddedViews);
     md.use(mermaidBlocks);
     md.core.ruler.push("doc_links", resolveLinks);
@@ -215,9 +176,6 @@ export function createMarkdown() {
 }
 
 /**
- * `source` rendered by `md` into the HTML the page shows, resolving its links
- * and images through `env`.
- *
  * @param {import("markdown-it").default} md
  * @param {string} source
  * @param {RenderEnv} [env]

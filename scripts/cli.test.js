@@ -1,3 +1,4 @@
+/** Tests for the CLI's argument parsing, including the paths that exit. */
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -19,10 +20,7 @@ import {
     withTempDir,
 } from "./__fixtures__/helpers.js";
 
-/**
- * `parseCliArgs` exits the process on `--help` and on bad input, so those paths
- * are exercised in a child. Everything that returns is called directly.
- */
+/** `parseCliArgs` exits on `--help` and on bad input, so those paths run in a child. */
 const parseInChild = (args) =>
     evalInChild(`
         import { parseCliArgs } from "./scripts/cli.js";
@@ -427,7 +425,6 @@ test("renderizr edit takes the branding flags the build takes", () => {
     });
 });
 
-/** Run `parseEditArgs(args)` in a child rooted at `cwd`, which may exit. */
 const parseEditInChild = (args, cwd = FIXTURES) =>
     evalInChild(`
         import { parseEditArgs } from "./scripts/cli.js";

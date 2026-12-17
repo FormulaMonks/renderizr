@@ -1,3 +1,5 @@
+/** Tests for the set loader: positionals, the DSL, followed links and crossings (ADR 26). */
+
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -12,10 +14,10 @@ import { fixture, REPO_ROOT, withTempDir } from "./__fixtures__/helpers.js";
 
 /* ----------------------------------------------------------------- helpers */
 
-/** The fake Structurizr tools, as a whole command (see the stub's docblock). */
+/** The fake Structurizr tools (see the stub's docblock). */
 const STUB = `"${process.execPath}" "${fixture("structurizr-stub.js")}"`;
 
-/** A stream that keeps what the tools print, so the test output stays quiet. */
+/** Keeps what the tools print, so the test output stays quiet. */
 const sink = () => {
     const chunks = [];
     return {
@@ -28,11 +30,9 @@ const sink = () => {
     };
 };
 
-/** `loadSet` with the stub tools and a quiet output, from `cwd`. */
 const load = (positionals, { cwd, env = { STRUCTURIZR_CLI: STUB } } = {}) =>
     loadSet(positionals, { cwd, env, output: sink() });
 
-/** A software system, with `extra` fields such as `url` or `containers`. */
 const system = (id, name, extra = {}) => ({
     id,
     name,
@@ -40,7 +40,6 @@ const system = (id, name, extra = {}) => ({
     ...extra,
 });
 
-/** A landscape scoped workspace mapping `systems`. */
 const landscape = (systems, { name = "Landscape", id = 0 } = {}) => ({
     id,
     name,
@@ -49,10 +48,6 @@ const landscape = (systems, { name = "Landscape", id = 0 } = {}) => ({
     views: { systemLandscapeViews: [{ key: "Landscape" }] },
 });
 
-/**
- * A workspace scoped to the software system `name`, the one with
- * containers, beside the `others` it shows.
- */
 const scoped = (
     name,
     {
@@ -78,7 +73,6 @@ const scoped = (
     ...(documentation ? { documentation } : {}),
 });
 
-/** Write each `[path, workspace]` under `dir`, JSON unless it is a string. */
 async function write(dir, files) {
     for (const [path, content] of Object.entries(files)) {
         const at = join(dir, path);
@@ -90,11 +84,7 @@ async function write(dir, files) {
     }
 }
 
-/**
- * Serve `files` (`path -> workspace or text`) from a local HTTP server for
- * the duration of `body`, which gets the server's origin and the paths it
- * served, in order.
- */
+/** Serves `files` from a local HTTP server and gives `body` its origin and the paths served. */
 async function withServer(files, body) {
     const served = [];
     const server = createServer((request, response) => {
@@ -120,10 +110,8 @@ async function withServer(files, body) {
     }
 }
 
-/** The slugs of the software system scoped workspaces of `set`, sorted. */
 const slugs = (set) => set.workspaces.map((member) => member.slug).sort();
 
-/** The crossings of the landscape, as `element -> slug via` strings. */
 const crossings = (member) =>
     member.crossings.map(
         ({ element, slug, via }) => `${element} -> ${slug} ${via}`,
@@ -364,7 +352,6 @@ test("a DSL the tools refuse names its file and the tools' message on the error"
     });
 });
 
-/** The stub's `export` runs logged beside `dsl`, a path under `dir`. */
 const exportsOf = async (dir, dsl) =>
     (
         await readFile(join(dir, dirname(dsl), ".stub-calls"), "utf8").catch(
@@ -877,7 +864,6 @@ test("a crossing to a view or page the target lacks warns", async () => {
 
 /* ---------------------------------------------------------------- failures */
 
-/** Each set that fails, the files it holds and what the message says. */
 const FAILURES = [
     {
         name: "a set with no landscape scoped workspace",
@@ -959,7 +945,6 @@ for (const { name, files, message } of FAILURES) {
     });
 }
 
-/** Each followed link that fails, what the server gives and the message. */
 const FOLLOW_FAILURES = [
     {
         name: "a fetch error",
@@ -1102,7 +1087,6 @@ test("the enterprise fixture loads as a set, warning only of its one crossing to
 
 /* -------------------------------------------------- documentation scopes */
 
-/** A workspace scoped to `name` whose software system carries `documentation`. */
 const documented = (name, documentation, options) => {
     const workspace = scoped(name, options);
     workspace.model.softwareSystems[0].documentation = documentation;

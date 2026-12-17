@@ -1,6 +1,6 @@
 /**
- * How `renderizr export` measures and sets text in Node (ADR 32): fontkit
- * on the static faces `loadFont` writes, which also draw the PNG.
+ * How `renderizr export` sets text in Node with fontkit, where the page has a
+ * canvas (ADR 32). The same faces draw the PNG.
  */
 
 import { BOLD, REGULAR } from "../fonts.js";
@@ -8,10 +8,8 @@ import { BOLD, REGULAR } from "../fonts.js";
 /** What Chrome's canvas shapes on its own, apart from the words around it. */
 const WORD_DELIMITER = /( )/;
 
-/** The fontkit font of each face `openFace` opened, by the face. */
 const OPENED = new WeakMap();
 
-/** `face`'s TTF as a fontkit font, opened once however often it is asked for. */
 export async function openFace(face) {
     if (!OPENED.has(face)) {
         const fontkit = await import("fontkit");
@@ -20,10 +18,7 @@ export async function openFace(face) {
     return OPENED.get(face);
 }
 
-/**
- * `text`'s advance width in ems, each space shaped apart as Chrome shapes
- * it, so no kerning pair with a space (Arimo's " A") applies.
- */
+/** Each space shaped apart, as Chrome's canvas does, so no space kerning applies. */
 const ems = (font, text) =>
     text
         .split(WORD_DELIMITER)
@@ -32,8 +27,8 @@ const ems = (font, text) =>
     font.unitsPerEm;
 
 /**
- * `text`'s advance width in ems in the face nearest `weight` that holds it
- * whole, else each run of characters in the first face that has them.
+ * The first face that holds all of `text`, so each label measures in its own
+ * subset; failing that, each character in the first face that has it.
  */
 function advance(faces, text, weight) {
     const distance = (face) => Math.abs(face.weight - weight);
@@ -57,8 +52,8 @@ function advance(faces, text, weight) {
 }
 
 /**
- * A `MeasureText` over the upright faces `loadFont` gives; a Mermaid
- * node's own family (`ahead`) is a system font, so it measures in the run's.
+ * A family a Mermaid node names (`ahead`) is a system font the CLI never
+ * loads, so it measures in the run's font.
  */
 export async function fontkitMeasure(faces) {
     const upright = faces.filter((face) => face.style !== "italic");
@@ -73,10 +68,7 @@ export async function fontkitMeasure(faces) {
         advance(opened, text, bold ? BOLD : REGULAR) * fontSize;
 }
 
-/**
- * The characters of a text no face has a glyph for, each once: resvg draws
- * them from a system font. Control characters draw nothing.
- */
+/** Control characters, such as the line breaks between labels, draw nothing. */
 export async function glyphCoverage(faces) {
     const fonts = await Promise.all(faces.map(openFace));
     return (text) => [
@@ -93,8 +85,8 @@ export async function glyphCoverage(faces) {
 }
 
 /**
- * The fallback stack's ascent and descent as Chrome on Linux's canvas reads
- * them at 100 px, rounded to whole pixels (Liberation Sans: 91 and 21).
+ * The page measures the fallback stack on a canvas at 100 px, which Chrome on
+ * Linux, CI's baseline, rounds to whole pixels.
  */
 const canvasMetrics = (ascent, descent) => ({
     ascent: Math.round(ascent * 100) / 100,
@@ -102,8 +94,8 @@ const canvasMetrics = (ascent, descent) => ({
 });
 
 /**
- * How the export sets its text in `loaded` (`ExportText`); with `standIn`,
- * the SVG names the fallback stack and embeds no font.
+ * While Arimo stands in (`standIn`), the SVG names the fallback stack and
+ * embeds no font.
  */
 export async function exportText(loaded, { standIn }) {
     const { ascent, descent } = loaded.metrics;
@@ -111,8 +103,7 @@ export async function exportText(loaded, { standIn }) {
         measure: await fontkitMeasure(loaded.faces),
         ...(standIn ? canvasMetrics(ascent, descent) : { ascent, descent }),
         font: standIn ? null : loaded.family,
-        // `loadFont`'s CSS ends with the page's font variable, which an
-        // export has no use for.
+        // Drops the page's font variable from the end of `loadFont`'s CSS.
         fontFaces: standIn ? "" : loaded.css.replace(/:root\{[^}]*\}$/, ""),
     };
 }

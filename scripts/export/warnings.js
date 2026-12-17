@@ -1,33 +1,21 @@
 /**
- * What `renderizr export` tells the author it could not draw as asked
- * (ADR 32): characters the run's faces lack, families a Mermaid source
- * names that the CLI cannot load, and a font it cannot fetch. Each reads
- * the SVG the serializer wrote, so it sees exactly what the PNG draws.
- *
- * A warning leaves the view written and the exit status alone; only the
- * font fetch fails the run.
+ * What `renderizr export` could not draw as asked (ADR 32), read from the SVG
+ * so it sees what the PNG draws. Only a failed font fetch fails the run.
  */
 
 import { prose } from "../../src/model/prose.js";
-// The entities `escapeXml` writes are HTML's own, so the build's decoder
-// reads them, and keeps a reference past the last code point as written.
+// `escapeXml` writes HTML's own entities, so the build's decoder reads them.
 import { unescapeHtml } from "../documentation/html-entities.js";
 
 /* -------------------------------------------------------------- drawn text */
 
-/**
- * The text `svg` draws: each `<text>` element's content, decoded, one per
- * line. The `<title>` and the `<style>` draw nothing.
- */
+/** Only `<text>` draws: the `<title>` and the `<style>` draw nothing. */
 export const drawnText = (svg) =>
     [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)]
         .map(([, content]) => unescapeHtml(withoutTags(content)))
         .join("\n");
 
-/**
- * `markup` with every tag removed, stripping again until none is left, so
- * tags nested inside a broken tag (`<sc<b>ript>`) go too.
- */
+/** Repeats, so a tag nested in a broken one (`<sc<b>ript>`) goes too. */
 function withoutTags(markup) {
     let text = markup;
     for (;;) {
@@ -39,22 +27,15 @@ function withoutTags(markup) {
 
 /* ---------------------------------------------------------------- families */
 
-/** The family names a CSS `font-family` list holds, unquoted, in order. */
 const familyNames = (list) =>
     list
         .split(",")
         .map((name) => name.trim().replace(/^["']|["']$/g, ""))
         .filter(Boolean);
 
-/** The fallback stack's families, which Arimo measures and draws alike. */
 const STAND_IN_FOR = ["helvetica", "arial", "sans-serif"];
 
-/**
- * The families `svg` draws text in that the run cannot load, each once:
- * the first family of each `font-family` it names, when that is neither
- * `family`, the run's font, nor, while Arimo stands in (`standIn`), a family
- * of the fallback stack. The text measures and draws in `family` instead.
- */
+/** While Arimo stands in, the fallback stack's families load too. */
 export function unloadableFamilies(svg, { family, standIn }) {
     const loadable = new Set([
         family.toLowerCase(),
@@ -68,10 +49,6 @@ export function unloadableFamilies(svg, { family, standIn }) {
 
 /* ----------------------------------------------------------------- subsets */
 
-/**
- * The `[low, high]` code point pairs of a CSS `unicode-range`; `U+4??`
- * spans U+400 to U+4FF.
- */
 const rangePairs = (range) =>
     range.split(",").map((part) => {
         const [low, high] = part.trim().replace(/^U\+/i, "").split("-");
@@ -84,11 +61,8 @@ const rangePairs = (range) =>
     });
 
 /**
- * Which subsets of the family hold `characters`: `ranges` maps each subset
- * Google Fonts serves to its `unicode-range` (null when it declares none),
- * and `subsets` are the run's. A subset the run already fetched is no
- * suggestion, since its face lacks them. `uncovered` are the characters no
- * other subset holds.
+ * Skips the run's own `subsets`, whose faces lack the characters already.
+ * `ranges` holds null for a subset that declares no `unicode-range`.
  */
 export function subsetsCovering(characters, ranges, subsets) {
     const others = Object.entries(ranges)
@@ -112,7 +86,6 @@ export function subsetsCovering(characters, ranges, subsets) {
 
 /* ---------------------------------------------------------------- messages */
 
-/** A character as a reader can see it: marks, controls and spaces by code point. */
 const shown = (character) =>
     /^[\p{M}\p{C}\p{Z}]$/u.test(character)
         ? `U+${character.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}`
@@ -122,17 +95,9 @@ const listed = (characters) => characters.map(shown).join(" ");
 
 export { prose };
 
-/** The start of a view's warning: which view of which workspace. */
 const viewOf = ({ view, workspace }) =>
     `warning: view ${view}${workspace ? ` of ${workspace}` : ""}:`;
 
-/**
- * The warning for the `missing` characters that view `view` of `workspace`
- * draws and no face of `family` has. resvg draws them in a system font;
- * fontkit measured them with the font's missing glyph. It suggests the
- * subsets of the family that hold them (`ranges`, beyond the run's
- * `subsets`), and another family for the rest.
- */
 export function glyphWarning({
     view,
     workspace,
@@ -151,22 +116,12 @@ export function glyphWarning({
     return `${head} Add ${flag} to fetch ${listed(fetched)}, and choose a family that has ${listed(covering.uncovered)} with --font <family>.`;
 }
 
-/**
- * The warning for the `families` view `view` of `workspace` names (in its
- * Mermaid source) that the run cannot load: its text measures and draws
- * in `family`.
- */
 export const familyWarning = ({ view, workspace, family, families }) =>
     `${viewOf({ view, workspace })} the export cannot load ${prose(families)}, so the text measures and draws in ${family}.`;
 
 /* ----------------------------------------------------------------- offline */
 
-/**
- * The error that fails the run when fetching `font` could not reach Google
- * Fonts (the cache was cold and the network is down), or null for any other
- * error, which passes as it is. `standIn` says Arimo stands in because no
- * font is set.
- */
+/** Null for any error but an unreachable Google Fonts. */
 export function offlineError(font, error, { standIn }) {
     if (!(error instanceof TypeError) || error.message !== "fetch failed")
         return null;

@@ -1,3 +1,5 @@
+/** Tests for `renderizr export` (ADR 32), offline on a Google Fonts stub. */
+
 import assert from "node:assert/strict";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -354,10 +356,7 @@ test("each perspective adds a job of every view after its plain export", () => {
 const WOFF2 = await readFile(fixture("fonts/arimo-variable.woff2"));
 const FACE_URL = "https://fonts.gstatic.com/s/stub/arimo.woff2";
 
-/**
- * Google Fonts as the export reaches it: one variable latin face for any
- * family, with the fixture's bytes. `families` collects each family asked.
- */
+/** One variable latin face for any family; `families` collects each asked. */
 const googleFonts = (families) => ({
     [FACE_URL]: { body: WOFF2 },
     default: (url) => {
@@ -372,16 +371,11 @@ const googleFonts = (families) => ({
     },
 });
 
-/** A stream that keeps what is written to it. */
 const sink = () => {
     const stream = { text: "", write: (chunk) => (stream.text += chunk) };
     return stream;
 };
 
-/**
- * `runExport` over `workspace` into `out`, offline, with `flags`, answering
- * fetches from `routes(families)` (Google Fonts by default).
- */
 async function exportOffline(
     workspace,
     out,
@@ -435,7 +429,6 @@ test("every view's SVG is written as <workspace>-<view key>.svg, and other files
     });
 });
 
-/** A PNG's width and height, from its header. */
 const pngHeader = (png) => {
     assert.equal(
         png.subarray(1, 4).toString("latin1"),
@@ -445,7 +438,6 @@ const pngHeader = (png) => {
     return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
 };
 
-/** An SVG's own `width` and `height`. */
 const svgSize = (svg) => {
     const [, width, height] =
         /^<svg [^>]*?width="([\d.]+)" height="([\d.]+)"/.exec(svg);
@@ -897,7 +889,6 @@ test("the logo flags change nothing in the export", async () => {
 
 /* --------------------------------------------------------------- warnings */
 
-/** The lines of `text` that are warnings. */
 const warnings = (text) =>
     text.split("\n").filter((line) => line.startsWith("warning: "));
 
@@ -943,7 +934,6 @@ test("the missing-glyph warning suggests the subset of the family that holds the
                 default: (url) => {
                     const value = answer(url);
                     if (value instanceof Error) return value;
-                    // The stub serves one face: close it with a range.
                     const end = value.body.indexOf("}");
                     return {
                         body: `${value.body.slice(0, end)}  unicode-range: U+0000-0040;\n${value.body.slice(end)}/* latin-ext */\n@font-face {\n  font-family: 'Arimo';\n  font-style: normal;\n  font-weight: 400 700;\n  src: url(https://fonts.gstatic.com/s/stub/ext.woff2) format('woff2');\n  unicode-range: U+0000-024F;\n}\n`,
