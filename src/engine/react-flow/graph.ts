@@ -265,12 +265,14 @@ function routingElement(
 ): RoutingElement {
     if (!isIconOnly(box)) return { id: box.id, x: box.x, y: box.y, geometry };
     const icon = iconRect(box);
+    const name = nameRect(box);
     return {
         id: box.id,
         x: box.x + icon.x,
         y: box.y + icon.y,
-        // Never under the icon, where the name is.
+        // Never under the icon, where the name is, unless a vertex asks.
         sides: ["top", "left", "right"],
+        below: name.y + name.height - (icon.y + icon.height),
         geometry: shapeGeometry(
             "Box",
             icon.width,

@@ -49,6 +49,8 @@ export type RoutingElement = {
     geometry: ShapeGeometry;
     /** The sides its edge ends may take; all four by default. */
     sides?: readonly Side[];
+    /** How far below its geometry an end on its bottom sits, past its name. */
+    below?: number;
 };
 
 export type RoutingEdge = {
@@ -100,6 +102,15 @@ const boxOf = ({ x, y, geometry }: RoutingElement): Rect => ({
     width: geometry.width,
     height: geometry.height,
 });
+
+const pastBelow = (element: RoutingElement, side: Side, point: Point) =>
+    side === "bottom" && element.below
+        ? { x: point.x, y: point.y + element.below }
+        : point;
+
+/** Where an end on `side` lands on `element`'s drawn shape (spec 10.5). */
+const endOn = (element: RoutingElement, side: Side, along: number): Point =>
+    pastBelow(element, side, onOutline(element, element.geometry, side, along));
 
 const sourceEnd = (index: number) => `${index}:source`;
 const targetEnd = (index: number) => `${index}:target`;
@@ -576,8 +587,16 @@ function routeOf(
 ): RouteDraft {
     const from = boxOf(source);
     const to = boxOf(target);
-    const start = sidePoint(from, sides.source, sourceAlong);
-    const end = sidePoint(to, sides.target, targetAlong);
+    const start = pastBelow(
+        source,
+        sides.source,
+        sidePoint(from, sides.source, sourceAlong),
+    );
+    const end = pastBelow(
+        target,
+        sides.target,
+        sidePoint(to, sides.target, targetAlong),
+    );
     const others = elements
         .filter((element) => element !== source && element !== target)
         .map(boxOf);
@@ -619,13 +638,8 @@ function routeOf(
             : directRoute(start, end, others, [from, to], padding);
     }
     // The arrowhead's tip lands on the drawn shape, not its box (spec 10.5).
-    points[0] = onOutline(source, source.geometry, sides.source, sourceAlong);
-    points[points.length - 1] = onOutline(
-        target,
-        target.geometry,
-        sides.target,
-        targetAlong,
-    );
+    points[0] = endOn(source, sides.source, sourceAlong);
+    points[points.length - 1] = endOn(target, sides.target, targetAlong);
 
     if (edge.routing !== "Curved") return { route: points };
     // Clear the padded elements, as the Direct route under it did (spec 10.2).
@@ -667,8 +681,8 @@ function straightEndRoute(
               )
             : directRoute(leave, enter, others, [from, to], padding, true);
     // Onto the drawn shape, keeping the stubs straight (spec 10.5).
-    const start = onOutline(source, source.geometry, sides.source, sourceAlong);
-    const end = onOutline(target, target.geometry, sides.target, targetAlong);
+    const start = endOn(source, sides.source, sourceAlong);
+    const end = endOn(target, sides.target, targetAlong);
     if (edge.routing !== "Curved") {
         return { route: [start, ...between, end] };
     }

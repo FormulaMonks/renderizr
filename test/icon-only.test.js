@@ -14,9 +14,8 @@ const { ICON_SIZE, SIDE_PADDING } = await importSrc("engine/geometry/label");
 const { fallbackIcon, fallbackIconNotice } = await importSrc(
     "engine/react-flow/fallback-icons",
 );
-const { iconRect, LEAF_WIDTH, leafSize, wrapLeafLines } = await importSrc(
-    "engine/react-flow/leaf",
-);
+const { iconRect, LEAF_WIDTH, leafSize, nameRect, wrapLeafLines } =
+    await importSrc("engine/react-flow/leaf");
 
 const LABELS = { descriptions: true, technologies: true };
 
@@ -231,6 +230,22 @@ test("edges end on the icon", () => {
             `${JSON.stringify(point)} off the icon of ${box.id}`,
         );
     }
+});
+
+test("an edge that comes from below ends under the name, not on the icon", () => {
+    const source = workspace("aws");
+    const [view] = source.views.deploymentViews;
+    delete view.automaticLayout;
+    view.elements = view.elements.map((e) =>
+        e.id === "7" ? { ...e, x: 600 } : e,
+    );
+    view.relationships = [{ id: "10", vertices: [{ x: 720, y: 600 }] }];
+    const graph = graphOf(source);
+    const [edge] = graph.edges;
+    const target = element(graph, "7");
+    const name = nameRect(target);
+    assert.equal(edge.target.x, 720);
+    assert.equal(edge.target.y, target.y + name.y + name.height);
 });
 
 /* ----------------------------------------------------------- fitted size */
