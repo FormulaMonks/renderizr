@@ -1,0 +1,526 @@
+{
+    "configuration": {},
+    "description": "A platform that calls Amazon Bedrock, drawn in the aws provider style on Renderizr's hosted AWS theme (#444).",
+    "documentation": {},
+    "id": 0,
+    "model": {
+        "deploymentNodes": [
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "4",
+                                                        "environment": "Live",
+                                                        "id": "18",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "liveApi"
+                                                        },
+                                                        "relationships": [
+                                                            {
+                                                                "description": "Reads from and writes to",
+                                                                "destinationId": "20",
+                                                                "id": "21",
+                                                                "linkedRelationshipId": "9",
+                                                                "sourceId": "18",
+                                                                "technology": "SQL"
+                                                            },
+                                                            {
+                                                                "description": "Invokes models on",
+                                                                "destinationId": "13",
+                                                                "id": "26",
+                                                                "sourceId": "18",
+                                                                "tags": "Relationship",
+                                                                "technology": "HTTPS"
+                                                            },
+                                                            {
+                                                                "description": "Runs agents on",
+                                                                "destinationId": "14",
+                                                                "id": "27",
+                                                                "sourceId": "18",
+                                                                "tags": "Relationship",
+                                                                "technology": "HTTPS"
+                                                            }
+                                                        ],
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Live",
+                                                "id": "17",
+                                                "instances": "1",
+                                                "name": "AWS Lambda",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "393836fa-9ff5-42e1-9340-8676469f778e"
+                                                },
+                                                "tags": "Element,Deployment Node,Amazon Web Services - Lambda"
+                                            },
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "5",
+                                                        "environment": "Live",
+                                                        "id": "20",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "7af45f44-86ab-4db2-8a90-6ea502961df5"
+                                                        },
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Live",
+                                                "id": "19",
+                                                "instances": "1",
+                                                "name": "Amazon Aurora",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "131638d6-c987-4296-8ea0-2d6a2c081b83"
+                                                },
+                                                "tags": "Element,Deployment Node,Amazon Web Services - Aurora"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "16",
+                                        "instances": "1",
+                                        "name": "Private subnet",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "89686c9e-d74b-4164-8b7e-927fa2a892e0"
+                                        },
+                                        "tags": "Element,Deployment Node,Amazon Web Services - VPC subnet private"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "15",
+                                "instances": "1",
+                                "name": "vpc-assistant",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "2b40d5dc-0099-45da-9f8c-8205d27a1113"
+                                },
+                                "tags": "Element,Deployment Node,Amazon Web Services - VPC Virtual private cloud VPC"
+                            },
+                            {
+                                "containerInstances": [
+                                    {
+                                        "containerId": "3",
+                                        "environment": "Live",
+                                        "id": "23",
+                                        "instanceId": 1,
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "liveWeb"
+                                        },
+                                        "relationships": [
+                                            {
+                                                "description": "Sends prompts to",
+                                                "destinationId": "18",
+                                                "id": "24",
+                                                "linkedRelationshipId": "8",
+                                                "sourceId": "23",
+                                                "technology": "HTTPS"
+                                            }
+                                        ],
+                                        "tags": "Container Instance"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "22",
+                                "instances": "1",
+                                "name": "Amazon S3",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "cad87c11-f3c3-4f4a-a9a3-ebe5089e68b4"
+                                },
+                                "tags": "Element,Deployment Node,Amazon Web Services - Simple Storage Service"
+                            }
+                        ],
+                        "environment": "Live",
+                        "id": "11",
+                        "infrastructureNodes": [
+                            {
+                                "environment": "Live",
+                                "id": "12",
+                                "name": "CloudFront",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "cdn"
+                                },
+                                "relationships": [
+                                    {
+                                        "description": "Serves",
+                                        "destinationId": "23",
+                                        "id": "25",
+                                        "sourceId": "12",
+                                        "tags": "Relationship",
+                                        "technology": "HTTPS"
+                                    }
+                                ],
+                                "tags": "Element,Infrastructure Node,Amazon Web Services - CloudFront"
+                            },
+                            {
+                                "description": "Foundation models.",
+                                "environment": "Live",
+                                "id": "13",
+                                "name": "Amazon Bedrock",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "bedrock"
+                                },
+                                "tags": "Element,Infrastructure Node,Amazon Web Services - Bedrock"
+                            },
+                            {
+                                "description": "Agent runtime and memory.",
+                                "environment": "Live",
+                                "id": "14",
+                                "name": "Bedrock AgentCore",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "agentCore"
+                                },
+                                "tags": "Element,Infrastructure Node,Amazon Web Services - Bedrock AgentCore"
+                            }
+                        ],
+                        "instances": "1",
+                        "name": "US East (N. Virginia)",
+                        "properties": {
+                            "structurizr.dsl.identifier": "b9fc11d6-c272-41a0-b077-b826fd2e6b74"
+                        },
+                        "tags": "Element,Deployment Node,Amazon Web Services - Region"
+                    }
+                ],
+                "environment": "Live",
+                "id": "10",
+                "instances": "1",
+                "name": "AWS",
+                "properties": {
+                    "structurizr.dsl.identifier": "569809aa-9014-4506-afe6-6784f8ae2824"
+                },
+                "tags": "Element,Deployment Node,Amazon Web Services - Cloud"
+            }
+        ],
+        "people": [
+            {
+                "id": "1",
+                "name": "Analyst",
+                "properties": {
+                    "structurizr.dsl.identifier": "user"
+                },
+                "relationships": [
+                    {
+                        "description": "Asks questions in",
+                        "destinationId": "3",
+                        "id": "6",
+                        "sourceId": "1",
+                        "tags": "Relationship",
+                        "technology": "HTTPS"
+                    },
+                    {
+                        "description": "Asks questions in",
+                        "destinationId": "2",
+                        "id": "7",
+                        "linkedRelationshipId": "6",
+                        "sourceId": "1",
+                        "technology": "HTTPS"
+                    }
+                ],
+                "tags": "Element,Person"
+            }
+        ],
+        "softwareSystems": [
+            {
+                "containers": [
+                    {
+                        "description": "Answers questions.",
+                        "documentation": {},
+                        "id": "3",
+                        "name": "Chat UI",
+                        "properties": {
+                            "structurizr.dsl.identifier": "web"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Sends prompts to",
+                                "destinationId": "4",
+                                "id": "8",
+                                "sourceId": "3",
+                                "tags": "Relationship",
+                                "technology": "HTTPS"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "React"
+                    },
+                    {
+                        "description": "Plans and calls tools.",
+                        "documentation": {},
+                        "id": "4",
+                        "name": "Agent API",
+                        "properties": {
+                            "structurizr.dsl.identifier": "api"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Reads from and writes to",
+                                "destinationId": "5",
+                                "id": "9",
+                                "sourceId": "4",
+                                "tags": "Relationship",
+                                "technology": "SQL"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Python"
+                    },
+                    {
+                        "description": "Keeps conversations.",
+                        "documentation": {},
+                        "id": "5",
+                        "name": "Conversation Store",
+                        "properties": {
+                            "structurizr.dsl.identifier": "db"
+                        },
+                        "tags": "Element,Container,Database",
+                        "technology": "PostgreSQL"
+                    }
+                ],
+                "documentation": {},
+                "id": "2",
+                "name": "Assistant Platform",
+                "properties": {
+                    "structurizr.dsl.identifier": "x"
+                },
+                "tags": "Element,Software System"
+            }
+        ]
+    },
+    "name": "AWS hosted theme",
+    "properties": {
+        "structurizr.inspection.error": "28",
+        "structurizr.dsl": "d29ya3NwYWNlICJBV1MgaG9zdGVkIHRoZW1lIiAiQSBwbGF0Zm9ybSB0aGF0IGNhbGxzIEFtYXpvbiBCZWRyb2NrLCBkcmF3biBpbiB0aGUgYXdzIHByb3ZpZGVyIHN0eWxlIG9uIFJlbmRlcml6cidzIGhvc3RlZCBBV1MgdGhlbWUgKCM0NDQpLiIgewoKICAgIG1vZGVsIHsKICAgICAgICB1c2VyID0gcGVyc29uICJBbmFseXN0IgogICAgICAgIHggPSBzb2Z0d2FyZVN5c3RlbSAiQXNzaXN0YW50IFBsYXRmb3JtIiB7CiAgICAgICAgICAgIHdlYiA9IGNvbnRhaW5lciAiQ2hhdCBVSSIgIkFuc3dlcnMgcXVlc3Rpb25zLiIgIlJlYWN0IiAiQXBwbGljYXRpb24iCiAgICAgICAgICAgIGFwaSA9IGNvbnRhaW5lciAiQWdlbnQgQVBJIiAiUGxhbnMgYW5kIGNhbGxzIHRvb2xzLiIgIlB5dGhvbiIgIkFwcGxpY2F0aW9uIgogICAgICAgICAgICBkYiA9IGNvbnRhaW5lciAiQ29udmVyc2F0aW9uIFN0b3JlIiAiS2VlcHMgY29udmVyc2F0aW9ucy4iICJQb3N0Z3JlU1FMIiAiRGF0YWJhc2UiCiAgICAgICAgfQogICAgICAgIHVzZXIgLT4gd2ViICJBc2tzIHF1ZXN0aW9ucyBpbiIgIkhUVFBTIgogICAgICAgIHdlYiAtPiBhcGkgIlNlbmRzIHByb21wdHMgdG8iICJIVFRQUyIKICAgICAgICBhcGkgLT4gZGIgIlJlYWRzIGZyb20gYW5kIHdyaXRlcyB0byIgIlNRTCIKCiAgICAgICAgbGl2ZSA9IGRlcGxveW1lbnRFbnZpcm9ubWVudCAiTGl2ZSIgewogICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiQVdTIiAiIiAiIiAiQW1hem9uIFdlYiBTZXJ2aWNlcyAtIENsb3VkIiB7CiAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiVVMgRWFzdCAoTi4gVmlyZ2luaWEpIiAiIiAiIiAiQW1hem9uIFdlYiBTZXJ2aWNlcyAtIFJlZ2lvbiIgewogICAgICAgICAgICAgICAgICAgIGNkbiA9IGluZnJhc3RydWN0dXJlTm9kZSAiQ2xvdWRGcm9udCIgIiIgIiIgIkFtYXpvbiBXZWIgU2VydmljZXMgLSBDbG91ZEZyb250IgogICAgICAgICAgICAgICAgICAgIGJlZHJvY2sgPSBpbmZyYXN0cnVjdHVyZU5vZGUgIkFtYXpvbiBCZWRyb2NrIiAiRm91bmRhdGlvbiBtb2RlbHMuIiAiIiAiQW1hem9uIFdlYiBTZXJ2aWNlcyAtIEJlZHJvY2siCiAgICAgICAgICAgICAgICAgICAgYWdlbnRDb3JlID0gaW5mcmFzdHJ1Y3R1cmVOb2RlICJCZWRyb2NrIEFnZW50Q29yZSIgIkFnZW50IHJ1bnRpbWUgYW5kIG1lbW9yeS4iICIiICJBbWF6b24gV2ViIFNlcnZpY2VzIC0gQmVkcm9jayBBZ2VudENvcmUiCiAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInZwYy1hc3Npc3RhbnQiICIiICIiICJBbWF6b24gV2ViIFNlcnZpY2VzIC0gVlBDIFZpcnR1YWwgcHJpdmF0ZSBjbG91ZCBWUEMiIHsKICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIlByaXZhdGUgc3VibmV0IiAiIiAiIiAiQW1hem9uIFdlYiBTZXJ2aWNlcyAtIFZQQyBzdWJuZXQgcHJpdmF0ZSIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkFXUyBMYW1iZGEiICIiICIiICJBbWF6b24gV2ViIFNlcnZpY2VzIC0gTGFtYmRhIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbGl2ZUFwaSA9IGNvbnRhaW5lckluc3RhbmNlIGFwaQogICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkFtYXpvbiBBdXJvcmEiICIiICIiICJBbWF6b24gV2ViIFNlcnZpY2VzIC0gQXVyb3JhIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgZGIKICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiQW1hem9uIFMzIiAiIiAiIiAiQW1hem9uIFdlYiBTZXJ2aWNlcyAtIFNpbXBsZSBTdG9yYWdlIFNlcnZpY2UiIHsKICAgICAgICAgICAgICAgICAgICAgICAgbGl2ZVdlYiA9IGNvbnRhaW5lckluc3RhbmNlIHdlYgogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBjZG4gLT4gbGl2ZVdlYiAiU2VydmVzIiAiSFRUUFMiCiAgICAgICAgICAgIGxpdmVBcGkgLT4gYmVkcm9jayAiSW52b2tlcyBtb2RlbHMgb24iICJIVFRQUyIKICAgICAgICAgICAgbGl2ZUFwaSAtPiBhZ2VudENvcmUgIlJ1bnMgYWdlbnRzIG9uIiAiSFRUUFMiCiAgICAgICAgfQogICAgfQoKICAgIHZpZXdzIHsKICAgICAgICBkZXBsb3ltZW50IHggbGl2ZSAiQXNzaXN0YW50T25Bd3MiICJCZWRyb2NrIGFuZCBCZWRyb2NrIEFnZW50Q29yZSwgd2hpY2ggbm8gU3RydWN0dXJpenIgQVdTIHRoZW1lIHRhZ3MsIGRyYXcgdGhlaXIgb3duIGljb25zLiIgewogICAgICAgICAgICBpbmNsdWRlICoKICAgICAgICAgICAgYXV0b0xheW91dCBscgogICAgICAgICAgICBwcm9wZXJ0aWVzIHsKICAgICAgICAgICAgICAgIHJlbmRlcml6ci5zdHlsZSBhd3MKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICBkZXBsb3ltZW50IHggbGl2ZSAiQXNzaXN0YW50UGxhaW4iICJUaGUgc2FtZSBlbnZpcm9ubWVudCB3aXRoIG5vIHByb3ZpZGVyIHN0eWxlOiB0aGUgdGhlbWUncyBpY29ucyBvbiBvcmRpbmFyeSBib3hlcy4iIHsKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgICAgIGF1dG9MYXlvdXQgbHIKICAgICAgICB9CiAgICAgICAgc3R5bGVzIHsKICAgICAgICAgICAgZWxlbWVudCAiQXBwbGljYXRpb24iIHsKICAgICAgICAgICAgICAgIHNoYXBlIFJvdW5kZWRCb3gKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJEYXRhYmFzZSIgewogICAgICAgICAgICAgICAgc2hhcGUgQ3lsaW5kZXIKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICB0aGVtZSBodHRwczovL2Nkbi5qc2RlbGl2ci5uZXQvZ2gvRm9ybXVsYU1vbmtzL3JlbmRlcml6ckB2My42LjAvdGhlbWVzL2F3cy5qc29uCiAgICB9Cn0=",
+        "structurizr.inspection.info": "0",
+        "structurizr.inspection.ignore": "0",
+        "structurizr.inspection.warning": "0"
+    },
+    "views": {
+        "configuration": {
+            "styles": {
+                "elements": [
+                    {
+                        "shape": "RoundedBox",
+                        "tag": "Application"
+                    },
+                    {
+                        "shape": "Cylinder",
+                        "tag": "Database"
+                    }
+                ]
+            },
+            "terminology": {},
+            "themes": [
+                "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.6.0/themes/aws-2026-07-31.json"
+            ]
+        },
+        "deploymentViews": [
+            {
+                "automaticLayout": {
+                    "edgeSeparation": 50,
+                    "nodeSeparation": 50,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 100,
+                    "vertices": true
+                },
+                "description": "Bedrock and Bedrock AgentCore, which no Structurizr AWS theme tags, draw their own icons.",
+                "elements": [
+                    {
+                        "id": "10",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "11",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "12",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "13",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "14",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "15",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "16",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "17",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "18",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "19",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "20",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "22",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "23",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Live",
+                "key": "AssistantOnAws",
+                "name": "Deployment View: Assistant Platform - Live",
+                "order": 1,
+                "properties": {
+                    "renderizr.style": "aws"
+                },
+                "relationships": [
+                    {
+                        "id": "21"
+                    },
+                    {
+                        "id": "24"
+                    },
+                    {
+                        "id": "25"
+                    },
+                    {
+                        "id": "26"
+                    },
+                    {
+                        "id": "27"
+                    }
+                ],
+                "softwareSystemId": "2"
+            },
+            {
+                "automaticLayout": {
+                    "edgeSeparation": 50,
+                    "nodeSeparation": 50,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 100,
+                    "vertices": true
+                },
+                "description": "The same environment with no provider style: the theme's icons on ordinary boxes.",
+                "elements": [
+                    {
+                        "id": "10",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "11",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "12",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "13",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "14",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "15",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "16",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "17",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "18",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "19",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "20",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "22",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "23",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Live",
+                "key": "AssistantPlain",
+                "name": "Deployment View: Assistant Platform - Live",
+                "order": 2,
+                "relationships": [
+                    {
+                        "id": "21"
+                    },
+                    {
+                        "id": "24"
+                    },
+                    {
+                        "id": "25"
+                    },
+                    {
+                        "id": "26"
+                    },
+                    {
+                        "id": "27"
+                    }
+                ],
+                "softwareSystemId": "2"
+            }
+        ]
+    }
+}
