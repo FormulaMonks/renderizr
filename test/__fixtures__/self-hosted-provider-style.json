@@ -1,0 +1,917 @@
+{
+    "configuration": {},
+    "description": "Prototype (#404): deployment views of self-hosted infrastructure.",
+    "documentation": {},
+    "id": 0,
+    "model": {
+        "deploymentNodes": [
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "containerInstances": [
+                                    {
+                                        "containerId": "2",
+                                        "deploymentGroups": ["Default"],
+                                        "environment": "Live",
+                                        "id": "15",
+                                        "instanceId": 1,
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "liveWeb"
+                                        },
+                                        "relationships": [
+                                            {
+                                                "description": "Places orders with",
+                                                "destinationId": "19",
+                                                "id": "20",
+                                                "linkedRelationshipId": "7",
+                                                "sourceId": "15",
+                                                "technology": "HTTPS"
+                                            }
+                                        ],
+                                        "tags": "Container Instance"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "14",
+                                "instances": "1",
+                                "name": "web-01",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "d5a31f2a-0483-412b-ba46-effe04969ba7"
+                                },
+                                "tags": "Element,Deployment Node,Self-hosted - Server"
+                            }
+                        ],
+                        "environment": "Live",
+                        "id": "11",
+                        "infrastructureNodes": [
+                            {
+                                "environment": "Live",
+                                "id": "12",
+                                "name": "fw-edge",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "firewall"
+                                },
+                                "relationships": [
+                                    {
+                                        "description": "Forwards to",
+                                        "destinationId": "13",
+                                        "id": "25",
+                                        "sourceId": "12",
+                                        "tags": "Relationship",
+                                        "technology": "HTTPS"
+                                    }
+                                ],
+                                "tags": "Element,Infrastructure Node,Self-hosted - Firewall"
+                            },
+                            {
+                                "environment": "Live",
+                                "id": "13",
+                                "name": "lb-01",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "lb"
+                                },
+                                "relationships": [
+                                    {
+                                        "description": "Balances across",
+                                        "destinationId": "15",
+                                        "id": "26",
+                                        "sourceId": "13",
+                                        "tags": "Relationship",
+                                        "technology": "HTTP"
+                                    }
+                                ],
+                                "tags": "Element,Infrastructure Node,Self-hosted - Load Balancer"
+                            }
+                        ],
+                        "instances": "1",
+                        "name": "DMZ",
+                        "properties": {
+                            "structurizr.dsl.identifier": "79e02024-d658-4757-847d-3312b96afa64"
+                        },
+                        "tags": "Element,Deployment Node",
+                        "technology": "DMZ"
+                    },
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "containerInstances": [
+                                            {
+                                                "containerId": "3",
+                                                "deploymentGroups": ["Default"],
+                                                "environment": "Live",
+                                                "id": "19",
+                                                "instanceId": 1,
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "df544bd6-23ba-47d3-8506-624b9955a3a9"
+                                                },
+                                                "relationships": [
+                                                    {
+                                                        "description": "Reads from and writes to",
+                                                        "destinationId": "22",
+                                                        "id": "23",
+                                                        "linkedRelationshipId": "8",
+                                                        "sourceId": "19",
+                                                        "technology": "SQL"
+                                                    }
+                                                ],
+                                                "tags": "Container Instance"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "18",
+                                        "instances": "1",
+                                        "name": "app-01",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "f52f5952-ed00-47d8-bd89-0fb091bf6daa"
+                                        },
+                                        "tags": "Element,Deployment Node,Self-hosted - Server"
+                                    },
+                                    {
+                                        "containerInstances": [
+                                            {
+                                                "containerId": "5",
+                                                "deploymentGroups": ["Default"],
+                                                "environment": "Live",
+                                                "id": "22",
+                                                "instanceId": 1,
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "833f7e3f-9fe5-42ce-95b7-22691da0e1c7"
+                                                },
+                                                "tags": "Container Instance"
+                                            }
+                                        ],
+                                        "environment": "Live",
+                                        "id": "21",
+                                        "instances": "1",
+                                        "name": "db-01",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "50790661-467a-4506-9afc-a4f7913e3eea"
+                                        },
+                                        "tags": "Element,Deployment Node,Self-hosted - Server"
+                                    }
+                                ],
+                                "environment": "Live",
+                                "id": "17",
+                                "infrastructureNodes": [
+                                    {
+                                        "environment": "Live",
+                                        "id": "24",
+                                        "name": "san-01",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "san"
+                                        },
+                                        "tags": "Element,Infrastructure Node,Self-hosted - Storage"
+                                    }
+                                ],
+                                "instances": "1",
+                                "name": "Rack A3",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "43b685a3-f724-43e5-ba7a-a35fdef7000c"
+                                },
+                                "tags": "Element,Deployment Node",
+                                "technology": "Rack"
+                            }
+                        ],
+                        "environment": "Live",
+                        "id": "16",
+                        "instances": "1",
+                        "name": "Internal",
+                        "properties": {
+                            "structurizr.dsl.identifier": "db43236d-7584-4b41-bf45-947f7f13acb4"
+                        },
+                        "tags": "Element,Deployment Node,Self-hosted - Internal Network"
+                    }
+                ],
+                "environment": "Live",
+                "id": "10",
+                "instances": "1",
+                "name": "Frankfurt data center",
+                "properties": {
+                    "structurizr.dsl.identifier": "3ed8dec3-f7f8-45a0-8f24-712fd7938a6a"
+                },
+                "tags": "Element,Deployment Node,Self-hosted - Data Center"
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "environment": "Nested",
+                                "id": "30",
+                                "infrastructureNodes": [
+                                    {
+                                        "environment": "Nested",
+                                        "id": "31",
+                                        "name": "core-switch",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "switch"
+                                        },
+                                        "tags": "Element,Infrastructure Node,Self-hosted - Switch"
+                                    }
+                                ],
+                                "instances": "1",
+                                "name": "Management",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "453c627c-a79d-4759-80c1-f9683b4b01a4"
+                                },
+                                "tags": "Element,Deployment Node,Self-hosted - Management Network"
+                            },
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "4",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "35",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "84c581a0-179e-46b5-858b-1c6d86e595df"
+                                                        },
+                                                        "relationships": [
+                                                            {
+                                                                "description": "Reads from",
+                                                                "destinationId": "40",
+                                                                "id": "41",
+                                                                "linkedRelationshipId": "9",
+                                                                "sourceId": "35",
+                                                                "technology": "SQL"
+                                                            },
+                                                            {
+                                                                "description": "Reads from",
+                                                                "destinationId": "43",
+                                                                "id": "44",
+                                                                "linkedRelationshipId": "9",
+                                                                "sourceId": "35",
+                                                                "technology": "SQL"
+                                                            }
+                                                        ],
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "34",
+                                                "instances": "1",
+                                                "name": "jobs-vm",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "bd2d1db8-ec63-46a9-977b-9c6e2eaddd96"
+                                                },
+                                                "tags": "Element,Deployment Node,Self-hosted - Virtual Machine"
+                                            },
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "6",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "37",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "64f41dbe-9318-478f-9ce7-887ff3d30b6a"
+                                                        },
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "36",
+                                                "instances": "1",
+                                                "name": "logs-vm",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "bf34cf90-b11e-4da1-ad06-5393e83b56a5"
+                                                },
+                                                "tags": "Element,Deployment Node,Self-hosted - Virtual Machine"
+                                            }
+                                        ],
+                                        "environment": "Nested",
+                                        "id": "33",
+                                        "instances": "1",
+                                        "name": "esx-01",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "3bb26b64-7c42-43e0-a3c6-6d0f5fc4b8f2"
+                                        },
+                                        "tags": "Element,Deployment Node,Self-hosted - Server"
+                                    },
+                                    {
+                                        "children": [
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "5",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "40",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "nDb"
+                                                        },
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "39",
+                                                "instances": "1",
+                                                "name": "pg-01",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "49e82faa-9e95-43bf-bcab-e427830f73c3"
+                                                },
+                                                "tags": "Element,Deployment Node,Self-hosted - Server"
+                                            },
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "5",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "43",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "1968542a-bd59-45a7-bca3-2cc0cd1396f9"
+                                                        },
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "42",
+                                                "instances": "1",
+                                                "name": "pg-02",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "54a7f360-826a-4787-a067-5d9360a6d3bd"
+                                                },
+                                                "tags": "Element,Deployment Node,Self-hosted - Server"
+                                            }
+                                        ],
+                                        "environment": "Nested",
+                                        "id": "38",
+                                        "instances": "1",
+                                        "name": "Postgres cluster",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "458d1f80-9ee7-4633-bc43-ca41ec41873c"
+                                        },
+                                        "tags": "Element,Deployment Node,Self-hosted - Cluster"
+                                    }
+                                ],
+                                "environment": "Nested",
+                                "id": "32",
+                                "instances": "1",
+                                "name": "Rack 1",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "41785401-742c-4a9b-8d43-49a47c3ae17a"
+                                },
+                                "tags": "Element,Deployment Node,Self-hosted - Rack"
+                            }
+                        ],
+                        "environment": "Nested",
+                        "id": "29",
+                        "instances": "1",
+                        "name": "Server room",
+                        "properties": {
+                            "structurizr.dsl.identifier": "8443fd3a-a921-493e-b1b4-38e7197a550b"
+                        },
+                        "tags": "Element,Deployment Node,Self-hosted - Server Room"
+                    }
+                ],
+                "environment": "Nested",
+                "id": "27",
+                "infrastructureNodes": [
+                    {
+                        "environment": "Nested",
+                        "id": "28",
+                        "name": "edge-router",
+                        "properties": {
+                            "structurizr.dsl.identifier": "router"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Connects to",
+                                "destinationId": "48",
+                                "id": "54",
+                                "sourceId": "28",
+                                "tags": "Relationship",
+                                "technology": "IPsec"
+                            },
+                            {
+                                "description": "Uplinks to",
+                                "destinationId": "31",
+                                "id": "55",
+                                "sourceId": "28",
+                                "tags": "Relationship"
+                            }
+                        ],
+                        "tags": "Element,Infrastructure Node,Self-hosted - Router"
+                    }
+                ],
+                "instances": "1",
+                "name": "Head office",
+                "properties": {
+                    "structurizr.dsl.identifier": "7036c63c-1d2b-4fa9-8357-140758128cad"
+                },
+                "tags": "Element,Deployment Node,Self-hosted - Office"
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "children": [
+                                            {
+                                                "containerInstances": [
+                                                    {
+                                                        "containerId": "3",
+                                                        "deploymentGroups": [
+                                                            "Default"
+                                                        ],
+                                                        "environment": "Nested",
+                                                        "id": "51",
+                                                        "instanceId": 1,
+                                                        "properties": {
+                                                            "structurizr.dsl.identifier": "f1af6f97-1e71-4248-b584-234d6c5fcedd"
+                                                        },
+                                                        "relationships": [
+                                                            {
+                                                                "description": "Reads from and writes to",
+                                                                "destinationId": "40",
+                                                                "id": "52",
+                                                                "linkedRelationshipId": "8",
+                                                                "sourceId": "51",
+                                                                "technology": "SQL"
+                                                            },
+                                                            {
+                                                                "description": "Reads from and writes to",
+                                                                "destinationId": "43",
+                                                                "id": "53",
+                                                                "linkedRelationshipId": "8",
+                                                                "sourceId": "51",
+                                                                "technology": "SQL"
+                                                            }
+                                                        ],
+                                                        "tags": "Container Instance"
+                                                    }
+                                                ],
+                                                "environment": "Nested",
+                                                "id": "50",
+                                                "instances": "1",
+                                                "name": "Amazon EC2",
+                                                "properties": {
+                                                    "structurizr.dsl.identifier": "ace0d559-1a9c-4c9a-9d3c-2c852ba1842e"
+                                                },
+                                                "tags": "Element,Deployment Node,Amazon Web Services - EC2"
+                                            }
+                                        ],
+                                        "environment": "Nested",
+                                        "id": "49",
+                                        "instances": "1",
+                                        "name": "Private subnet",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "6d66b147-209f-4f1f-b370-67abd8e51d51"
+                                        },
+                                        "tags": "Element,Deployment Node,Amazon Web Services - VPC subnet private"
+                                    }
+                                ],
+                                "environment": "Nested",
+                                "id": "47",
+                                "infrastructureNodes": [
+                                    {
+                                        "environment": "Nested",
+                                        "id": "48",
+                                        "name": "Site-to-Site VPN",
+                                        "properties": {
+                                            "structurizr.dsl.identifier": "vpn"
+                                        },
+                                        "tags": "Element,Infrastructure Node,Amazon Web Services - Site to Site VPN"
+                                    }
+                                ],
+                                "instances": "1",
+                                "name": "vpc-store",
+                                "properties": {
+                                    "structurizr.dsl.identifier": "9be0c23e-5376-45ec-945d-8befce6c3df5"
+                                },
+                                "tags": "Element,Deployment Node,Amazon Web Services - VPC Virtual private cloud VPC"
+                            }
+                        ],
+                        "environment": "Nested",
+                        "id": "46",
+                        "instances": "1",
+                        "name": "EU (Frankfurt)",
+                        "properties": {
+                            "structurizr.dsl.identifier": "d85a825b-a50f-432e-ab4e-437757038cdd"
+                        },
+                        "tags": "Element,Deployment Node,Amazon Web Services - Region"
+                    }
+                ],
+                "environment": "Nested",
+                "id": "45",
+                "instances": "1",
+                "name": "AWS",
+                "properties": {
+                    "structurizr.dsl.identifier": "50e8069c-6ce0-476f-8520-cea5c30b2e25"
+                },
+                "tags": "Element,Deployment Node,Amazon Web Services - Cloud"
+            }
+        ],
+        "softwareSystems": [
+            {
+                "containers": [
+                    {
+                        "description": "Serves the shop.",
+                        "documentation": {},
+                        "id": "2",
+                        "name": "Storefront",
+                        "properties": {
+                            "structurizr.dsl.identifier": "web"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Places orders with",
+                                "destinationId": "3",
+                                "id": "7",
+                                "sourceId": "2",
+                                "tags": "Relationship",
+                                "technology": "HTTPS"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Node.js"
+                    },
+                    {
+                        "description": "Takes orders.",
+                        "documentation": {},
+                        "id": "3",
+                        "name": "Orders API",
+                        "properties": {
+                            "structurizr.dsl.identifier": "api"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Reads from and writes to",
+                                "destinationId": "5",
+                                "id": "8",
+                                "sourceId": "3",
+                                "tags": "Relationship",
+                                "technology": "SQL"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Java"
+                    },
+                    {
+                        "description": "Ships orders.",
+                        "documentation": {},
+                        "id": "4",
+                        "name": "Fulfilment Worker",
+                        "properties": {
+                            "structurizr.dsl.identifier": "worker"
+                        },
+                        "relationships": [
+                            {
+                                "description": "Reads from",
+                                "destinationId": "5",
+                                "id": "9",
+                                "sourceId": "4",
+                                "tags": "Relationship",
+                                "technology": "SQL"
+                            }
+                        ],
+                        "tags": "Element,Container,Application",
+                        "technology": "Python"
+                    },
+                    {
+                        "description": "Stores orders.",
+                        "documentation": {},
+                        "id": "5",
+                        "name": "Orders Database",
+                        "properties": {
+                            "structurizr.dsl.identifier": "db"
+                        },
+                        "tags": "Element,Container,Database",
+                        "technology": "PostgreSQL"
+                    },
+                    {
+                        "description": "Ships logs.",
+                        "documentation": {},
+                        "id": "6",
+                        "name": "Log Agent",
+                        "properties": {
+                            "structurizr.dsl.identifier": "agent"
+                        },
+                        "tags": "Element,Container,Application",
+                        "technology": "Vector"
+                    }
+                ],
+                "documentation": {},
+                "id": "1",
+                "name": "Online Store",
+                "properties": {
+                    "structurizr.dsl.identifier": "x"
+                },
+                "tags": "Element,Software System"
+            }
+        ]
+    },
+    "name": "Self-hosted provider style",
+    "properties": {
+        "structurizr.inspection.error": "69",
+        "structurizr.dsl": "d29ya3NwYWNlICJTZWxmLWhvc3RlZCBwcm92aWRlciBzdHlsZSIgIlByb3RvdHlwZSAoIzQwNCk6IGRlcGxveW1lbnQgdmlld3Mgb2Ygc2VsZi1ob3N0ZWQgaW5mcmFzdHJ1Y3R1cmUuIiB7CgogICAgbW9kZWwgewogICAgICAgIHggPSBzb2Z0d2FyZVN5c3RlbSAiT25saW5lIFN0b3JlIiB7CiAgICAgICAgICAgIHdlYiA9IGNvbnRhaW5lciAiU3RvcmVmcm9udCIgIlNlcnZlcyB0aGUgc2hvcC4iICJOb2RlLmpzIiAiQXBwbGljYXRpb24iCiAgICAgICAgICAgIGFwaSA9IGNvbnRhaW5lciAiT3JkZXJzIEFQSSIgIlRha2VzIG9yZGVycy4iICJKYXZhIiAiQXBwbGljYXRpb24iCiAgICAgICAgICAgIHdvcmtlciA9IGNvbnRhaW5lciAiRnVsZmlsbWVudCBXb3JrZXIiICJTaGlwcyBvcmRlcnMuIiAiUHl0aG9uIiAiQXBwbGljYXRpb24iCiAgICAgICAgICAgIGRiID0gY29udGFpbmVyICJPcmRlcnMgRGF0YWJhc2UiICJTdG9yZXMgb3JkZXJzLiIgIlBvc3RncmVTUUwiICJEYXRhYmFzZSIKICAgICAgICAgICAgYWdlbnQgPSBjb250YWluZXIgIkxvZyBBZ2VudCIgIlNoaXBzIGxvZ3MuIiAiVmVjdG9yIiAiQXBwbGljYXRpb24iCiAgICAgICAgfQogICAgICAgIHdlYiAtPiBhcGkgIlBsYWNlcyBvcmRlcnMgd2l0aCIgIkhUVFBTIgogICAgICAgIGFwaSAtPiBkYiAiUmVhZHMgZnJvbSBhbmQgd3JpdGVzIHRvIiAiU1FMIgogICAgICAgIHdvcmtlciAtPiBkYiAiUmVhZHMgZnJvbSIgIlNRTCIKCiAgICAgICAgbGl2ZSA9IGRlcGxveW1lbnRFbnZpcm9ubWVudCAiTGl2ZSIgewogICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiRnJhbmtmdXJ0IGRhdGEgY2VudGVyIiAiIiAiIiAiU2VsZi1ob3N0ZWQgLSBEYXRhIENlbnRlciIgewogICAgICAgICAgICAgICAgIyBVbnRhZ2dlZDogdGhlIHRlY2hub2xvZ3kgbmFtZXMgdGhlIGtpbmQuCiAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiRE1aIiAiIiAiRE1aIiB7CiAgICAgICAgICAgICAgICAgICAgZmlyZXdhbGwgPSBpbmZyYXN0cnVjdHVyZU5vZGUgImZ3LWVkZ2UiICIiICIiICJTZWxmLWhvc3RlZCAtIEZpcmV3YWxsIgogICAgICAgICAgICAgICAgICAgIGxiID0gaW5mcmFzdHJ1Y3R1cmVOb2RlICJsYi0wMSIgIiIgIiIgIlNlbGYtaG9zdGVkIC0gTG9hZCBCYWxhbmNlciIKICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAid2ViLTAxIiAiIiAiIiAiU2VsZi1ob3N0ZWQgLSBTZXJ2ZXIiIHsKICAgICAgICAgICAgICAgICAgICAgICAgbGl2ZVdlYiA9IGNvbnRhaW5lckluc3RhbmNlIHdlYgogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJJbnRlcm5hbCIgIiIgIiIgIlNlbGYtaG9zdGVkIC0gSW50ZXJuYWwgTmV0d29yayIgewogICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJSYWNrIEEzIiAiIiAiUmFjayIgewogICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiYXBwLTAxIiAiIiAiIiAiU2VsZi1ob3N0ZWQgLSBTZXJ2ZXIiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGNvbnRhaW5lckluc3RhbmNlIGFwaQogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJkYi0wMSIgIiIgIiIgIlNlbGYtaG9zdGVkIC0gU2VydmVyIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBkYgogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIHNhbiA9IGluZnJhc3RydWN0dXJlTm9kZSAic2FuLTAxIiAiIiAiIiAiU2VsZi1ob3N0ZWQgLSBTdG9yYWdlIgogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBmaXJld2FsbCAtPiBsYiAiRm9yd2FyZHMgdG8iICJIVFRQUyIKICAgICAgICAgICAgbGIgLT4gbGl2ZVdlYiAiQmFsYW5jZXMgYWNyb3NzIiAiSFRUUCIKICAgICAgICB9CgogICAgICAgIG5lc3RlZCA9IGRlcGxveW1lbnRFbnZpcm9ubWVudCAiTmVzdGVkIiB7CiAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJIZWFkIG9mZmljZSIgIiIgIiIgIlNlbGYtaG9zdGVkIC0gT2ZmaWNlIiB7CiAgICAgICAgICAgICAgICByb3V0ZXIgPSBpbmZyYXN0cnVjdHVyZU5vZGUgImVkZ2Utcm91dGVyIiAiIiAiIiAiU2VsZi1ob3N0ZWQgLSBSb3V0ZXIiCiAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiU2VydmVyIHJvb20iICIiICIiICJTZWxmLWhvc3RlZCAtIFNlcnZlciBSb29tIiB7CiAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIk1hbmFnZW1lbnQiICIiICIiICJTZWxmLWhvc3RlZCAtIE1hbmFnZW1lbnQgTmV0d29yayIgewogICAgICAgICAgICAgICAgICAgICAgICBzd2l0Y2ggPSBpbmZyYXN0cnVjdHVyZU5vZGUgImNvcmUtc3dpdGNoIiAiIiAiIiAiU2VsZi1ob3N0ZWQgLSBTd2l0Y2giCiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJSYWNrIDEiICIiICIiICJTZWxmLWhvc3RlZCAtIFJhY2siIHsKICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgImVzeC0wMSIgIiIgIiIgIlNlbGYtaG9zdGVkIC0gU2VydmVyIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiam9icy12bSIgIiIgIiIgIlNlbGYtaG9zdGVkIC0gVmlydHVhbCBNYWNoaW5lIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2Ugd29ya2VyCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAibG9ncy12bSIgIiIgIiIgIlNlbGYtaG9zdGVkIC0gVmlydHVhbCBNYWNoaW5lIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgYWdlbnQKICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiUG9zdGdyZXMgY2x1c3RlciIgIiIgIiIgIlNlbGYtaG9zdGVkIC0gQ2x1c3RlciIgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInBnLTAxIiAiIiAiIiAiU2VsZi1ob3N0ZWQgLSBTZXJ2ZXIiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBuRGIgPSBjb250YWluZXJJbnN0YW5jZSBkYgogICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInBnLTAyIiAiIiAiIiAiU2VsZi1ob3N0ZWQgLSBTZXJ2ZXIiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBkYgogICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJBV1MiICIiICIiICJBbWF6b24gV2ViIFNlcnZpY2VzIC0gQ2xvdWQiIHsKICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJFVSAoRnJhbmtmdXJ0KSIgIiIgIiIgIkFtYXpvbiBXZWIgU2VydmljZXMgLSBSZWdpb24iIHsKICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAidnBjLXN0b3JlIiAiIiAiIiAiQW1hem9uIFdlYiBTZXJ2aWNlcyAtIFZQQyBWaXJ0dWFsIHByaXZhdGUgY2xvdWQgVlBDIiB7CiAgICAgICAgICAgICAgICAgICAgICAgIHZwbiA9IGluZnJhc3RydWN0dXJlTm9kZSAiU2l0ZS10by1TaXRlIFZQTiIgIiIgIiIgIkFtYXpvbiBXZWIgU2VydmljZXMgLSBTaXRlIHRvIFNpdGUgVlBOIgogICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiUHJpdmF0ZSBzdWJuZXQiICIiICIiICJBbWF6b24gV2ViIFNlcnZpY2VzIC0gVlBDIHN1Ym5ldCBwcml2YXRlIiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiQW1hem9uIEVDMiIgIiIgIiIgIkFtYXpvbiBXZWIgU2VydmljZXMgLSBFQzIiIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBhcGkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICByb3V0ZXIgLT4gdnBuICJDb25uZWN0cyB0byIgIklQc2VjIgogICAgICAgICAgICByb3V0ZXIgLT4gc3dpdGNoICJVcGxpbmtzIHRvIgogICAgICAgIH0KICAgIH0KCiAgICB2aWV3cyB7CiAgICAgICAgZGVwbG95bWVudCB4IGxpdmUgIlNlbGZIb3N0ZWREZXBsb3ltZW50IiAiQSBzaW1wbGUgc2VsZi1ob3N0ZWQgZGVwbG95bWVudC4iIHsKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgICAgIGF1dG9MYXlvdXQgbHIKICAgICAgICAgICAgcHJvcGVydGllcyB7CiAgICAgICAgICAgICAgICByZW5kZXJpenIuc3R5bGUgc2VsZi1ob3N0ZWQKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICBkZXBsb3ltZW50IHggbmVzdGVkICJTZWxmSG9zdGVkTmVzdGVkIiAiRXZlcnkgc2VsZi1ob3N0ZWQgZ3JvdXAga2luZCwgd2l0aCBhIGhlYWQgb2ZmaWNlIGxpbmtlZCB0byBhbiBBV1MgcmVnaW9uIG92ZXIgYSBWUE4uIiB7CiAgICAgICAgICAgIGluY2x1ZGUgKgogICAgICAgICAgICBhdXRvTGF5b3V0IGxyCiAgICAgICAgICAgIHByb3BlcnRpZXMgewogICAgICAgICAgICAgICAgcmVuZGVyaXpyLnN0eWxlICJzZWxmLWhvc3RlZCwgYXdzIgogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIHN0eWxlcyB7CiAgICAgICAgICAgIGVsZW1lbnQgIkFwcGxpY2F0aW9uIiB7CiAgICAgICAgICAgICAgICBzaGFwZSBSb3VuZGVkQm94CiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiRGF0YWJhc2UiIHsKICAgICAgICAgICAgICAgIHNoYXBlIEN5bGluZGVyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgIyBObyBTdHJ1Y3R1cml6ciB0aGVtZSBjb3ZlcnMgc2VsZi1ob3N0ZWQgaW5mcmFzdHJ1Y3R1cmUsIHNvIGl0cwogICAgICAgICAgICAjIGtpbmRzIHRha2UgaWNvbnMgZnJvbSBUYWJsZXIgSWNvbnMgKE1JVCkuCiAgICAgICAgICAgIGVsZW1lbnQgIlNlbGYtaG9zdGVkIC0gU2VydmVyIiB7CiAgICAgICAgICAgICAgICBpY29uIGh0dHBzOi8vY2RuLmpzZGVsaXZyLm5ldC9ucG0vQHRhYmxlci9pY29uc0AzLjU5LjAvaWNvbnMvb3V0bGluZS9zZXJ2ZXIuc3ZnCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiU2VsZi1ob3N0ZWQgLSBWaXJ0dWFsIE1hY2hpbmUiIHsKICAgICAgICAgICAgICAgIGljb24gaHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AdGFibGVyL2ljb25zQDMuNTkuMC9pY29ucy9vdXRsaW5lL3NlcnZlci0yLnN2ZwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlNlbGYtaG9zdGVkIC0gRmlyZXdhbGwiIHsKICAgICAgICAgICAgICAgIGljb24gaHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AdGFibGVyL2ljb25zQDMuNTkuMC9pY29ucy9vdXRsaW5lL3dhbGwuc3ZnCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiU2VsZi1ob3N0ZWQgLSBMb2FkIEJhbGFuY2VyIiB7CiAgICAgICAgICAgICAgICBpY29uIGh0dHBzOi8vY2RuLmpzZGVsaXZyLm5ldC9ucG0vQHRhYmxlci9pY29uc0AzLjU5LjAvaWNvbnMvb3V0bGluZS9sb2FkLWJhbGFuY2VyLnN2ZwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlNlbGYtaG9zdGVkIC0gU3RvcmFnZSIgewogICAgICAgICAgICAgICAgaWNvbiBodHRwczovL2Nkbi5qc2RlbGl2ci5uZXQvbnBtL0B0YWJsZXIvaWNvbnNAMy41OS4wL2ljb25zL291dGxpbmUvc3RhY2stMi5zdmcKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJTZWxmLWhvc3RlZCAtIFJvdXRlciIgewogICAgICAgICAgICAgICAgaWNvbiBodHRwczovL2Nkbi5qc2RlbGl2ci5uZXQvbnBtL0B0YWJsZXIvaWNvbnNAMy41OS4wL2ljb25zL291dGxpbmUvcm91dGVyLnN2ZwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlNlbGYtaG9zdGVkIC0gU3dpdGNoIiB7CiAgICAgICAgICAgICAgICBpY29uIGh0dHBzOi8vY2RuLmpzZGVsaXZyLm5ldC9ucG0vQHRhYmxlci9pY29uc0AzLjU5LjAvaWNvbnMvb3V0bGluZS9uZXR3b3JrLnN2ZwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlNlbGYtaG9zdGVkIC0gRGF0YSBDZW50ZXIiIHsKICAgICAgICAgICAgICAgIGljb24gaHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AdGFibGVyL2ljb25zQDMuNTkuMC9pY29ucy9vdXRsaW5lL2J1aWxkaW5nLnN2ZwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlNlbGYtaG9zdGVkIC0gT2ZmaWNlIiB7CiAgICAgICAgICAgICAgICBpY29uIGh0dHBzOi8vY2RuLmpzZGVsaXZyLm5ldC9ucG0vQHRhYmxlci9pY29uc0AzLjU5LjAvaWNvbnMvb3V0bGluZS9idWlsZGluZy5zdmcKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICB0aGVtZSBodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vc3RydWN0dXJpenIvdGhlbWVzL3JlZnMvaGVhZHMvbWFzdGVyL2FtYXpvbi13ZWItc2VydmljZXMtMjAyMy4wMS4zMS90aGVtZS5qc29uCiAgICB9Cn0=",
+        "structurizr.inspection.info": "0",
+        "structurizr.inspection.ignore": "0",
+        "structurizr.inspection.warning": "0"
+    },
+    "views": {
+        "configuration": {
+            "branding": {},
+            "styles": {
+                "elements": [
+                    {
+                        "shape": "RoundedBox",
+                        "tag": "Application"
+                    },
+                    {
+                        "shape": "Cylinder",
+                        "tag": "Database"
+                    }
+                ]
+            },
+            "terminology": {},
+            "themes": [
+                "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/amazon-web-services-2023.01.31/theme.json",
+                "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/self-hosted.json"
+            ]
+        },
+        "deploymentViews": [
+            {
+                "automaticLayout": {
+                    "applied": false,
+                    "edgeSeparation": 0,
+                    "implementation": "Graphviz",
+                    "nodeSeparation": 300,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 300,
+                    "vertices": false
+                },
+                "description": "A simple self-hosted deployment.",
+                "elements": [
+                    {
+                        "id": "10",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "11",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "12",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "13",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "14",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "15",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "16",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "17",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "18",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "19",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "21",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "22",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "24",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Live",
+                "key": "SelfHostedDeployment",
+                "name": "Deployment View: Online Store - Live",
+                "order": 1,
+                "properties": {
+                    "renderizr.style": "self-hosted"
+                },
+                "relationships": [
+                    {
+                        "id": "20"
+                    },
+                    {
+                        "id": "23"
+                    },
+                    {
+                        "id": "25"
+                    },
+                    {
+                        "id": "26"
+                    }
+                ],
+                "softwareSystemId": "1"
+            },
+            {
+                "automaticLayout": {
+                    "applied": false,
+                    "edgeSeparation": 0,
+                    "implementation": "Graphviz",
+                    "nodeSeparation": 300,
+                    "rankDirection": "LeftRight",
+                    "rankSeparation": 300,
+                    "vertices": false
+                },
+                "description": "Every self-hosted group kind, with a head office linked to an AWS region over a VPN.",
+                "elements": [
+                    {
+                        "id": "27",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "28",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "29",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "30",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "31",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "32",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "33",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "34",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "35",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "36",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "37",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "38",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "39",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "40",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "42",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "43",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "45",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "46",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "47",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "48",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "49",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "50",
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "id": "51",
+                        "x": 0,
+                        "y": 0
+                    }
+                ],
+                "environment": "Nested",
+                "key": "SelfHostedNested",
+                "name": "Deployment View: Online Store - Nested",
+                "order": 2,
+                "properties": {
+                    "renderizr.style": "self-hosted, aws"
+                },
+                "relationships": [
+                    {
+                        "id": "41"
+                    },
+                    {
+                        "id": "44"
+                    },
+                    {
+                        "id": "52"
+                    },
+                    {
+                        "id": "53"
+                    },
+                    {
+                        "id": "54"
+                    },
+                    {
+                        "id": "55"
+                    }
+                ],
+                "softwareSystemId": "1"
+            }
+        ]
+    }
+}

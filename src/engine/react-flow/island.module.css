@@ -68,6 +68,52 @@
 }
 
 /*
+ * An icon-only element takes the pointer on its fitted box only, so its
+ * wider stored box never covers nearby edges and labels (ADR 34).
+ */
+.canvas :global(.react-flow__node-box[data-fitted]) {
+    pointer-events: none;
+}
+
+.canvas :global(.react-flow__node-box[data-fitted]:not([inert]))::before {
+    content: "";
+    position: absolute;
+    left: var(--fitted-x);
+    top: var(--fitted-y);
+    width: var(--fitted-width);
+    height: var(--fitted-height);
+    pointer-events: auto;
+}
+
+.canvas :global(.react-flow__node-box[data-fitted]) :is(a, button) {
+    pointer-events: auto;
+}
+
+/* An icon-only element's frame goes around its fitted box (ADR 34). */
+.canvas :global(.react-flow__node-box.selected[data-fitted]) {
+    outline: none;
+}
+
+.canvas :global(.react-flow__node-box.selected[data-fitted])::after {
+    content: "";
+    position: absolute;
+    left: var(--fitted-x);
+    top: var(--fitted-y);
+    width: var(--fitted-width);
+    height: var(--fitted-height);
+    outline: calc(2px / var(--zoom, 1)) solid var(--color-primary);
+    outline-offset: calc(4px / var(--zoom, 1));
+    pointer-events: none;
+}
+
+.canvas
+    :global(
+        .react-flow__node-box.selected[data-fitted][data-reference]
+    )::after {
+    outline-width: calc(4px / var(--zoom, 1));
+}
+
+/*
  * The canvas in editing (spec 14), framed faintly so the view stays in front.
  */
 .canvasFrame {

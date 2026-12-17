@@ -13,6 +13,7 @@ import {
     runCli,
 } from "../../scripts/__fixtures__/helpers.js";
 import { readMermaidDiagrams } from "../../scripts/mermaid/index.js";
+import { packagedTheme } from "../../scripts/themes.js";
 
 export const ACCEPTANCE_SET = [
     {
@@ -81,6 +82,25 @@ export const ACCEPTANCE_SET = [
         source: join(REPO_ROOT, "test/__fixtures__/acceptance/workspace.json"),
     },
 ];
+
+/**
+ * Every provider style's fixture (ADR 34), for the contact sheet in both
+ * color schemes; the engine report's C4 checks don't apply to them.
+ */
+export const PROVIDER_SET = [
+    "aws",
+    "google-cloud",
+    "azure",
+    "oracle-cloud",
+    "kubernetes",
+    "openshift",
+    "self-hosted",
+].map((style) => ({
+    name: `Provider style: ${style}`,
+    source: join(REPO_ROOT, `test/__fixtures__/${style}-provider-style.json`),
+    schemes: ["light", "dark"],
+    hostedThemes: true,
+}));
 
 /** The workspaces the build refuses (spec 13), each with its message. */
 export const INVALID_SET = [
@@ -164,7 +184,11 @@ export function prepareWorkspace(entry) {
             ...(styles.relationships ?? []),
         ];
     }
-    configuration.themes = [];
+    // The build reads Renderizr's hosted themes from the package, offline;
+    // only an entry that asks keeps them, so the C4 checks see no theme.
+    configuration.themes = entry.hostedThemes
+        ? themes.filter((url) => packagedTheme(url))
+        : [];
     return workspace;
 }
 

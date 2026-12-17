@@ -50,7 +50,7 @@ const TITLE_BLOCK = {
 function exported(key, options = {}) {
     const { scheme = "light", step, titleBlock = TITLE_BLOCK } = options;
     const graph = buildGraph(
-        new WorkspaceModel(WORKSPACE, options.set),
+        new WorkspaceModel(options.workspace ?? WORKSPACE, options.set),
         key,
         scheme,
         LABELS,
@@ -155,6 +155,65 @@ describe("export-svg", () => {
                 assert.equal(fill, graph.color, "its text is the scheme's");
             }
         }
+    });
+
+    /* --------------------------------------------------------- dark icons */
+
+    /** The fixture with every icon swapped for one whose only paint is black. */
+    const blackIcons = () => {
+        const json = structuredClone(WORKSPACE);
+        const black = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>')}`;
+        for (const style of json.views.configuration.styles.elements)
+            if (style.icon) style.icon = black;
+        return json;
+    };
+    /** Every `<rect>` that draws a light icon tile in `svg`, with its numbers. */
+    const tiles = (svg) =>
+        [
+            ...svg.matchAll(
+                /<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" rx="6" fill="#E6E6E6"\/><image href="[^"]+" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g,
+            ),
+        ].map((match) => match.slice(1).map(Number));
+
+    test("a dark export draws a dark-only icon on the light tile the page draws, inset 4", () => {
+        const json = blackIcons();
+        for (const key of ["AutoFrame", "Containers"]) {
+            const found = tiles(
+                exported(key, { workspace: json, scheme: "dark" }).svg,
+            );
+            assert.ok(found.length > 0, `${key} draws a tile`);
+            for (const [x, y, w, h, ix, iy, iw, ih] of found) {
+                assert.equal(w, h, "the tile is square");
+                assert.deepEqual(
+                    [ix - x, iy - y, w - iw, h - ih],
+                    [4, 4, 8, 8],
+                    "the icon sits inset 4",
+                );
+            }
+            assert.equal(
+                tiles(exported(key, { workspace: json }).svg).length,
+                0,
+                `${key} draws no tile on light`,
+            );
+        }
+    });
+
+    test("an export draws a currentColor icon in the element's text color", () => {
+        const json = structuredClone(WORKSPACE);
+        const icon = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" stroke="currentColor"><path d="M0 0h1"/></svg>')}`;
+        for (const style of json.views.configuration.styles.elements)
+            if (style.icon) style.icon = icon;
+        const { svg } = exported("AutoFrame", {
+            workspace: json,
+            scheme: "dark",
+        });
+        const icons = [
+            ...svg.matchAll(/<image href="data:image\/svg\+xml,([^"]+)"/g),
+        ]
+            .map(([, uri]) => decodeURIComponent(uri))
+            .filter((glyph) => glyph.includes('stroke="currentColor"'));
+        assert.ok(icons.length > 0);
+        for (const glyph of icons) assert.match(glyph, /<svg[^>]* color="#/);
     });
 
     /* ------------------------------------------------------------- colors */

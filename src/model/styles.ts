@@ -482,6 +482,57 @@ export const explicitRelationshipStyle = (
     ) as Partial<RelationshipStyle>;
 
 /**
+ * The attributes the workspace's own `tags` styles set, merged in tag order
+ * with no theme's; a provider style's catalog ranks below them (ADR 34).
+ */
+function ownOf(
+    model: WorkspaceModel,
+    kind: "elements" | "relationships",
+    attributes: readonly string[],
+    tags: string[],
+    scheme: ColorScheme,
+): Record<string, unknown> {
+    const own = (model.configuration.styles[kind] as StyleDefinition[]).filter(
+        (style) => style.fromTheme !== true,
+    );
+    const byTag = stylesByTag(own, scheme, attributes);
+    const merged: Record<string, unknown> = {};
+    for (const tag of tags) {
+        const definition = byTag.get(tag);
+        if (definition) copyIfSpecified(definition, merged, attributes);
+    }
+    return merged;
+}
+
+/** `explicitElementStyle` from the workspace's own styles alone. */
+export const ownElementStyle = (
+    model: WorkspaceModel,
+    tags: string[],
+    scheme: ColorScheme = "Light",
+): Partial<ElementStyle> =>
+    ownOf(
+        model,
+        "elements",
+        ELEMENT_ATTRIBUTES,
+        tags,
+        scheme,
+    ) as Partial<ElementStyle>;
+
+/** `explicitRelationshipStyle` from the workspace's own styles alone. */
+export const ownRelationshipStyle = (
+    model: WorkspaceModel,
+    tags: string[],
+    scheme: ColorScheme = "Light",
+): Partial<RelationshipStyle> =>
+    ownOf(
+        model,
+        "relationships",
+        RELATIONSHIP_ATTRIBUTES,
+        tags,
+        scheme,
+    ) as Partial<RelationshipStyle>;
+
+/**
  * Text that doesn't read on the fill, such as a theme's dark text on the dark
  * canvas, falls back to the stroke, then the scheme's color (spec 8).
  */

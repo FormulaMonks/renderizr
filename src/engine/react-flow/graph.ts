@@ -4,6 +4,13 @@
  */
 
 import {
+    collapsedIcon,
+    collapsedMetadata,
+    collapsedName,
+    collapseNodes,
+} from "./collapse";
+import { schemeIcon } from "./scheme-icon";
+import {
     animationOf,
     type BoundaryKind,
     canvasOf,
@@ -117,11 +124,29 @@ import {
     layOut,
     layOutClusters,
 } from "../layout/automatic";
+import { layOutGroupFirst, scaleSeparations } from "../layout/provider-layout";
 import {
     drawSequence,
     type SequenceDrawing,
     type SequenceShape,
 } from "./sequence-graph";
+import { fallbackIcon, fallbackIconNotice } from "./fallback-icons";
+import {
+    fittedBox,
+    iconAnchor,
+    iconRect,
+    isIconOnly,
+    leafOf,
+    leafSize,
+    nameRect,
+} from "./leaf";
+import {
+    centersName,
+    PROVIDER_BOUNDARY_PADDING,
+    providerBoundaryStyle,
+    providerEdgeStyle,
+    providerStyleOf,
+} from "./provider-style";
 
 export type { Bounds, ColorScheme, Labels, TargetKind };
 
@@ -184,7 +209,13 @@ export type ElementBox = {
     faded?: true;
     /** A URL or, at runtime, a data URI. */
     icon?: string;
+    /** Draw the icon on a light tile (`scheme-icon.ts`). */
+    iconTile?: true;
     iconPosition: IconPosition;
+    /** Drawn icon-only in a provider style (ADR 34), edges ending on the icon. */
+    iconOnly?: true;
+    /** The icon and name's box, relative to the top-left (`leafSize`). */
+    fitted?: Bounds;
     /** The shape's content area, relative to the box's top-left (spec 9.4). */
     content: Bounds;
     /**
@@ -220,7 +251,88 @@ export type BoundaryBox = DerivedBoundary & {
     /** Real alpha on fill and stroke, 0 to 1; text and icon stay opaque. */
     opacity: number;
     icon?: string;
+    /** Draw the icon on a light tile (`scheme-icon.ts`). */
+    iconTile?: true;
 };
+
+/**
+ * What the router ends `box`'s edges on: its outline, or, for an icon-only
+ * element, its icon (ADR 34).
+ */
+function routingElement(
+    box: ElementBox,
+    geometry: ShapeGeometry,
+): RoutingElement {
+    if (!isIconOnly(box)) return { id: box.id, x: box.x, y: box.y, geometry };
+    const icon = iconRect(box);
+    return {
+        id: box.id,
+        x: box.x + icon.x,
+        y: box.y + icon.y,
+        // Never under the icon, where the name is.
+        sides: ["top", "left", "right"],
+        geometry: shapeGeometry(
+            "Box",
+            icon.width,
+            icon.height,
+            box.strokeWidth,
+        ),
+    };
+}
+
+/**
+ * What the router keeps a provider view's edges out of but never ends one
+ * on (ADR 34): icon-only names and boundary bands, ids under `obstacle:`.
+ */
+function providerObstacles(
+    leaves: readonly ElementBox[],
+    boundaries: readonly BoundaryBox[],
+): RoutingElement[] {
+    const obstacle = (id: string, r: Bounds): RoutingElement => ({
+        id: `obstacle:${id}`,
+        x: r.x,
+        y: r.y,
+        geometry: shapeGeometry("Box", r.width, r.height, 0),
+    });
+    const out: RoutingElement[] = leaves.map((box) => {
+        const name = nameRect(box);
+        return obstacle(`name:${box.id}`, {
+            ...name,
+            x: box.x + name.x,
+            y: box.y + name.y,
+        });
+    });
+    for (const b of boundaries) {
+        const around = boundsOf(
+            [b.name, b.iconBox].filter((p): p is Bounds => Boolean(p)),
+        );
+        if (!around) continue;
+        out.push(
+            obstacle(`band:${b.id}`, {
+                x: b.x + around.x,
+                y: b.y + around.y,
+                width: around.width,
+                height: around.height,
+            }),
+        );
+    }
+    return out;
+}
+
+/** An icon that reads in `scheme` beside text in `color`, and whether it needs a tile. */
+function iconFor(
+    icon: string | undefined,
+    color: string,
+    scheme: ModelColorScheme,
+): { icon?: string; iconTile?: true } {
+    if (!icon) return {};
+    const { src, tile } = schemeIcon(
+        icon,
+        color,
+        scheme === "Dark" ? "dark" : "light",
+    );
+    return { icon: src, ...(tile && { iconTile: true }) };
+}
 
 export type EdgeLine = {
     /** Unique within the graph: a dynamic view draws one relationship more than once. */
@@ -297,6 +409,11 @@ export type EdgeLine = {
     faded?: true;
     /** A Mermaid edge's: its ends spread evenly around their sides' middles. */
     centered?: boolean;
+    /**
+     * A provider view's: between facing sides it runs straight where a lone
+     * end can move to face its partner, as a Mermaid edge does.
+     */
+    straight?: boolean;
 };
 
 export type GraphImage = {
@@ -427,6 +544,11 @@ export type Graph = {
     placements: (Placement & { name: string })[];
     /** For the island to log once. */
     warnings: string[];
+    /**
+     * The one of `warnings` that names the elements drawing a fallback icon
+     * (ADR 34), which the build prints too (`fallbackIconNotices`).
+     */
+    fallbackNotice?: string;
     /** Every item with targets, in reading order: the Tab order (spec 6.2). */
     focusOrder: FocusItem[];
     /** The steps the view plays, when it animates (spec 11). */
@@ -691,6 +813,7 @@ function drawView(
     { calculate, perspective: asked }: DrawOptions = {},
 ): Graph | undefined {
     const colorScheme = SCHEME[scheme];
+    const otherScheme = SCHEME[scheme === "light" ? "dark" : "light"];
     const defaults = SCHEME_DEFAULTS[colorScheme];
     const empty = (view: {
         key: string;
@@ -733,7 +856,7 @@ function drawView(
     if (!resolved) return undefined;
     // "Calculate layout" lays the whole view out as an automatic layout
     // would, with the dialog's options (spec 15).
-    const view: ResolvedView = calculate
+    const laid: ResolvedView = calculate
         ? {
               ...resolved,
               layout: "automatic",
@@ -741,6 +864,21 @@ function drawView(
               automaticLayout: { ...resolved.automaticLayout, ...calculate },
           }
         : resolved;
+    // A provider style (ADR 34) collapses deployment nodes and scales the
+    // separations; "Calculate layout" keeps the dialog's.
+    const provider = providerStyleOf(laid);
+    const { view: collapsedView, collapsed } = provider
+        ? collapseNodes(laid, provider)
+        : { view: laid, collapsed: undefined };
+    const view: ResolvedView =
+        provider && !calculate
+            ? {
+                  ...collapsedView,
+                  automaticLayout: scaleSeparations(
+                      collapsedView.automaticLayout,
+                  ),
+              }
+            : collapsedView;
     const animation = animationOf(model, view);
     if (view.image) {
         return {
@@ -796,6 +934,8 @@ function drawView(
     const entitySize = mermaid && collapsedEntitySize(model, view, measure);
 
     const elements: ElementBox[] = [];
+    /** The names of the elements that draw a fallback icon. */
+    const fallbacks: string[] = [];
     const drawn = new Map<
         string,
         { box: ElementBox; geometry: ShapeGeometry }
@@ -808,7 +948,17 @@ function drawView(
         const targets = node
             ? mermaidNodeTargets(model, node.link, key).map(indicatorOf)
             : kindsFor(placed.element);
-        const style: MermaidNodeStyle =
+        // The collapsed nodes it stands for, outermost first.
+        const nodes = collapsed?.get(placed.id);
+        // An icon-only element shows its own count after its name too, so
+        // the count never pushes its icon out of place.
+        const name = provider
+            ? collapsedName(placed.element.name, [
+                  ...(nodes ?? []),
+                  placed.element,
+              ])
+            : placed.element.name;
+        const found: MermaidNodeStyle =
             mermaid && node
                 ? mermaidNodeStyle(model, mermaid, node, colorScheme)
                 : findElementStyle(
@@ -818,6 +968,38 @@ function drawView(
                       [],
                       perspective,
                   );
+        // A provider style draws every element icon-only (ADR 34), with its
+        // own icon, else a collapsed node's, else a fallback.
+        const leaf =
+            provider &&
+            leafOf(
+                model,
+                placed.element,
+                {
+                    ...found,
+                    icon:
+                        found.icon ||
+                        (nodes &&
+                            collapsedIcon(model, nodes, colorScheme, provider)),
+                },
+                colorScheme,
+                provider,
+                nodes ? collapsedMetadata(nodes) : "",
+            );
+        const style: MermaidNodeStyle = leaf ? leaf.style : found;
+        // The notice names an element lacking an icon in either scheme, so
+        // both schemes print the same one.
+        const iconIn = (scheme: ModelColorScheme) =>
+            findElementStyle(model, placed.element, scheme, [], perspective)
+                .icon ||
+            (nodes &&
+                provider &&
+                collapsedIcon(model, nodes, scheme, provider));
+        const fallsBack =
+            leaf &&
+            (leaf.fallback ||
+                (fallbackIcon(placed.element.type) && !iconIn(otherScheme)));
+        if (fallsBack) fallbacks.push(placed.element.name);
         // An unknown shape draws as a Box, at the style's size.
         const shape = style.shape ?? "Box";
         const entity = mermaid?.entities.get(placed.id);
@@ -843,6 +1025,17 @@ function drawView(
             });
         // A Mermaid node is as big as its label and indicator row need, in
         // its own font; an ERD entity as its state shows it.
+        const fit = leaf
+            ? leafSize(
+                  {
+                      name,
+                      metadata: leaf.metadata,
+                      icon: Boolean(style.icon),
+                      indicators: targets.length > 0,
+                  },
+                  measure,
+              )
+            : undefined;
         const { width, height } = laidOut
             ? laidOut
             : node
@@ -857,10 +1050,12 @@ function drawView(
                         family: style.fontFamily,
                     },
                 )
-              : shapeSize(shape, style.width, style.height);
+              : (fit ?? shapeSize(shape, style.width, style.height));
         const strokeWidth = style.strokeWidth ?? defaults.strokeWidth;
         const geometry = shapeGeometry(shape, width, height, strokeWidth);
-        const count = formatInstanceCount(placed.element.instances);
+        const count = leaf
+            ? undefined
+            : formatInstanceCount(placed.element.instances);
         const instances =
             count === undefined
                 ? undefined
@@ -878,12 +1073,14 @@ function drawView(
             height,
             shape: geometry.shape,
             parts: geometry.parts,
-            name: placed.element.name,
-            // The technologies toggle hides the whole line, the type with it.
-            metadata:
-                style.metadata && labels.technologies
-                    ? getMetadataForElement(model, placed.element, true)
-                    : "",
+            name,
+            // The technologies toggle hides the whole line, the type with it;
+            // an icon-only element's line names its collapsed nodes, if any.
+            metadata: leaf
+                ? leaf.metadata
+                : style.metadata && labels.technologies
+                  ? getMetadataForElement(model, placed.element, true)
+                  : "",
             description:
                 labels.descriptions && style.description
                     ? (placed.element.description ?? "")
@@ -898,8 +1095,9 @@ function drawView(
             border: style.border ?? "Solid",
             opacity: style.opacity / 100,
             ...faded(placed.element),
-            icon: style.icon,
+            ...iconFor(style.icon, style.color ?? defaults.color, colorScheme),
             iconPosition: iconPositionOf(style.iconPosition),
+            ...(fit && { iconOnly: true as const, fitted: fit.fitted }),
             content: geometry.content,
             labelHeight: instances
                 ? labelHeightClearOf(geometry.content, instances)
@@ -929,16 +1127,39 @@ function drawView(
                       mermaid.subgraphs.get(b.id),
                       colorScheme,
                   )
-                : boundaryStyle(model, b, colorScheme),
+                : provider
+                  ? providerBoundaryStyle(
+                        model,
+                        b,
+                        boundaryStyle(model, b, colorScheme),
+                        colorScheme,
+                        provider,
+                    )
+                  : boundaryStyle(model, b, colorScheme),
         ]),
     );
+    const resolvedBoundaries = new Map(view.boundaries.map((b) => [b.id, b]));
     const inputs = boundaryInputs(model, view.boundaries, styles, labels).map(
         (input) =>
-            mermaid ? { ...input, padding: MERMAID_GROUP_PADDING } : input,
+            mermaid
+                ? { ...input, padding: MERMAID_GROUP_PADDING }
+                : provider
+                  ? {
+                        ...input,
+                        padding: PROVIDER_BOUNDARY_PADDING,
+                        bandAtTop: true,
+                        centerName: centersName(
+                            provider,
+                            resolvedBoundaries.get(input.id)!,
+                        ),
+                    }
+                  : input,
     );
     const keys = edgeKeys(view.relationships, drawn);
     const edges: EdgeDraft[] = [];
-    const warnings: string[] = [];
+    // The elements that draw a fallback icon, named once per view.
+    const fallbackNotice = fallbackIconNotice(key, fallbacks);
+    const warnings: string[] = fallbackNotice ? [fallbackNotice] : [];
     const dynamic = view.type === "Dynamic";
     for (const [index, placed] of view.relationships.entries()) {
         const { relationship } = placed;
@@ -962,7 +1183,7 @@ function drawView(
         const to = drawn.get(toId);
         if (!from || !to) continue;
         const line = mermaid?.edges.get(placed.id);
-        const style: MermaidEdgeStyle =
+        const found: MermaidEdgeStyle =
             mermaid && line
                 ? mermaidEdgeStyle(model, mermaid, line, colorScheme)
                 : findRelationshipStyle(
@@ -977,6 +1198,15 @@ function drawView(
                       [],
                       perspective,
                   );
+        const style = provider
+            ? providerEdgeStyle(
+                  model,
+                  relationship,
+                  found,
+                  colorScheme,
+                  provider,
+              )
+            : found;
         // Only a dynamic view tells its own story about a relationship. The
         // descriptions toggle is for elements: an edge keeps its description.
         const description = style.description
@@ -1030,6 +1260,7 @@ function drawView(
             style: style.style,
             opacity: style.opacity / 100,
             ...faded(relationship),
+            ...(provider && { straight: true }),
             ...(line && {
                 centered: true,
                 markers: {
@@ -1074,6 +1305,12 @@ function drawView(
             new Map(
                 deriveBoundaries(inputs, placed, measure).map((b) => [b.id, b]),
             ),
+        // A provider view lines its elements up on their icons (ADR 34).
+        provider
+            ? new Map(
+                  elements.filter(isIconOnly).map((e) => [e.id, iconAnchor(e)]),
+              )
+            : undefined,
     );
     for (const edge of edges)
         edge.vertices =
@@ -1098,14 +1335,17 @@ function drawView(
 
     // Each edge already carries every field a `RoutingEdge` names.
     const routes = routeView(
-        [...drawn.values()].map(
-            ({ box, geometry }): RoutingElement => ({
-                id: box.id,
-                x: box.x,
-                y: box.y,
-                geometry,
-            }),
-        ),
+        [
+            ...[...drawn.values()].map(({ box, geometry }) =>
+                routingElement(box, geometry),
+            ),
+            ...(provider
+                ? providerObstacles(
+                      elements.filter(isIconOnly),
+                      drawnBoundaries,
+                  )
+                : []),
+        ],
         edges,
     );
     // Labels are placed in view order, clear of the elements, the boundary
@@ -1118,13 +1358,15 @@ function drawView(
             stored: edge.storedPosition !== undefined,
         })),
         [
-            ...elements,
+            ...elements.map(fittedBox),
             ...drawnBoundaries.map((b) => ({
                 ...b.band,
                 x: b.x + b.band.x,
                 y: b.y + b.band.y,
             })),
         ],
+        // Parallel edges in a provider view share short runs (ADR 34).
+        provider !== undefined,
     );
     const routed: EdgeLine[] = edges.map(
         (
@@ -1181,7 +1423,7 @@ function drawView(
         edges: routed,
         bounds:
             boundsOf([
-                ...elements,
+                ...elements.map(fittedBox),
                 ...drawnBoundaries,
                 ...routed.flatMap((edge) => edge.route.map(pointBox)),
                 ...routed.flatMap((edge) => edge.labelBox ?? []),
@@ -1196,6 +1438,7 @@ function drawView(
             }),
         layout: view.layout,
         warnings,
+        ...(fallbackNotice && { fallbackNotice }),
         placements: placements.map((p) => ({
             ...p,
             name: names.get(p.id) ?? "",
@@ -1252,7 +1495,7 @@ function readingOrder(elements: ElementBox[], edges: EdgeLine[]): FocusItem[] {
                 type: "element" as const,
                 id: e.id,
                 activation: { type: "element" as const, id: e.id },
-                box: { x: e.x, y: e.y, width: e.width, height: e.height },
+                box: fittedBox(e),
             })),
         ...elements
             .filter((e) => e.entity?.toggle)
@@ -1317,7 +1560,7 @@ type LabelRoom = {
 
 /**
  * Dagre places every element in an automatic layout; a stored layout places
- * only its unplaced ones (spec 7).
+ * only its unplaced ones (spec 7). Both answer with the top-left an edit stores.
  */
 function positionElements(
     view: ResolvedView,
@@ -1325,6 +1568,47 @@ function positionElements(
     keys: (string | undefined)[],
     labels: ReadonlyMap<string, LabelRoom>,
     boundaries: DeriveBoundaries,
+    anchors?: ReadonlyMap<string, number>,
+): Positions {
+    const fitted = new Map(elements.map((e) => [e.id, e.fitted]));
+    const boxOf = (id: string, at: Point): Point => {
+        const inside = fitted.get(id);
+        return inside ? { x: at.x - inside.x, y: at.y - inside.y } : at;
+    };
+    const positions = positionFittedBoxes(
+        view,
+        elements.map((e) => ({ ...e, ...fittedBox(e) })),
+        keys,
+        labels,
+        boundaries,
+        anchors &&
+            new Map(
+                [...anchors].map(([id, anchor]) => [
+                    id,
+                    anchor - (fitted.get(id)?.y ?? 0),
+                ]),
+            ),
+    );
+    return {
+        moved: new Map(
+            [...positions.moved].map(([id, at]) => [id, boxOf(id, at)]),
+        ),
+        vertices: positions.vertices,
+        placements: positions.placements.map((p) => ({
+            ...p,
+            ...boxOf(p.id, p),
+        })),
+    };
+}
+
+/** `positionElements` over elements whose boxes are their fitted ones. */
+function positionFittedBoxes(
+    view: ResolvedView,
+    elements: ElementBox[],
+    keys: (string | undefined)[],
+    labels: ReadonlyMap<string, LabelRoom>,
+    boundaries: DeriveBoundaries,
+    anchors?: ReadonlyMap<string, number>,
 ): Positions {
     const vertices = new Map<string, Point[]>();
     if (view.layout === "stored")
@@ -1356,6 +1640,7 @@ function positionElements(
             labels,
             boundaries,
             view.automaticLayout,
+            anchors,
         );
         return { moved, vertices, placements: [] };
     }
@@ -1403,18 +1688,25 @@ function layOutView(
     labels: ReadonlyMap<string, LabelRoom>,
     boundaries: DeriveBoundaries,
     settings: LayoutSettings,
+    anchors?: ReadonlyMap<string, number>,
 ): { moved: Map<string, Point>; vertices: Map<string, Point[]> } {
     const { mermaid } = view;
-    // A Mermaid diagram lays its subgraphs out by Mermaid's own rule.
+    const boxFor = (id: string, placed: ReadonlyMap<string, Bounds>) =>
+        boundaries(placed).get(id);
+    // A Mermaid diagram lays its subgraphs out by Mermaid's own rule, and a
+    // provider view group-first, lined up on icons (ADR 34).
     const lay = mermaid
         ? (graph: CompoundGraph, s: LayoutSettings) =>
               layOutClusters(graph, s, {
-                  boxFor: (id, placed) => boundaries(placed).get(id),
+                  boxFor,
                   direction: (id) => mermaid.directions.get(id),
                   rankBonus: MERMAID_RANK_BONUS,
                   order: mermaid.order,
               })
-        : layOut;
+        : anchors
+          ? (graph: CompoundGraph, s: LayoutSettings) =>
+                layOutGroupFirst(graph, s, { boxFor, anchors })
+          : layOut;
     const layout = lay(
         {
             nodes: elements.map(({ id, width, height }) => ({
@@ -1426,7 +1718,11 @@ function layOutView(
             boundaries: layoutBoundaries(view),
             edges: edges.map((edge) => ({
                 ...edge,
-                label: labels.get(edge.id)?.room,
+                // A provider view keeps only the room a label takes as
+                // drawn, not upstream's 1.2 times its wrap width.
+                label: anchors
+                    ? (labels.get(edge.id)?.size ?? labels.get(edge.id)?.room)
+                    : labels.get(edge.id)?.room,
             })),
         },
         settings,
@@ -1439,7 +1735,11 @@ function layOutView(
         parent,
         boundaries,
         vertices: layout.edges,
-        gap: mermaid ? MERMAID_GROUP_PADDING : BOUNDARY_PADDING,
+        gap: mermaid
+            ? MERMAID_GROUP_PADDING
+            : providerStyleOf(view)
+              ? PROVIDER_BOUNDARY_PADDING
+              : BOUNDARY_PADDING,
         rankAxis:
             rankDirection === "LeftRight" || rankDirection === "RightLeft"
                 ? "x"
@@ -1508,9 +1808,10 @@ function boundaryBoxes(
     measure: MeasureText,
 ): BoundaryBox[] {
     const derived = new Map(
+        // Around what each child draws: an icon-only one's fitted box.
         deriveBoundaries(
             inputs,
-            new Map(elements.map((e) => [e.id, e])),
+            new Map(elements.map((e) => [e.id, fittedBox(e)])),
             measure,
         ).map((b) => [b.id, b]),
     );
@@ -1532,7 +1833,7 @@ function boundaryBoxes(
             color: style.color ?? defaults.color,
             border: style.border ?? "Solid",
             opacity: style.opacity / 100,
-            icon: style.icon,
+            ...iconFor(style.icon, style.color ?? defaults.color, scheme),
         });
     }
     return boxes;

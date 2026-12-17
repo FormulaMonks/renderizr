@@ -199,6 +199,28 @@ A diagram that draws but uses what Renderizr leaves out prints one warning that 
 | `participant type "<type>"`                                                              | Draws a sequence diagram's `boundary`, `control`, `entity` or `collections` participant as the participant box                                                                                                   |
 | `half arrows`                                                                            | Draws a sequence diagram's half arrow as a whole one at the end the syntax puts it: a solid half head as an arrow, a barb as an open arrow                                                                       |
 
+## View properties
+
+Renderizr reads one view property of its own, under the `renderizr.` prefix its [branding properties](02-usage.md#branding-from-the-workspace) use. Structurizr reads it as an ordinary property and draws the view as usual.
+
+| Property          | On                | Holds                                                                                                                                                                                                                                   |
+| ----------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `renderizr.style` | A deployment view | The [provider style](02-usage.md#provider-styles) to draw the view in: `aws`, `google-cloud`, `azure`, `oracle-cloud`, `kubernetes`, `openshift` or `self-hosted`, or a comma-separated list of them, with spaces around commas allowed |
+
+## Provider style warnings
+
+The build prints a warning about `renderizr.style` on stderr, once per view, and finishes either way. `pnpm dev`, edit mode and `renderizr export` print the same warnings, since each loads the workspace the way the build does.
+
+| Warning                                                                                                                                                                                           | When                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `View "<key>": renderizr.style names unknown provider style "<name>" (valid names: aws, google-cloud, azure, oracle-cloud, kubernetes, openshift and self-hosted), so the view draws in <names>.` | A deployment view names a style Renderizr doesn't know, beside one it knows. The view draws in the names that remain |
+| `View "<key>": renderizr.style names unknown provider style "<name>" (valid names: …), so the view draws as it would with no provider style.`                                                     | A deployment view names no style Renderizr knows. The view draws in the C4 look                                      |
+| `View "<key>": renderizr.style applies to deployment views only, so this view ignores it.`                                                                                                        | Any other view carries the property. The view draws as it would without it                                           |
+
+With more than one unknown name, the warning says `styles` and lists them all: `"amazon" and "gcp"`.
+
+A view with a provider style draws an element that has no icon with a bundled fallback icon for its element type (see [Provider styles](https://github.com/FormulaMonks/renderizr/blob/main/docs/provider-styles.md)). The build prints one notice per such view on stderr that names the view and every element it drew with a fallback icon, and edit mode prints it too. The notice never fails the build. Give each element an icon through a theme or an element style to silence it.
+
 ## Element links to documents
 
 An element link, a relationship's link or a Mermaid flowchart node's `click` link can lead to the sections and decisions of any documentation scope: the workspace's, or those of a software system, a container or a component.

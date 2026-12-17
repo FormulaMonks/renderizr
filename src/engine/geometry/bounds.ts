@@ -4,6 +4,12 @@ export type Size = { width: number; height: number };
 /** `x` and `y` are the top-left corner. */
 export type Bounds = { x: number; y: number; width: number; height: number };
 
+/**
+ * `middle` is the middle line's offset from the top: the icon's center in a
+ * provider view, half the height when left out.
+ */
+export type MiddleBounds = Bounds & { middle?: number };
+
 export function boundsOf(boxes: readonly Bounds[]): Bounds | undefined {
     if (!boxes.length) return undefined;
     const left = Math.min(...boxes.map((b) => b.x));

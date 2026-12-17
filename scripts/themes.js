@@ -14,6 +14,8 @@ export const THEMES = [
     "orange",
     "magenta",
     "gray",
+    "openshift",
+    "self-hosted",
 ];
 
 const THEMES_DIR = new URL("../themes/", import.meta.url);

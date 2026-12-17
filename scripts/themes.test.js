@@ -82,8 +82,15 @@ function contrast(one, other) {
     return (light + 0.05) / (dark + 0.05);
 }
 
-test("renderizr ships the default, shapes, status and color themes", () => {
-    assert.deepEqual(THEMES, ["default", "shapes", "status", ...COLOR_THEMES]);
+test("renderizr ships the default, shapes, status, color and provider themes", () => {
+    assert.deepEqual(THEMES, [
+        "default",
+        "shapes",
+        "status",
+        ...COLOR_THEMES,
+        "openshift",
+        "self-hosted",
+    ]);
     for (const name of THEMES) {
         const theme = packaged(name);
         assert.equal(typeof theme.name, "string", `${name} has no name`);
@@ -203,6 +210,9 @@ test("a URL off jsDelivr's renderizr path never reads the package", () => {
     );
 });
 
+const folded = (styles) =>
+    styles.map((style) => ({ ...style, fromTheme: true }));
+
 const themedWorkspace = (themes) => ({
     name: "Themed",
     model: {},
@@ -232,10 +242,10 @@ test("a hosted theme loads from the package with no request", async () => {
             );
             assert.deepEqual(
                 configuration.styles.elements,
-                [
+                folded([
                     ...packaged("shapes").elements,
                     ...packaged("status").elements,
-                ],
+                ]),
                 "the styles differ from the packaged themes, merged in order",
             );
         });
@@ -260,7 +270,7 @@ test("a remote workspace reads a hosted theme from the package too", async () =>
             );
             assert.deepEqual(
                 workspace.views.configuration.styles.elements,
-                packaged("default").elements,
+                folded(packaged("default").elements),
                 "the styles differ from the packaged default theme",
             );
         },
@@ -283,7 +293,7 @@ test("a theme at a branch of the repository downloads as usual", async () => {
                 );
                 assert.deepEqual(
                     workspace.views.configuration.styles.elements,
-                    [{ tag: "Downloaded" }],
+                    [{ tag: "Downloaded", fromTheme: true }],
                     "the styles differ from the downloaded theme",
                 );
             },

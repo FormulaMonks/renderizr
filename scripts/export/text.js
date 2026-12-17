@@ -5,6 +5,9 @@
 
 import { BOLD, REGULAR } from "../fonts.js";
 
+/** What Chrome's canvas shapes on its own, apart from the words around it. */
+const WORD_DELIMITER = /( )/;
+
 const OPENED = new WeakMap();
 
 export async function openFace(face) {
@@ -15,7 +18,13 @@ export async function openFace(face) {
     return OPENED.get(face);
 }
 
-const ems = (font, text) => font.layout(text).advanceWidth / font.unitsPerEm;
+/** Each space shaped apart, as Chrome's canvas does, so no space kerning applies. */
+const ems = (font, text) =>
+    text
+        .split(WORD_DELIMITER)
+        .filter(Boolean)
+        .reduce((sum, word) => sum + font.layout(word).advanceWidth, 0) /
+    font.unitsPerEm;
 
 /**
  * The first face that holds all of `text`, so each label measures in its own

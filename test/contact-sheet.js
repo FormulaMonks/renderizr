@@ -13,6 +13,7 @@ import {
     BROWSERS,
     buildForAcceptance,
     mapLimit,
+    PROVIDER_SET,
     prepareWorkspace,
     viewKeys,
     viewUrl,
@@ -27,23 +28,35 @@ const escapeHtml = (text) =>
 
 async function shootWorkspace(chrome, entry, scratch) {
     const workspace = prepareWorkspace(entry);
-    const keys = viewKeys(workspace);
+    const keys = viewKeys(workspace).flatMap((key) =>
+        (entry.schemes ?? ["light"]).map((scheme) => ({ key, scheme })),
+    );
     const site = await buildForAcceptance(workspace, join(scratch, entry.name));
-    const images = await mapLimit(keys, BROWSERS, async (key, index) => {
-        const path = join(scratch, `${index}-${entry.name}.png`);
-        try {
-            await screenshot(chrome, viewUrl(site, key), path, {
-                offline: true,
-            });
-            return { image: (await readFile(path)).toString("base64") };
-        } catch (error) {
-            // A view that times out is a finding, not a reason to lose the rest.
-            const failure = String(error.message).split("\n")[0];
-            process.stderr.write(`warning: ${entry.name} ${key}: ${failure}\n`);
-            return { failure };
-        }
-    });
-    return keys.map((key, row) => ({ key, image: images[row] }));
+    const images = await mapLimit(
+        keys,
+        BROWSERS,
+        async ({ key, scheme }, index) => {
+            const path = join(scratch, `${index}-${entry.name}.png`);
+            try {
+                await screenshot(chrome, viewUrl(site, key), path, {
+                    offline: true,
+                    dark: scheme === "dark",
+                });
+                return { image: (await readFile(path)).toString("base64") };
+            } catch (error) {
+                // A view that times out is a finding, not a reason to lose the rest.
+                const failure = String(error.message).split("\n")[0];
+                process.stderr.write(
+                    `warning: ${entry.name} ${key}: ${failure}\n`,
+                );
+                return { failure };
+            }
+        },
+    );
+    return keys.map(({ key, scheme }, row) => ({
+        key: entry.schemes ? `${key} (${scheme})` : key,
+        image: images[row],
+    }));
 }
 
 const figure = (label, { image, failure }) => `
@@ -102,7 +115,7 @@ const out = resolve(process.cwd(), process.argv[2] ?? "contact-sheet");
 const scratch = await mkdtemp(join(tmpdir(), "renderizr-contact-sheet-"));
 try {
     const sections = [];
-    for (const entry of ACCEPTANCE_SET) {
+    for (const entry of [...ACCEPTANCE_SET, ...PROVIDER_SET]) {
         process.stdout.write(`Screenshotting ${entry.name}...\n`);
         sections.push({
             entry,

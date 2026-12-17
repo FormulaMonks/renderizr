@@ -60,7 +60,7 @@ import type {
 } from "../contract";
 import type { TextBlock } from "../geometry/boundary";
 import type { EntityLayout } from "../geometry/entity";
-import { boundsOf } from "../geometry/bounds";
+import { boundsOf, type MiddleBounds } from "../geometry/bounds";
 import { labelPositionAt, nearestSide } from "../geometry/edge-editing";
 import {
     isHorizontal,
@@ -104,6 +104,7 @@ import {
     fitLabel,
     ICON_LAYOUTS,
     ICON_SIZE,
+    ICON_TOP_GAP,
     LINE_HEIGHT,
     labelText,
     METADATA_SCALE,
@@ -149,6 +150,8 @@ import {
     zoomLimits,
 } from "./graph";
 import styles from "./island.module.css";
+import { fittedBox, middleOf } from "./leaf";
+import { ICON_TILE } from "./scheme-icon";
 import { type SequenceShape, sequenceGroups } from "./sequence-graph";
 
 export type IslandState = {
@@ -395,12 +398,14 @@ type ElementLabelProps = Pick<
     | "metadata"
     | "description"
     | "icon"
+    | "iconTile"
     | "iconPosition"
     | "fontSize"
     | "fontFamily"
     | "fontWeight"
     | "color"
     | "targets"
+    | "iconOnly"
 >;
 
 type FixedPartsProps = {
@@ -461,6 +466,17 @@ const heightsOf = (
 });
 
 /**
+ * The light tile an all-dark icon sits on, on the dark canvas
+ * (`scheme-icon.ts`); the icon keeps its own colors.
+ */
+const ICON_TILE_STYLE = {
+    background: ICON_TILE.color,
+    borderRadius: ICON_TILE.radius,
+    padding: ICON_TILE.inset,
+    boxSizing: "border-box",
+} as const;
+
+/**
  * Content never resizes the element (spec 9.1, 9.2). A dropped Left icon widens the text,
  * so a hidden probe keeps measuring at the narrower width to bring the icon back.
  */
@@ -472,12 +488,14 @@ function ElementLabel({
     metadata,
     description,
     icon,
+    iconTile,
     iconPosition,
     fontSize,
     fontFamily,
     fontWeight,
     color,
     targets,
+    iconOnly,
 }: ElementLabelProps) {
     const layout = ICON_LAYOUTS[iconPosition];
     const indicators = targets.length > 0;
@@ -551,9 +569,11 @@ function ElementLabel({
             alt=""
             style={{
                 flexShrink: 0,
-                width: beside ? ICON_SIZE : "100%",
+                // A tile is as wide as the icon.
+                width: beside || iconTile ? ICON_SIZE : "100%",
                 height: ICON_SIZE,
                 objectFit: "contain",
+                ...(iconTile && ICON_TILE_STYLE),
                 marginTop: layout.margin.top,
                 marginBottom: layout.margin.bottom,
                 marginRight: layout.margin.right,
@@ -599,7 +619,10 @@ function ElementLabel({
                     width: "100%",
                     display: "flex",
                     flexDirection: beside ? "row" : "column",
-                    justifyContent: "center",
+                    // An icon-only element's icon stays where edges end on
+                    // it, whatever its text measures (ADR 34).
+                    justifyContent: iconOnly ? "flex-start" : "center",
+                    paddingTop: iconOnly ? ICON_TOP_GAP : undefined,
                     alignItems: "center",
                 }}
             >
@@ -985,6 +1008,7 @@ function BoundaryElement({ data }: NodeProps<BoundaryNode>) {
                             width: data.iconBox.width,
                             height: data.iconBox.height,
                             objectFit: "contain",
+                            ...(data.iconTile && ICON_TILE_STYLE),
                         }}
                     />
                 )}
@@ -1069,8 +1093,10 @@ function withPresence(
         if (!presence) return node;
         return {
             ...node,
-            style: presenceStyle(presence, transition),
-            ...(presence === "hidden" && { domAttributes: { inert: true } }),
+            style: { ...node.style, ...presenceStyle(presence, transition) },
+            ...(presence === "hidden" && {
+                domAttributes: { ...node.domAttributes, inert: true },
+            }),
         };
     });
 }
@@ -1741,6 +1767,46 @@ function toSequenceNodes(graph: Graph): SequenceNode[] {
     }));
 }
 
+/**
+ * `element` as snapping sees it: its box, with its icon's center as its
+ * middle line when it draws icon-only (ADR 34).
+ */
+const snapBounds = (element: ElementBox): MiddleBounds => {
+    const { x, y, width, height } = element;
+    const middle = middleOf(element);
+    return { x, y, width, height, ...(middle !== undefined && { middle }) };
+};
+
+/**
+ * The box a drag snaps by: the one around the moving `elements`, its middle
+ * line theirs when they all share one, as a row of icons lined up does.
+ */
+function movingBox(elements: readonly ElementBox[]): MiddleBounds | undefined {
+    const box = boundsOf(elements);
+    if (!box) return undefined;
+    const middles = new Set(
+        elements.map((e) => {
+            const { y, middle = e.height / 2 } = snapBounds(e);
+            return y + middle;
+        }),
+    );
+    return middles.size === 1
+        ? { ...box, middle: [...middles][0] - box.y }
+        : box;
+}
+
+/**
+ * Where a selected icon-only element draws its frame, as the custom
+ * properties `island.module.css` reads, relative to its box.
+ */
+const fittedFrame = (fitted: Bounds): CSSProperties =>
+    ({
+        "--fitted-x": `${fitted.x}px`,
+        "--fitted-y": `${fitted.y}px`,
+        "--fitted-width": `${fitted.width}px`,
+        "--fitted-height": `${fitted.height}px`,
+    }) as CSSProperties;
+
 function toElementNodes(graph: Graph): BoxNode[] {
     return graph.elements.map((element) => ({
         id: element.id,
@@ -1749,6 +1815,12 @@ function toElementNodes(graph: Graph): BoxNode[] {
         width: element.width,
         height: element.height,
         data: element,
+        // An icon-only element's hit area and selection frame its fitted
+        // box, the icon and name it draws (ADR 34).
+        ...(element.fitted && {
+            style: fittedFrame(element.fitted),
+            domAttributes: { "data-fitted": "" } as BoxNode["domAttributes"],
+        }),
         draggable: false,
         selectable: false,
         connectable: false,
@@ -1988,9 +2060,12 @@ function useEditSelection(
                 width: marked.width / zoom,
                 height: marked.height / zoom,
             };
-            const boxes = drawn.elements.filter(
-                (element) => stepState?.elements[element.id] !== "hidden",
-            );
+            // An icon-only element is inside a marquee when its fitted box is.
+            const boxes = drawn.elements
+                .filter(
+                    (element) => stepState?.elements[element.id] !== "hidden",
+                )
+                .map((element) => ({ ...fittedBox(element), id: element.id }));
             return marqueeSelection(kept.current, boxes, rect, {
                 x: marked.startX,
                 y: marked.startY,
@@ -2337,7 +2412,7 @@ function Canvas({
         if (!moving) return;
         // Spec 10.1.
         moved.current = true;
-        const box = boundsOf(
+        const box = movingBox(
             drawn.elements.flatMap((element) => {
                 const at = raw.get(element.id);
                 return at ? [{ ...element, ...at }] : [];
@@ -2346,7 +2421,9 @@ function Canvas({
         if (!box) return;
         const { offset, guides } = snapBox(
             box,
-            drawn.elements.filter((element) => !raw.has(element.id)),
+            drawn.elements
+                .filter((element) => !raw.has(element.id))
+                .map(snapBounds),
             guideReach(flow.getZoom()),
         );
         const positions = new Map(

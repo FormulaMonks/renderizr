@@ -21,6 +21,8 @@ import {
     pinWeight,
     REGULAR,
 } from "./fonts.js";
+import { viewStyleWarnings } from "../src/model/view-style.js";
+import { fallbackIconNotices } from "./fallback-icons.js";
 import { readMermaidDiagrams } from "./mermaid/index.js";
 import { scratchDir } from "./scratch-dir.js";
 import { packagedTheme } from "./themes.js";
@@ -640,18 +642,24 @@ async function inlineWorkspaceAssets(workspace, base) {
             ),
         ),
     );
-    // Themes lay their styles under the workspace's own, in the order named,
-    // so a later theme restyles an earlier one's tag, as Structurizr does.
+    // Themes lay their styles under the workspace's own, in the order named, so a
+    // later theme restyles an earlier one's tag; `fromTheme` ranks catalogs (ADR 34).
     styles.elements = [
         ...loaded.flatMap((theme, index) =>
-            (theme?.elements ?? []).map((style) =>
-                withThemeIcon(style, themeUrls[index]),
-            ),
+            (theme?.elements ?? []).map((style) => ({
+                ...withThemeIcon(style, themeUrls[index]),
+                fromTheme: true,
+            })),
         ),
         ...(styles.elements ?? []),
     ];
     styles.relationships = [
-        ...loaded.flatMap((theme) => theme?.relationships ?? []),
+        ...loaded.flatMap((theme) =>
+            (theme?.relationships ?? []).map((style) => ({
+                ...style,
+                fromTheme: true,
+            })),
+        ),
         ...(styles.relationships ?? []),
     ];
 
@@ -825,7 +833,17 @@ export async function prepareWorkspace(
     for (const notice of readMermaidDiagrams(workspace)) {
         process.stderr.write(`warning: ${notice}\n`);
     }
+    // A provider style named wrong, or asked of a view that is not a
+    // deployment view, draws as before and the build goes on (ADR 34).
+    for (const notice of viewStyleWarnings(workspace)) {
+        process.stderr.write(`warning: ${notice}\n`);
+    }
     await inlineWorkspaceAssets(workspace, workspaceUrl(source, cwd));
+    // After inlining, since themes give icons: an element of a provider
+    // style's view with none draws a fallback icon, and the build goes on.
+    for (const notice of await fallbackIconNotices(workspace)) {
+        process.stderr.write(`warning: ${notice}\n`);
+    }
 
     return workspace;
 }

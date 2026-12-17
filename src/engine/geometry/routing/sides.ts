@@ -85,7 +85,11 @@ export function chooseSides(
     mode: RoutingMode,
     isClear: (a: Point, b: Point) => boolean = () => true,
     room: EdgeRoom = { source: 0, target: 0 },
+    // The sides each end may take; all four by default.
+    allowed: { source?: readonly Side[]; target?: readonly Side[] } = {},
 ): EdgeSides {
+    const sourceSides = allowed.source ?? SIDES;
+    const targetSides = allowed.target ?? SIDES;
     const out = (box: Rect, side: Side, by: number): Point => {
         const point = midpointOf(box, side);
         if (!by) return point;
@@ -98,17 +102,19 @@ export function chooseSides(
     if (mode !== "Orthogonal") {
         const source = facingSide(from, centerOf(to));
         const target = facingSide(to, centerOf(from));
-        const fitted = fitRoom(from, to, { source, target }, room);
-        const a = out(from, source, fitted.fitted ? 0 : fitted.source);
-        const b = out(to, target, fitted.fitted ? 0 : fitted.target);
-        if (runsStraight(a, source, b, target) && isClear(a, b)) {
-            return { source, target };
+        if (sourceSides.includes(source) && targetSides.includes(target)) {
+            const fitted = fitRoom(from, to, { source, target }, room);
+            const a = out(from, source, fitted.fitted ? 0 : fitted.source);
+            const b = out(to, target, fitted.fitted ? 0 : fitted.target);
+            if (runsStraight(a, source, b, target) && isClear(a, b)) {
+                return { source, target };
+            }
         }
     }
-    let best: EdgeSides = { source: SIDES[0], target: SIDES[0] };
+    let best: EdgeSides = { source: sourceSides[0], target: targetSides[0] };
     let lowest = Number.POSITIVE_INFINITY;
-    for (const source of SIDES) {
-        for (const target of SIDES) {
+    for (const source of sourceSides) {
+        for (const target of targetSides) {
             const fitted = fitRoom(from, to, { source, target }, room);
             const a = out(from, source, fitted.fitted ? 0 : fitted.source);
             const b = out(to, target, fitted.fitted ? 0 : fitted.target);

@@ -3,6 +3,7 @@
  * so it sees what the PNG draws. Only a failed font fetch fails the run.
  */
 
+import { prose } from "../../src/model/prose.js";
 // `escapeXml` writes HTML's own entities, so the build's decoder reads them.
 import { unescapeHtml } from "../documentation/html-entities.js";
 
@@ -92,10 +93,7 @@ const shown = (character) =>
 
 const listed = (characters) => characters.map(shown).join(" ");
 
-export const prose = (items) =>
-    items.length < 2
-        ? items.join("")
-        : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+export { prose };
 
 const viewOf = ({ view, workspace }) =>
     `warning: view ${view}${workspace ? ` of ${workspace}` : ""}:`;

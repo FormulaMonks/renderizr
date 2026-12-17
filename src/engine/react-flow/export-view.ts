@@ -19,6 +19,7 @@ import type { ExportedSvg } from "./export-svg";
 import { exportSvg } from "./export-svg";
 import { diagramFontFamily } from "./fonts";
 import { buildGraph } from "./graph";
+import { parseViewStyle, STYLE_PROPERTY } from "../../model/view-style.js";
 
 export { setMermaidPrimaryColor, WorkspaceModel };
 export { pngSize } from "./export-file";
@@ -100,4 +101,18 @@ export function exportView(
         },
     });
     return { kind: "svg", exported, perspective: graph.perspective ?? null };
+}
+
+/**
+ * The fallback-icon notice of every view of `model` that has one (ADR 34),
+ * for the build to print once per view.
+ */
+export function fallbackIconNotices(model: WorkspaceModel): string[] {
+    return model.getViews().flatMap((view) => {
+        const style = view.properties?.[STYLE_PROPERTY];
+        if (view.type !== "Deployment" || !parseViewStyle(style).names.length)
+            return [];
+        const graph = buildGraph(model, view.key, "light", EXPORT_LABELS);
+        return graph?.fallbackNotice ? [graph.fallbackNotice] : [];
+    });
 }

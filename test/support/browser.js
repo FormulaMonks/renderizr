@@ -190,9 +190,14 @@ export async function screenshot(
     chrome,
     url,
     path,
-    { timeout = 60_000, offline = false } = {},
+    { timeout = 60_000, offline = false, dark = false } = {},
 ) {
-    const extra = [`--screenshot=${path}`, ...(offline ? OFFLINE_FLAGS : [])];
+    const extra = [
+        `--screenshot=${path}`,
+        ...(offline ? OFFLINE_FLAGS : []),
+        // The page follows the system's color scheme when no choice is saved.
+        ...(dark ? ["--force-dark-mode"] : []),
+    ];
     await runChrome(chrome, url, extra, {
         timeout,
         isDone: (out, err) => /bytes written to file/.test(`${out}${err}`),

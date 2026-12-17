@@ -47,6 +47,8 @@ export type RoutingElement = {
     x: number;
     y: number;
     geometry: ShapeGeometry;
+    /** The sides its edge ends may take; all four by default. */
+    sides?: readonly Side[];
 };
 
 export type RoutingEdge = {
@@ -61,6 +63,8 @@ export type RoutingEdge = {
     thickness: number;
     /** Mermaid only: ends spread evenly around their sides' middles. */
     centered?: boolean;
+    /** Provider view only: facing sides run straight where an end can move. */
+    straight?: boolean;
     /** Mermaid only. Without it the line stops `thickness` short of its target. */
     ends?: { source: EndFit; target: EndFit };
 };
@@ -167,6 +171,7 @@ export function routeView(
                   edge.routing,
                   (a, b) => isStraightClear(a, b, others, [from, to], padding),
                   roomOf(edge),
+                  { source: source.sides, target: target.sides },
               );
         sides.set(index, chosen);
         rooms.set(
@@ -535,7 +540,8 @@ function alignFacingEnds(
             .length === 1;
     for (const [index, edge] of edges.entries()) {
         const chosen = sides.get(index);
-        if (!edge.centered || loops.has(index) || !chosen) continue;
+        if (!(edge.centered || edge.straight) || loops.has(index) || !chosen)
+            continue;
         if (!facing(chosen.source, chosen.target)) continue;
         const { source, target } = elementsOf(edge);
         const ends = [

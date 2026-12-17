@@ -2,10 +2,11 @@
  * Align, distribute and nudge a selection in edit mode (spec 13), answering
  * with whole-unit top-lefts of the elements that move.
  */
-import type { Bounds } from "./bounds";
+import type { MiddleBounds } from "./bounds";
 import type { Point } from "./shapes/types";
 
-export type ArrangedBox = Bounds & { id: string };
+/** An element's box in model units, with its id and its middle line. */
+export type ArrangedBox = MiddleBounds & { id: string };
 
 export type AlignEdge =
     | "left"
@@ -35,6 +36,14 @@ const EDGES: Record<AlignEdge, ["x" | "y", number]> = {
 
 const size = (axis: "x" | "y") => (axis === "x" ? "width" : "height");
 
+/** How far along `axis` from `box`'s start `edge`'s line sits. */
+const offsetOf = (box: ArrangedBox, edge: AlignEdge) => {
+    const [axis, along] = EDGES[edge];
+    return edge === "middle" && box.middle !== undefined
+        ? box.middle
+        : box[size(axis)] * along;
+};
+
 function place(
     positions: Positions,
     box: ArrangedBox,
@@ -45,7 +54,10 @@ function place(
     if (to.x !== box.x || to.y !== box.y) positions.set(box.id, to);
 }
 
-/** Sides align on the outermost element, centers on the reference element. */
+/**
+ * Sides align on the outermost element, centers on the reference element;
+ * the vertical center is each box's middle line.
+ */
 export function align(
     boxes: readonly ArrangedBox[],
     edge: AlignEdge,
@@ -53,7 +65,7 @@ export function align(
     const positions: Positions = new Map();
     if (boxes.length < ALIGN_MINIMUM) return positions;
     const [axis, along] = EDGES[edge];
-    const at = (box: ArrangedBox) => box[axis] + box[size(axis)] * along;
+    const at = (box: ArrangedBox) => box[axis] + offsetOf(box, edge);
     const sides = boxes.map(at);
     const line =
         along === 0
@@ -62,17 +74,22 @@ export function align(
               ? Math.max(...sides)
               : sides[0];
     for (const box of boxes)
-        place(positions, box, axis, line - box[size(axis)] * along);
+        place(positions, box, axis, line - offsetOf(box, edge));
     return positions;
 }
 
-/** The outermost two stay; gaps between neighbors come out equal. */
+/**
+ * The outermost two stay; gaps between neighbors come out equal. Vertically,
+ * icon centers spread evenly when boxes carry a middle line.
+ */
 export function distribute(
     boxes: readonly ArrangedBox[],
     axis: DistributeAxis,
 ): Positions {
     const positions: Positions = new Map();
     if (boxes.length < DISTRIBUTE_MINIMUM) return positions;
+    if (axis === "vertical" && boxes.some((box) => box.middle !== undefined))
+        return distributeMiddles(boxes);
     const on = axis === "horizontal" ? "x" : "y";
     const length = size(on);
     // `sort` is stable, so a tie keeps the selection order.
@@ -86,6 +103,24 @@ export function distribute(
     for (const box of sorted.slice(1, -1)) {
         place(positions, box, on, at);
         at += box[length] + gap;
+    }
+    return positions;
+}
+
+/**
+ * Middle lines evenly spaced, the outermost two staying. `sort` is stable,
+ * so a tie keeps the selection order.
+ */
+function distributeMiddles(boxes: readonly ArrangedBox[]): Positions {
+    const positions: Positions = new Map();
+    const middle = (box: ArrangedBox) => box.y + offsetOf(box, "middle");
+    const sorted = [...boxes].sort((a, b) => middle(a) - middle(b));
+    const first = middle(sorted[0]);
+    const step =
+        (middle(sorted[sorted.length - 1]) - first) / (sorted.length - 1);
+    for (const [index, box] of sorted.slice(1, -1).entries()) {
+        const at = first + step * (index + 1);
+        place(positions, box, "y", at - offsetOf(box, "middle"));
     }
     return positions;
 }

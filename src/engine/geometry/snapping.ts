@@ -1,6 +1,6 @@
 /** Snapping for edit mode (spec 11): where a moving box rests, with guides. */
 
-import { type Bounds, boundsOf } from "./bounds";
+import { type Bounds, boundsOf, type MiddleBounds } from "./bounds";
 import type { Point } from "./shapes/types";
 
 /** In model units. */
@@ -30,8 +30,16 @@ export type Snap = { offset: Point; guides: Guide[] };
 /** A box's start, middle and end on one axis. */
 type Lines = [number, number, number];
 
-const linesX = (b: Bounds): Lines => [b.x, b.x + b.width / 2, b.x + b.width];
-const linesY = (b: Bounds): Lines => [b.y, b.y + b.height / 2, b.y + b.height];
+const linesX = (b: MiddleBounds): Lines => [
+    b.x,
+    b.x + b.width / 2,
+    b.x + b.width,
+];
+const linesY = (b: MiddleBounds): Lines => [
+    b.y,
+    b.y + (b.middle ?? b.height / 2),
+    b.y + b.height,
+];
 
 /** Ties go to the first found. */
 function nearestLine(
@@ -54,10 +62,13 @@ function nearestLine(
 const onLine = (lines: Lines, at: number) =>
     lines.some((line) => Math.abs(line - at) < 1e-6);
 
-/** Spec 11: aligns to a target's edge or center within `reach`, else to grid. */
+/**
+ * Spec 11: aligns to a target's edge or center within `reach`, else to grid.
+ * The center is a box's middle line, so icon centers snap to icon centers.
+ */
 export function snapBox(
-    box: Bounds,
-    targets: readonly Bounds[],
+    box: MiddleBounds,
+    targets: readonly MiddleBounds[],
     reach: number,
 ): Snap {
     const vertical = nearestLine(linesX(box), targets.map(linesX), reach);

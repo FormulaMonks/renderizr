@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { anyScopeCarries, carries } from "../src/model/carries.js";
+import { prose } from "../src/model/prose.js";
 import { siblingSlugs, slugOf } from "../src/model/slug.js";
 import { parseWorkspace, prepareWorkspace, readWorkspace } from "./assets.js";
 import { errorMessage } from "./dsl-pipeline.js";
@@ -330,11 +331,6 @@ function detailProblem(workspace) {
         : `${detailed.length} software systems in it have containers: ${detailed.map((system) => system.name).join(", ")}`;
 }
 
-const list = (items) =>
-    items.length < 2
-        ? items.join("")
-        : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-
 /* ---------------------------------------------------------------- follow */
 
 function followable(url) {
@@ -459,12 +455,12 @@ function checkSet(members) {
     );
     if (landscapes.length === 0) {
         throw new Error(
-            `The set has no landscape scoped workspace among ${list(members.map(({ source }) => source))}; a set has exactly one.`,
+            `The set has no landscape scoped workspace among ${prose(members.map(({ source }) => source))}; a set has exactly one.`,
         );
     }
     if (landscapes.length > 1) {
         throw new Error(
-            `${list(landscapes.map(({ source }) => source))} are ${landscapes.length === 2 ? "both" : "all"} landscape scoped; a set has exactly one landscape scoped workspace.`,
+            `${prose(landscapes.map(({ source }) => source))} are ${landscapes.length === 2 ? "both" : "all"} landscape scoped; a set has exactly one landscape scoped workspace.`,
         );
     }
     const [landscape] = landscapes;

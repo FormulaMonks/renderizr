@@ -161,3 +161,111 @@ test("the island and the export break element labels at the same places", {
         await browser.close();
     }
 });
+
+/* ------------------------------------------------- provider styles (ADR 34) */
+
+/**
+ * In the page: every icon the island draws, in model units, with whether it
+ * sits on a light tile, beside every icon and tile the toolbar's SVG holds.
+ */
+const ICONS = `(async () => {
+    await document.fonts.ready;
+    const blob = await window.renderizrExportView("svg");
+    const svg = new DOMParser().parseFromString(await blob.text(), "image/svg+xml");
+    const canvas = document.querySelector('[data-ready="true"]');
+    const viewport = canvas.querySelector(".react-flow__viewport");
+    const { e, f, a } = new DOMMatrix(getComputedStyle(viewport).transform);
+    const origin = canvas.querySelector(".react-flow").getBoundingClientRect();
+    const model = (r) => [
+        (r.left - origin.left - e) / a,
+        (r.top - origin.top - f) / a,
+        r.width / a,
+        r.height / a,
+    ];
+    const drawn = [...canvas.querySelectorAll(".react-flow__node img")]
+        .filter((img) => !img.closest('[aria-hidden="true"]'))
+        .map((img) => {
+            const background = getComputedStyle(img).backgroundColor;
+            const tile = background !== "rgba(0, 0, 0, 0)";
+            return { box: model(img.getBoundingClientRect()), tile };
+        });
+    const sources = new Set(
+        [...canvas.querySelectorAll(".react-flow__node img")].map((img) => img.src),
+    );
+    const tiles = [...svg.querySelectorAll('rect[fill="#E6E6E6"]')];
+    const exported = [...svg.querySelectorAll("image")]
+        .filter((image) => sources.has(image.getAttribute("href")))
+        .map((image) => {
+            const tile = tiles.find((rect) => {
+                const x = +rect.getAttribute("x");
+                const y = +rect.getAttribute("y");
+                const ix = +image.getAttribute("x");
+                const iy = +image.getAttribute("y");
+                return Math.abs(ix - x - 4) < 0.01 && Math.abs(iy - y - 4) < 0.01;
+            });
+            const box = tile ?? image;
+            return {
+                box: ["x", "y", "width", "height"].map((n) => +box.getAttribute(n)),
+                tile: Boolean(tile),
+            };
+        });
+    return { drawn, exported, tiles: tiles.length };
+})()`;
+
+/** Whether two icons sit within half a unit of each other, tiled alike. */
+const sameIcon = (a, b) =>
+    a.tile === b.tile &&
+    a.box.every((value, at) => Math.abs(value - b.box[at]) <= 0.5);
+
+test("the toolbar exports every provider fixture view's icons and tiles where the page draws them, in both schemes", {
+    skip: SKIP,
+}, async () => {
+    const { PROVIDER_SET, prepareWorkspace, viewKeys } = await import(
+        "./support/acceptance.js"
+    );
+    const browser = await openBrowser(CHROME);
+    let tiled = 0;
+    try {
+        for (const entry of PROVIDER_SET) {
+            const workspace = prepareWorkspace(entry);
+            const site = await buildForAcceptance(
+                workspace,
+                join(SCRATCH, entry.name),
+                { report: true },
+            );
+            for (const view of viewKeys(workspace)) {
+                for (const scheme of ["light", "dark"]) {
+                    const page = await browser.open(viewUrl(site, view));
+                    await page.waitFor(
+                        `location.protocol === "file:" && document.readyState === "complete"`,
+                    );
+                    // The OS's own scheme reaches headless Chrome: pin it.
+                    await page.evaluate(
+                        `window.beforeReload = true; localStorage.setItem("renderizr:theme", "${scheme}"); location.reload()`,
+                    );
+                    await page.waitFor(
+                        `!window.beforeReload && document.documentElement.dataset.theme === "${scheme}" && document.querySelector('[data-ready="true"][data-view-key="${view}"]') && typeof window.renderizrExportView === "function"`,
+                    );
+                    await page.settle();
+                    const { drawn, exported } = await page.evaluate(ICONS);
+                    const where = `${entry.name} ${view} (${scheme})`;
+                    tiled += drawn.filter((icon) => icon.tile).length;
+                    assert.equal(
+                        exported.length,
+                        drawn.length,
+                        `${where}: as many icons`,
+                    );
+                    for (const icon of drawn) {
+                        assert.ok(
+                            exported.some((other) => sameIcon(icon, other)),
+                            `${where}: no exported icon at ${icon.box}${icon.tile ? " on a tile" : ""}`,
+                        );
+                    }
+                }
+            }
+        }
+    } finally {
+        await browser.close();
+    }
+    assert.ok(tiled > 0, "some view draws an icon on a light tile");
+});

@@ -197,6 +197,11 @@ function boxAt(route: Point[], size: Size, position: number): Bounds {
     };
 }
 
+/** The area two boxes share. */
+const sharedArea = (a: Bounds, b: Bounds) =>
+    Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+    Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+
 /**
  * In view order, each label takes the first position clear of `obstacles`
  * and earlier labels, or its start if none is clear.
@@ -204,8 +209,24 @@ function boxAt(route: Point[], size: Size, position: number): Bounds {
 export function placeEdgeLabels(
     labels: LabelPlacementInput[],
     obstacles: Bounds[],
+    keepLabelsApart = false,
 ): (PlacedLabel | undefined)[] {
     const placed: Bounds[] = [];
+    const covered = (box: Bounds) =>
+        obstacles.reduce((sum, o) => sum + sharedArea(box, o), 0);
+    // With `keepLabelsApart`, the position clear of placed labels that covers
+    // the least of `obstacles` comes before the start.
+    const nearest = (route: Point[], size: Size, start: number) => {
+        let best: { position: number; covered: number } | undefined;
+        for (const p of labelPositions(start)) {
+            const box = boxAt(route, size, p);
+            if (placed.some((o) => overlaps(box, o))) continue;
+            const area = covered(box);
+            if (!best || area < best.covered)
+                best = { position: p, covered: area };
+        }
+        return best?.position;
+    };
     return labels.map(({ route, size, position, stored }) => {
         if (!size) return undefined;
         const clear = (box: Bounds) =>
@@ -215,7 +236,9 @@ export function placeEdgeLabels(
             ? position
             : (labelPositions(position).find((p) =>
                   clear(boxAt(route, size, p)),
-              ) ?? position);
+              ) ??
+              (keepLabelsApart ? nearest(route, size, position) : undefined) ??
+              position);
         const box = boxAt(route, size, found);
         placed.push(box);
         return { position: found, box };
