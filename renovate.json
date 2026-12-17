@@ -51,6 +51,14 @@
         },
         {
             "customType": "regex",
+            "description": "The pnpm major in .mise.toml, which the CI, Pages and release jobs install through mise. Renovate's mise manager is off, so this rule moves it. CI installs with `--locked`, so the pull request needs the mise.lock that `mise install` rewrites before it passes.",
+            "managerFilePatterns": ["/^\\.mise\\.toml$/"],
+            "matchStrings": ["\"npm:pnpm\" = \"(?<currentValue>[^\"]+)\""],
+            "depNameTemplate": "pnpm",
+            "datasourceTemplate": "npm"
+        },
+        {
+            "customType": "regex",
             "description": "The Mermaid release the build's Mermaid reader is generated from, pinned by MERMAID_VERSION under a `// renovate:` comment in scripts/mermaid/generate/index.js. `mermaid` is never a dependency of Renderizr (ADR 24), so the npm manager never sees it. Renovate can't run the generator: its pull request changes only the pin, and needs `pnpm mermaid:parser` run and the regenerated scripts/mermaid/parser.js committed before it merges.",
             "managerFilePatterns": ["/^scripts/mermaid/generate/index\\.js$/"],
             "matchStrings": [
