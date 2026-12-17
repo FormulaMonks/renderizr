@@ -133,7 +133,7 @@ Everything in this section is present, minified, inside every `index.html` Rende
 
 ## Ships in a page that names a hosted theme
 
-The package carries twelve hosted themes in `themes/`, and a build folds a theme's styles into the page of each workspace that names it. `purple.json`, `orange.json`, `magenta.json` and `gray.json` are Renderizr's own. `openshift.json` and `self-hosted.json` are Renderizr's own too, and carry the icons listed under [Icon sets](#icon-sets). `default.json` copies a Structurizr theme, and five adapt Scaffoldizr's:
+The package carries thirteen hosted themes in `themes/`, and a build folds a theme's styles into the page of each workspace that names it. `purple.json`, `orange.json`, `magenta.json` and `gray.json` are Renderizr's own. `openshift.json`, `self-hosted.json` and `aws-2026-07-31.json` are Renderizr's own too, and carry the icons listed under [Icon sets](#icon-sets). `default.json` copies a Structurizr theme, and five adapt Scaffoldizr's:
 
 | Component                                                                                                                                                                    | Version                                                                                                                                                | License    | Copyright line as shipped                                     |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------- |
@@ -146,13 +146,16 @@ The Scaffoldizr copyright line comes from that repository's `LICENSE`. `shapes.j
 
 ## Icon sets
 
-The hosted provider themes carry their icons inline. The Tabler Icons in `themes/self-hosted.json` come from the same release as the bundled fallback icons, so the [Tabler Icons entry above](#ships-in-the-rendered-output) covers them. The OpenShift theme's icons come from this set:
+The hosted provider themes carry their icons inline. The Tabler Icons in `themes/self-hosted.json` come from the same release as the bundled fallback icons, so the [Tabler Icons entry above](#ships-in-the-rendered-output) covers them. The OpenShift and AWS themes' icons come from these sets:
 
-| Component                                                                                               | Version | License   | Copyright line as shipped          |
-| ------------------------------------------------------------------------------------------------------- | ------- | --------- | ---------------------------------- |
-| [Red Hat icons](https://github.com/RedHat-UX/red-hat-icons) (`@rhds/icons`, in `themes/openshift.json`) | 2.3.1   | CC-BY-4.0 | © Red Hat, Inc. CC-BY-4.0 licensed |
+| Component                                                                                               | Version       | License                   | Copyright line as shipped                     |
+| ------------------------------------------------------------------------------------------------------- | ------------- | ------------------------- | --------------------------------------------- |
+| [Red Hat icons](https://github.com/RedHat-UX/red-hat-icons) (`@rhds/icons`, in `themes/openshift.json`) | 2.3.1         | CC-BY-4.0                 | © Red Hat, Inc. CC-BY-4.0 licensed            |
+| [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/) (in `themes/aws-2026-07-31.json`)  | July 31, 2026 | AWS's terms for the icons | © Amazon Web Services, Inc. or its affiliates |
 
 **Red Hat icons**: `themes/openshift.json` carries `ui/build`, `standard/cluster`, `standard/container-image`, `standard/operator` and `ui/route`. Each SVG file in the package opens with the comment quoted as its copyright line, which licenses the artwork under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/); the package's own `LICENSE` puts its code under MIT, `Copyright 2022 Red Hat, Inc.`. Renderizr **modified** the icons, as CC-BY-4.0 asks to be indicated: the theme holds each one minified, without that comment, as a data URI. The theme's description credits Red Hat and names the license. The themes carry no Red Hat or OpenShift logo, since Red Hat's trademarks fall outside that license.
+
+**AWS Architecture Icons**: `themes/aws-2026-07-31.json` carries 852 icons from the package AWS published on July 31, 2026: each service icon at 64, each resource icon at 48 with its dark variant where AWS ships one, each category icon and each group icon. AWS's page lets customers and partners use the icons to create architecture diagrams, which is what the theme does, and publishes no other license for them. Renderizr keeps each SVG file **unmodified** and only encodes it as a data URI. The theme leaves out the AWS logo, since AWS's trademarks fall outside that grant. `pnpm themes:aws` rebuilds the theme from an unzipped package. It takes the tag names from Structurizr's three AWS themes, which are Apache-2.0, and adds a tag for each icon they lack.
 
 ## Build-time only
 

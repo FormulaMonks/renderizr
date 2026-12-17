@@ -175,6 +175,14 @@ names them
   Licensed under the MIT License (text below)
   https://github.com/tabler/tabler-icons
 
+  AWS Architecture Icons: the release of July 31, 2026, 852 icons in
+  themes/aws-2026-07-31.json
+  © Amazon Web Services, Inc. or its affiliates
+  Used under the terms AWS gives for the icons at
+  https://aws.amazon.com/architecture/icons/
+  Unmodified: each icon is the SVG file as AWS ships it, encoded as a data URI.
+  The theme carries no AWS logo.
+
 --------------------------------------------------------------------------------
 
 The MIT License
