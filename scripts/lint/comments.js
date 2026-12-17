@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * Fails any comment longer than two lines of prose, so long comments stop
- * creeping in. Pre-existing ones sit in a baseline that may only shrink.
+ * creeping in.
  */
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { extname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSync } from "vite";
@@ -13,9 +13,6 @@ import { parseSync } from "vite";
 export const MAX_LINES = 2;
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const BASELINE = fileURLToPath(
-    new URL("comments-baseline.txt", import.meta.url),
-);
 
 const LANG = {
     ".js": "js",
@@ -143,63 +140,21 @@ const trackedFiles = () =>
         .split("\n")
         .filter(isChecked);
 
-export function readBaseline(text) {
-    const baseline = new Map();
-    for (const line of text.split("\n")) {
-        const [path, count] = line.trim().split(/\s+/);
-        if (path) baseline.set(path, Number(count));
-    }
-    return baseline;
-}
-
-const writeBaseline = (baseline) =>
-    writeFileSync(
-        BASELINE,
-        [...baseline]
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([path, count]) => `${path} ${count}\n`)
-            .join(""),
-    );
-
 function main(args) {
-    const update = args.includes("--update");
-    const named = args
-        .filter((arg) => !arg.startsWith("--"))
-        .map((arg) => (isAbsolute(arg) ? relative(ROOT, arg) : arg));
+    const named = args.map((arg) =>
+        isAbsolute(arg) ? relative(ROOT, arg) : arg,
+    );
     const files = named.length ? named.filter(isChecked) : trackedFiles();
-    const baseline = readBaseline(readFileSync(BASELINE, "utf8"));
     const errors = [];
 
     for (const path of files) {
         const found = violations(readFileSync(join(ROOT, path), "utf8"), path);
-        const allowed = baseline.get(path) ?? 0;
-        if (found.length > allowed) {
-            for (const { line, lines } of found) {
-                errors.push(
-                    `${path}:${line}: comment runs ${lines} lines; the limit is ${MAX_LINES}`,
-                );
-            }
-            if (allowed)
-                errors.push(
-                    `${path}: the baseline allows ${allowed} long comments, found ${found.length}`,
-                );
-        } else if (found.length < allowed) {
-            if (update) {
-                if (found.length) baseline.set(path, found.length);
-                else baseline.delete(path);
-            } else {
-                errors.push(
-                    `${path}: ${found.length} long comments left, run \`pnpm lint:comments --update\``,
-                );
-            }
+        for (const { line, lines } of found) {
+            errors.push(
+                `${path}:${line}: comment runs ${lines} lines; the limit is ${MAX_LINES}`,
+            );
         }
     }
-
-    if (update && !named.length) {
-        for (const path of baseline.keys())
-            if (!files.includes(path)) baseline.delete(path);
-    }
-    if (update) writeBaseline(baseline);
 
     if (errors.length) {
         console.error(errors.join("\n"));

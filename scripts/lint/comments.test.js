@@ -1,7 +1,7 @@
-/** Tests for the comment length lint and its baseline. */
+/** Tests for the comment length lint. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isChecked, readBaseline, violations } from "./comments.js";
+import { isChecked, violations } from "./comments.js";
 
 const CASES = [
     [
@@ -140,14 +140,4 @@ test("fixtures, the generated parser and the lockfile are not checked", () => {
         assert.equal(isChecked(path), false, path);
     }
     assert.equal(isChecked("src/main.ts"), true);
-});
-
-test("the baseline reads one path and count per line", () => {
-    assert.deepEqual(
-        [...readBaseline("a.js 2\nb.ts 1\n")],
-        [
-            ["a.js", 2],
-            ["b.ts", 1],
-        ],
-    );
 });
