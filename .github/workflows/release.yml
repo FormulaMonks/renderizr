@@ -72,11 +72,11 @@ jobs:
           # The push below needs the token in git's configuration.
           persist-credentials: true
 
-      - name: Set up Node
+      - name: Set up Node from .mise.toml
         if: steps.release.outputs.prs_created == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          node-version-file: .nvmrc
+          install_args: node
 
       # The script needs nothing outside Node, so no install runs.
       - name: Carry the theme version into the architecture workspace
@@ -135,13 +135,14 @@ jobs:
           ref: ${{ env.TAG }}
           persist-credentials: false
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Set up Node and pnpm from .mise.toml
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 12 # matches .mise.toml ("npm:pnpm" = "11")
+          install_args: node npm:pnpm
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Cache the pnpm store
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .nvmrc
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
