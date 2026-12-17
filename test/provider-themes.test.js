@@ -124,7 +124,19 @@ test("a provider theme folds in from the package with its icons and no request",
             path,
             JSON.stringify({
                 name: "Themed",
-                model: {},
+                model: {
+                    softwareSystems: [
+                        {
+                            id: "1",
+                            tags: [
+                                ...readJson("themes/openshift.json").elements,
+                                ...readJson("themes/self-hosted.json").elements,
+                            ]
+                                .map((style) => style.tag)
+                                .join(","),
+                        },
+                    ],
+                },
                 views: {
                     configuration: {
                         themes: [hosted("openshift"), hosted("self-hosted")],
