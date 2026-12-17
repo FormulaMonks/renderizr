@@ -21,6 +21,26 @@ A `feat!:` or a `BREAKING CHANGE:` footer additionally gets its own breaking-cha
 
 Renderizr is at `1.0.0`, so ordinary semantic versioning applies: a `feat:` bumps the minor, anything else bumps the patch, and a breaking change bumps the major. The CLI's flags and the shape of its output are the public surface that promise covers.
 
+## [3.5.0](https://github.com/FormulaMonks/renderizr/compare/v3.4.0...v3.5.0) (2026-12-17)
+
+
+### Added
+
+* draw deployment views in provider styles ([#423](https://github.com/FormulaMonks/renderizr/issues/423)) ([dd73eb5](https://github.com/FormulaMonks/renderizr/commit/dd73eb5a6e48b3b9f868de4a5ea56bd9ce524d4e))
+* **edit-mode:** show why the pencil is disabled at once ([#391](https://github.com/FormulaMonks/renderizr/issues/391)) ([1b894d2](https://github.com/FormulaMonks/renderizr/commit/1b894d2fc542df881a1e14f7045e3ea417768ae5))
+* host versioned Structurizr themes in Renderizr ([#411](https://github.com/FormulaMonks/renderizr/issues/411)) ([60ce55e](https://github.com/FormulaMonks/renderizr/commit/60ce55ed067c502063c730a00c5a5fdc47b40c2b))
+
+
+### Fixed
+
+* **ci:** install Node and pnpm from .mise.toml ([#438](https://github.com/FormulaMonks/renderizr/issues/438)) ([4cedc91](https://github.com/FormulaMonks/renderizr/commit/4cedc91ab1504f702857e1e51d18ed41f82c2108))
+* drop editor elements with their namespaces when inlining SVG icons ([#410](https://github.com/FormulaMonks/renderizr/issues/410)) ([9e85426](https://github.com/FormulaMonks/renderizr/commit/9e854261da73d2da9a1188bb462a22b8df5d2da3))
+
+
+### Documentation
+
+* add provider style terms and the provider-style ADR ([#413](https://github.com/FormulaMonks/renderizr/issues/413)) ([9318ae7](https://github.com/FormulaMonks/renderizr/commit/9318ae75a2dfb3ce08dfb073c6857f8c165915f2))
+
 ## [3.4.0](https://github.com/FormulaMonks/renderizr/compare/v3.3.1...v3.4.0) (2026-12-02)
 
 
