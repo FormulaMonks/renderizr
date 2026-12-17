@@ -8,8 +8,8 @@
 # proves the floor still holds. Contributors on any Node 22.13+ are fine; this
 # file just means nobody has to decide which one.
 #
-# .nvmrc carries the same Node major for nvm, fnm and actions/setup-node's
-# `node-version-file`. Keep the two in step.
+# CI installs Node and pnpm from this file. .nvmrc carries the same Node major
+# for nvm and fnm. Keep the two in step.
 #
 # Structurizr pinned here matches what CI checks against; it runs as `structurizr-cli` on Java 21
 # (Java 26 breaks `!script`). After a Renovate bump, `mise install` rewrites mise.lock.

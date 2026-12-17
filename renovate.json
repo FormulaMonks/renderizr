@@ -51,15 +51,9 @@
         },
         {
             "customType": "regex",
-            "description": "The pnpm major everyone runs: `\"npm:pnpm\"` in .mise.toml and `PNPM_VERSION` in the workflows that install pnpm. One rule keeps them in one pull request, so CI and releases never drift from development again. After it merges, `mise install` rewrites mise.lock.",
-            "managerFilePatterns": [
-                "/^\\.mise\\.toml$/",
-                "/^\\.github/workflows/[^/]+\\.ya?ml$/"
-            ],
-            "matchStrings": [
-                "\"npm:pnpm\" = \"(?<currentValue>[^\"]+)\"",
-                "PNPM_VERSION: \"(?<currentValue>[^\"]+)\""
-            ],
+            "description": "The pnpm major in .mise.toml, which the CI, Pages and release jobs install through mise. Renovate's mise manager is off, so this rule moves it. CI installs with `--locked`, so the pull request needs the mise.lock that `mise install` rewrites before it passes.",
+            "managerFilePatterns": ["/^\\.mise\\.toml$/"],
+            "matchStrings": ["\"npm:pnpm\" = \"(?<currentValue>[^\"]+)\""],
             "depNameTemplate": "pnpm",
             "datasourceTemplate": "npm"
         },
