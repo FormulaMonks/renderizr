@@ -1,15 +1,9 @@
 /**
- * What markdown-it plugins share about paragraphs: a block of Renderizr's
- * own (a display expression, a diagram card) that an author writes on a
- * line of its own reads inside a paragraph, and stands as the block alone,
- * with no `<p>` around it.
+ * Lets a block of Renderizr's own (a display expression, a diagram card) on a
+ * line of its own stand alone, with no `<p>` around it.
  */
 
 /**
- * Hide the paragraph around the inline token at `index` of `state.tokens`
- * when it holds nothing but one token `accepts`, line breaks and blank text
- * aside, and leave the inline token holding that token alone.
- *
  * @param {any} state markdown-it's core state.
  * @param {number} index
  * @param {(token: any) => boolean} accepts

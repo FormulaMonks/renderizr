@@ -1,3 +1,8 @@
+/**
+ * Embedded views (spec #342) in every form Structurizr reads, shown as diagram
+ * cards. Keys come from the workspace that holds the section.
+ */
+
 import { viewTitle } from "../../src/model/view-titles.js";
 import { decodeAddress } from "./addresses.js";
 import { CLASSES } from "../../src/model/documentation-classes.js";
@@ -6,36 +11,13 @@ import { escapeHtml } from "./html-entities.js";
 import { unwrapLoneToken } from "./paragraphs.js";
 
 /**
- * Embedded views (spec #342): the views a section or decision embeds, in
- * every form Structurizr reads, shown as diagram cards.
- *
- * - `![](embed:<key>)` in Markdown and `image::embed:<key>[]` in AsciiDoc.
- * - The `{type=graph}`, `{type=tree}` and `{perspective=<name>}` parameters,
- *   read only when no view has the whole string as its key, as Structurizr
- *   reads them. The card opens the view as the diagrams page draws it, so
- *   it names no type; a perspective goes into the card's address.
- * - A published PNG of the same workspace: `…/workspace/<id>/images/<key>.png`,
- *   `…/share/<id>/images/<key>.png` and `…/share/<id>/<token>/images/<key>.png`,
- *   where `<id>` is the workspace's `id`. One of another workspace stays an
- *   ordinary image.
- *
- * Keys come from the workspace that holds the section, so another
- * workspace's key in a set reads as a key the workspace lacks, which shows a
- * note in the card's place.
- *
- * An embed that ends in `#gh-dark-mode-only` or `#gh-light-mode-only`
- * follows the color scheme the way such an image does: its card or note
- * takes that scheme's class, and the fragment stays out of the key.
- */
-
-/**
  * The card or note an image source embeds, as HTML, or `undefined` for an
  * ordinary image.
  *
  * @typedef {(src: string) => string | undefined} EmbedResolver
  */
 
-/** Each view collection of a workspace, and the type `WorkspaceModel` gives its views. */
+/** The type `WorkspaceModel` gives each collection's views. */
 const VIEW_COLLECTIONS = Object.freeze([
     ["customViews", "Custom"],
     ["systemLandscapeViews", "SystemLandscape"],
@@ -48,7 +30,6 @@ const VIEW_COLLECTIONS = Object.freeze([
     ["imageViews", "Image"],
 ]);
 
-/** The diagram's type a card names, by view type. */
 const TYPE_NAMES = Object.freeze({
     Custom: "Custom view",
     SystemLandscape: "System landscape view",
@@ -66,15 +47,14 @@ const EMBED = "embed:";
 
 const SCHEME_FRAGMENT = /#gh-(dark|light)-mode-only$/;
 
-/** The class of each color scheme, as `color-scheme.js` gives an image. */
 const SCHEME_CLASS = { light: CLASSES.schemeLight, dark: CLASSES.schemeDark };
 
 const PUBLISHED_PNG =
     /^https?:\/\/[^?#]*\/(?:workspace|share)\/(\d+)(?:\/[0-9a-f-]+)?\/images\/([^/?#]+)\.png(?:[?#].*)?$/i;
 
 /**
- * The view and perspective `src` embeds from a workspace whose view keys
- * are `keys` and whose id is `id`, or `null` when it embeds none.
+ * Structurizr reads `{type=…}` and `{perspective=…}` only when no view has the
+ * whole string as its key, and a published PNG only from the same workspace.
  *
  * @param {string} src
  * @param {{ keys: ReadonlySet<string>, id: unknown }} workspace
@@ -104,9 +84,6 @@ export function embedOf(src, { keys, id }) {
 }
 
 /**
- * The embed resolver of `workspace`: each view it embeds as a diagram card
- * titled the way the diagrams page titles it, and a key it lacks as a note.
- *
  * @param {object} workspace
  * @returns {EmbedResolver}
  */
@@ -156,7 +133,6 @@ export function createEmbedResolver(workspace) {
         return scheme ? inScheme(html, SCHEME_CLASS[scheme[1]]) : html;
     };
 
-    /** The card `embed` shows, or the note when the workspace lacks its view. */
     function embedHtml(embed) {
         const view = views.get(embed.key);
         if (!view) {
@@ -175,27 +151,16 @@ export function createEmbedResolver(workspace) {
     }
 }
 
-/** A card's or note's `html` with `className` on its outer element. */
 const inScheme = (html, className) =>
     html.replace(/^(<\w+ class="[^"]*)"/, `$1 ${className}"`);
 
-/**
- * A view's title as the diagrams page's header shows it: a title that
- * starts with a bracketed kind (`[System Context] Internet Banking`) shows
- * the rest, and the kind alone when nothing follows it.
- */
+/** `[System Context] Internet Banking` shows the rest, or the kind alone. */
 function headerTitle(title) {
     const match = title.match(/^\[([^\]]+)\]\s*(.*)$/);
     return match ? match[2].trim() || match[1] : title;
 }
 
-/**
- * A markdown-it plugin that shows each image embedding a view as the card
- * the render's `env.resolveEmbed` writes. A paragraph holding nothing but
- * one card stands as the card, with no paragraph around it.
- *
- * @param {import("markdown-it").default} md
- */
+/** @param {import("markdown-it").default} md */
 export function embeddedViews(md) {
     md.core.ruler.push("doc_embeds", (state) => {
         /** @type {EmbedResolver | undefined} */
@@ -205,11 +170,6 @@ export function embeddedViews(md) {
 }
 
 /**
- * Puts the HTML `resolve` gives for an image's source in the image's place,
- * leaving an image it gives nothing for alone. A paragraph holding nothing
- * but one such stand-in stands as the stand-in, with no paragraph around
- * it. `resolve` also gets the index of the inline token holding the image.
- *
  * @param {any} state markdown-it's core state.
  * @param {(src: string, index: number) => string | undefined} resolve
  */
@@ -234,13 +194,7 @@ export function standInForImages(state, resolve) {
     });
 }
 
-/**
- * An asciidoctor.js plugin (`asciidoc.use()`) that shows each image
- * embedding a view, block or inline, as the card the render's
- * `env.resolveEmbed` writes.
- *
- * @param {import("./asciidoc.js").AsciiDoc} asciidoc
- */
+/** @param {import("./asciidoc.js").AsciiDoc} asciidoc */
 export function embeddedViewsInAsciiDoc(asciidoc) {
     asciidoc.converter(
         (Base) =>

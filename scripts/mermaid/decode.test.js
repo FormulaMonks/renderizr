@@ -1,3 +1,5 @@
+/** Tests for finding the Mermaid source an image view carries. */
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";

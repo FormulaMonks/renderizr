@@ -1,15 +1,10 @@
 /**
- * The build's half of a Mermaid diagram's styling (spec: Styling): the
- * palette its `theme` and `themeVariables` give, derived with Mermaid's own
- * theme code so the page carries none of it, and the entries of the
- * ignored-styling warning for what of its config and CSS Renderizr leaves
- * out. The page layers the palette and the source's CSS over the
- * workspace's styles (`src/model/mermaid-styles.ts`).
+ * The build's half of a Mermaid diagram's styling (spec: Styling), derived
+ * with Mermaid's own theme code so the page carries none of it.
  */
 
 import { themes } from "./parser.js";
 
-/** The CSS a node, a subgraph or a `classDef` may set. */
 export const NODE_CSS = new Set([
     "fill",
     "stroke",
@@ -21,7 +16,6 @@ export const NODE_CSS = new Set([
     "font-family",
 ]);
 
-/** The CSS a `linkStyle` may set. */
 export const EDGE_CSS = new Set([
     "stroke",
     "stroke-width",
@@ -29,10 +23,7 @@ export const EDGE_CSS = new Set([
     "color",
 ]);
 
-/**
- * The theme variables a source may set. The attribute rows' colors are for
- * ERDs, which read them from the same palette.
- */
+/** The attribute rows' colors are for ERDs, which share the palette. */
 export const THEME_VARIABLES = new Set([
     "primaryColor",
     "primaryBorderColor",
@@ -51,7 +42,6 @@ export const THEME_VARIABLES = new Set([
     "darkMode",
 ]);
 
-/** The named themes whose palette is a dark one. */
 const DARK_THEMES = new Set([
     "dark",
     "neo-dark",
@@ -59,15 +49,11 @@ const DARK_THEMES = new Set([
     "redux-dark-color",
 ]);
 
-/** Mermaid's theme when a source names none. */
 const DEFAULT_THEME = "default";
 
 /**
- * `declarations` with each one that ends in `\` joined to the piece after
- * it: Mermaid splits a style on commas and keeps the backslash of one the
- * source escapes, as in `stroke-dasharray: 9\,5`. `parseCss` in
- * `src/model/mermaid-styles.ts` joins them the same way, since the build
- * cannot import TypeScript.
+ * Mermaid splits on commas and keeps the backslash of an escaped one
+ * (`9\,5`). Mirrors `parseCss` in `src/model/mermaid-styles.ts`.
  */
 function joinEscaped(declarations) {
     const joined = [];
@@ -85,27 +71,18 @@ function joinEscaped(declarations) {
     return joined;
 }
 
-/**
- * The property names of `declarations` (`["fill:#f00", …]`). A piece with
- * no `:` sets no property.
- */
 const propertiesOf = (declarations) =>
     joinEscaped(declarations)
         .filter((declaration) => declaration.includes(":"))
         .map((declaration) => declaration.split(":")[0].trim())
         .filter(Boolean);
 
-/** Adds each property of `declarations` outside `honored` to `ignored`. */
 export function checkCss(declarations, honored, ignored) {
     for (const property of propertiesOf(declarations))
         if (!honored.has(property)) ignored.add(property);
 }
 
-/**
- * Adds each property of a `linkStyle` outside the edge list to `ignored`.
- * `fill:none`, which Mermaid's own examples and Structurizr's export write
- * on every link, says what Renderizr draws anyway.
- */
+/** Structurizr's export writes `fill:none` on every link. */
 export function checkEdgeCss(declarations, ignored) {
     checkCss(
         (declarations ?? []).filter(
@@ -116,17 +93,12 @@ export function checkEdgeCss(declarations, ignored) {
     );
 }
 
-/** A `fontSize` theme variable in Mermaid's px, or `undefined`. */
 function pixels(value) {
     if (typeof value === "number") return value > 0 ? value : undefined;
     const match = /^\s*(\d+(?:\.\d+)?)\s*(px)?\s*$/.exec(String(value ?? ""));
     return match ? Number(match[1]) : undefined;
 }
 
-/**
- * The theme variables a sequence diagram's colors come from (spec: Sequence
- * diagrams), in the palette under these names.
- */
 export const SEQUENCE_COLORS = [
     "actorBkg",
     "actorBorder",
@@ -147,10 +119,6 @@ export const SEQUENCE_COLORS = [
     "rectBkgColor",
 ];
 
-/**
- * The theme variables a sequence diagram's source may set: its colors, the
- * ones Mermaid derives them from, and the font.
- */
 const SEQUENCE_VARIABLES = new Set([
     ...SEQUENCE_COLORS,
     "primaryColor",
@@ -161,18 +129,9 @@ const SEQUENCE_VARIABLES = new Set([
     "darkMode",
 ]);
 
-/** The themes whose participants each take colors of their own, by participant order. */
 const COLOR_THEMES = new Set(["redux-color", "redux-dark-color"]);
 
-/**
- * The theme `config` names (Mermaid's default when none) with the
- * variables Mermaid's theme code derives from the ones in `honoredList` it
- * sets; `undefined` for a silent source, which sets no `theme` and no
- * `themeVariables`. Adds to `ignored` what of the config Renderizr leaves
- * out: an unknown theme, theme variables outside the list, `look`,
- * `htmlLabels`, `layout: elk`, every `elk` key, and theme colors Mermaid's
- * theme code can't read, which leave the source silent.
- */
+/** `undefined` for a source that sets no `theme` and no `themeVariables`. */
 function readTheme(config, honoredList, ignored) {
     const { theme, themeVariables } = config;
     const named = typeof theme === "string" && Object.hasOwn(themes, theme);
@@ -203,8 +162,7 @@ function readTheme(config, honoredList, ignored) {
     try {
         v = themes[name].getThemeVariables(honored);
     } catch {
-        // A color Mermaid's theme code can't read is cosmetic: the source
-        // draws the silent look and warns.
+        // An unreadable color is cosmetic: draw the silent look and warn.
         ignored.add("theme colors");
         return undefined;
     }
@@ -225,13 +183,6 @@ function readTheme(config, honoredList, ignored) {
     };
 }
 
-/**
- * The palette `config` gives, from the theme it names (Mermaid's default
- * when none) and the honored theme variables it sets; `undefined` for a
- * silent source, which sets neither. Adds to `ignored` what of the config
- * Renderizr leaves out: an unknown theme, theme variables outside the list,
- * `look`, `htmlLabels`, `layout: elk` and every `elk` key.
- */
 export function readPalette(config, ignored) {
     const theme = readTheme(config, THEME_VARIABLES, ignored);
     if (!theme) return undefined;
@@ -245,8 +196,7 @@ export function readPalette(config, ignored) {
         node: {
             background: v.mainBkg,
             stroke: v.nodeBorder,
-            // Mermaid draws a node's text in `nodeTextColor`, then `textColor`;
-            // a `primaryTextColor` the source sets is what it asks for.
+            // A `primaryTextColor` the source sets is what it asks for.
             color: honored.primaryTextColor ?? v.nodeTextColor ?? v.textColor,
         },
         edge: {
@@ -269,21 +219,14 @@ export function readPalette(config, ignored) {
     };
 }
 
-/** The color a theme's per-participant `colors` give the participant at `index`, cycling. */
 const nth = (colors, index) =>
     Array.isArray(colors) && colors.length
         ? String(colors[index % colors.length]).trim()
         : undefined;
 
 /**
- * A sequence diagram's palette (spec: Sequence diagrams): the sequence
- * colors its `theme` and `themeVariables` give, and under `redux-color` or
- * `redux-dark-color` each of its `count` participants' own fill and
- * border, as Mermaid assigns them by participant order; `undefined` for a
- * silent source, which never takes them. Adds to `ignored` what
- * `readPalette` does, plus the sequence settings Renderizr leaves out:
- * `curve`, each `sequence.*FontSize` and `sequence.*FontFamily`, and
- * `messageMargin`.
+ * The `redux-color` themes color each participant by its order (spec:
+ * Sequence diagrams).
  */
 export function readSequencePalette(config, count, ignored) {
     const theme = readTheme(config, SEQUENCE_VARIABLES, ignored);

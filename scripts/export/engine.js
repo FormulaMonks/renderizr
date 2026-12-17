@@ -1,10 +1,6 @@
 /**
- * The page's own export code, loaded into Node for `renderizr export`
- * (ADR 32). `src/engine/react-flow/export-view.ts` is TypeScript with
- * extensionless imports, which Node runs neither of, so esbuild bundles it
- * into one module in a temporary folder the process removes on exit, and
- * the CLI imports that. The bundle compiles edit mode and the engine report
- * out, as a build does.
+ * The page's export code for `renderizr export` (ADR 32), bundled by esbuild
+ * because Node runs neither TypeScript nor extensionless imports.
  */
 
 import { writeFile } from "node:fs/promises";
@@ -16,7 +12,6 @@ const ENTRY = fileURLToPath(
     new URL("../../src/engine/react-flow/export-view.ts", import.meta.url),
 );
 
-/** The defines a build sets that the export code reads. */
 const DEFINES = {
     __RENDERIZR_EDIT_MODE__: "false",
     __RENDERIZR_ENGINE_REPORT__: "false",
@@ -24,11 +19,6 @@ const DEFINES = {
 
 let loading = null;
 
-/**
- * The export module (`export-view.ts`), bundled once per process: its
- * `exportView`, `exportableViews`, `WorkspaceModel` and
- * `setMermaidPrimaryColor`.
- */
 export function loadExportEngine() {
     loading ??= bundle();
     return loading;

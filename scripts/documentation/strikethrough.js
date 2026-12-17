@@ -1,10 +1,6 @@
 /**
- * GitHub's single-tilde strikethrough: `~one~` draws a line through the text,
- * as `~~two~~` does. markdown-it knows only double tildes, so this small
- * inline rule of Renderizr's own reads a lone tilde as a delimiter and pairs
- * it the way markdown-it pairs emphasis: a tilde opens when text follows it
- * and closes when text comes before it. A run of two is markdown-it's own
- * strikethrough, and a run of three or more stays text, as on GitHub.
+ * GitHub's single-tilde strikethrough (`~one~`), which markdown-it lacks. A run
+ * of two is markdown-it's own strikethrough; three or more stay text.
  */
 
 const TILDE = 0x7e;
@@ -15,7 +11,6 @@ const TILDE = 0x7e;
  */
 const MARKER = -TILDE;
 
-/** Push a lone tilde as a delimiter. */
 function tokenize(state, silent) {
     if (silent || state.src.charCodeAt(state.pos) !== TILDE) return false;
 
@@ -36,7 +31,6 @@ function tokenize(state, silent) {
     return true;
 }
 
-/** Turn each paired lone tilde into `<s>` and `</s>`. */
 function pair(state, delimiters) {
     for (const start of delimiters) {
         if (start.marker !== MARKER || start.end === -1) continue;
@@ -62,11 +56,7 @@ function postProcess(state) {
     }
 }
 
-/**
- * The markdown-it plugin for single-tilde strikethrough.
- *
- * @param {import("markdown-it").default} md
- */
+/** @param {import("markdown-it").default} md */
 export function singleTildeStrikethrough(md) {
     md.inline.ruler.after("strikethrough", "single_tilde", tokenize);
     md.inline.ruler2.after("strikethrough", "single_tilde", postProcess);

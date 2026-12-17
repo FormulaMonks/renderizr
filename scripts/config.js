@@ -1,3 +1,4 @@
+/** The one Vite config the build, the dev server and edit mode share. */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,10 +15,8 @@ import { shortLines } from "./short-lines.js";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 /**
- * Every way the page and React Flow import React, sent to Preact's
- * compatibility layer (ADR 28). One list for the dev server, edit mode, the
- * multi-file build and `--single-file`, so all four run the same library.
- * Anchored, so `@xyflow/react` and `react-flow` keep their own packages.
+ * Sends every React import to Preact's compatibility layer (ADR 28). Anchored,
+ * so `@xyflow/react` and `react-flow` keep their own packages.
  */
 const PREACT_ALIASES = [
     { find: /^react$/, replacement: "preact/compat" },
@@ -30,14 +29,7 @@ const PREACT_ALIASES = [
     },
 ];
 
-/**
- * The version stamped into the rendered site's footer.
- *
- * Read from package.json rather than hard-coded, so the release that bumps the
- * manifest also bumps what the output says about itself. Read once at module
- * load: every build in a process renders the same version, and a missing or
- * unreadable manifest is a footer without a version, never a failed build.
- */
+/** A missing or unreadable manifest is a footer without a version, never a failed build. */
 export const version = (() => {
     try {
         const manifest = readFileSync(resolve(root, "package.json"), "utf8");
@@ -48,29 +40,8 @@ export const version = (() => {
 })();
 
 /**
- * The one place the Vite config is described, shared by `scripts/main.js`,
- * the dev server and edit mode so the three cannot drift.
- *
- * `editMode` is edit mode's Vite plugin (`scripts/edit-plugin.js`). It
- * serves the workspace from disk in place of the compiled-in one and
- * compiles edit mode's page code in; every other caller leaves it out, so no
- * edit-mode code reaches built output (ADR 15).
- *
- * `workspace` and `branding`, a `Branding` (`scripts/plugins.js`), are the
- * landscape scoped workspace's, or a lone workspace's, compiled into the
- * page as they always were; `set` is
- * the rest of a set, as `pageSet` in `scripts/plugins.js` gives it (ADR 26).
- * Edit mode renders one workspace and passes none.
- *
- * `devSet` is the dev server's plugins (`scripts/dev-set.js`). They serve
- * the workspace and the set from the last set that loaded, in place of the
- * compiled-in ones, and reload them on every change (spec 264).
- *
- * `output` says how the build writes the page: `"site"`, the multi-file
- * build; `"single-file"`, one self-contained `index.html`; or `"artifact"`,
- * a folder for a Claude artifact (`scripts/artifact.js`), whose page loads
- * its workspace from `workspace.json`, so nothing specific to one workspace
- * is compiled into the runtime, and `base` has no meaning.
+ * `editMode` and `devSet` serve the workspace from disk, so only they bring in edit-mode code (ADR 15, spec 264).
+ * `set` is the rest of a set (ADR 26); `output` is `"site"`, `"single-file"` or `"artifact"`.
  */
 export function createConfig({
     workspace,
@@ -89,19 +60,14 @@ export function createConfig({
     const buildDate = new Date().toISOString();
     const asSingleFile = output === "single-file";
     const artifact = output === "artifact";
-    /**
-     * `value` as a define, or `null` under `--artifact`, where only the
-     * payloads and the manifest hold it.
-     */
+    // Under `--artifact` only the payloads and the manifest hold these.
     const blankedUnderArtifact = (value) =>
         JSON.stringify(artifact ? null : value);
 
     return {
         root,
         base: artifact ? "" : base,
-        // scripts/main.js and edit mode already hold the complete
-        // configuration; letting Vite also load vite.config.ts would re-parse
-        // argv in dev-server mode.
+        // Loading vite.config.ts too would re-parse argv in dev-server mode.
         ...(mode === "build" || editMode ? { configFile: false } : {}),
         publicDir: asSingleFile || artifact ? false : resolve(root, "public"),
         plugins: [
@@ -149,25 +115,13 @@ export function createConfig({
         },
         resolve: {
             alias: PREACT_ALIASES,
-            // pnpm gives React Flow no `preact` of its own to resolve the
-            // aliases against, so Vite resolves it from the package root,
-            // which also keeps the page to one copy of Preact.
+            // pnpm gives React Flow no `preact` of its own; resolving it from
+            // the package root also keeps the page to one copy of Preact.
             dedupe: ["preact"],
         },
-        // The React Flow island is the one place JSX is written.
         oxc: { jsx: { runtime: "automatic" } },
-        // Oxc injects the JSX runtime, so Vite's scan never sees it and
-        // finds it only on first request. Vite skips that late discovery for
-        // an importer under node_modules, which is where `src` sits when
-        // `npx` installs the package, and would serve the file as is, a
-        // second copy of Preact beside the pre-bundled one React Flow uses.
-        // Naming it here pre-bundles it wherever the package lives.
-        //
-        // `entries` names the page's one HTML entry. Without it, Vite scans
-        // every `**/*.html` under the root and skips the build's folder by a
-        // glob that only matches a relative `outDir`, so after `renderizr`
-        // writes `structurizr-output/index.html`, a cold dev server parses
-        // that built page and its scan fails.
+        // Under `npx`, Vite never pre-bundles the JSX runtime Oxc injects and ships a second Preact.
+        // Without `entries`, a cold dev server scans the built `structurizr-output/index.html` and fails.
         optimizeDeps: {
             include: ["preact/compat/jsx-dev-runtime"],
             entries: ["index.html"],
@@ -181,8 +135,6 @@ export function createConfig({
                 font?.metrics ?? null,
             ),
             __RENDERIZR_VERSION__: JSON.stringify(version),
-            // The export's title block gives it when the workspace holds no
-            // `lastModifiedDate`.
             __RENDERIZR_BUILD_DATE__: blankedUnderArtifact(buildDate),
             // A silent Mermaid source fills its nodes with it, and export
             // needs it as a literal rather than the stylesheet's variable.
@@ -190,7 +142,6 @@ export function createConfig({
             // The engine's geometry report, for the acceptance harness only
             // (spec 15.1); `false` compiles the writer out of the bundle.
             __RENDERIZR_ENGINE_REPORT__: JSON.stringify(engineReport),
-            // `false` compiles edit mode's page code out of the bundle.
             __RENDERIZR_EDIT_MODE__: JSON.stringify(Boolean(editMode)),
         },
         ...(mode === "serve" ? { server: { open: false } } : {}),

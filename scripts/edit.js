@@ -1,3 +1,8 @@
+/**
+ * `renderizr edit` (spec 4, ADR 15): which workspace a path opens, what the
+ * terminal says about it, and the local Vite server for edit mode.
+ */
+
 import { randomBytes } from "node:crypto";
 import { statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -21,16 +26,8 @@ import {
 import { WorkspaceWriter } from "./workspace-writer.js";
 
 /**
- * `renderizr edit` (spec 4, ADR 15): which workspace a path opens, what the
- * terminal says about it, and the local Vite server that serves the site in
- * edit mode. `scripts/cli.js` parses the arguments and `scripts/main.js`
- * dispatches to it; `scripts/edit-plugin.js` is the server's own plugin.
- */
-
-/**
- * The port edit mode listens on unless `--port` names another (spec 4.5):
- * one no popular dev server or database takes by default, so edit mode
- * sits beside them, Vite's own 5173 included.
+ * No popular dev server or database takes it by default, Vite's 5173 included,
+ * so edit mode sits beside them (spec 4.5).
  */
 export const DEFAULT_PORT = 7341;
 
@@ -41,9 +38,8 @@ const JSON_NAME = "workspace.json";
 const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile();
 
 /**
- * Why edit mode stops before its server starts: a DSL whose tools don't
- * answer and no `workspace.json` to fall back to (spec 5.1). The message
- * stands on its own, with no usage after it.
+ * A DSL whose tools don't answer and no `workspace.json` to fall back to (spec
+ * 5.1); its message stands on its own, with no usage after it.
  */
 export class ToolsError extends Error {
     constructor(dsl, command) {
@@ -52,11 +48,6 @@ export class ToolsError extends Error {
     }
 }
 
-/**
- * The session for `dsl` (spec 4.2): a DSL session when the tools answer the
- * version check, otherwise a JSON session on the `workspace.json` beside it,
- * flagged as a fallback, or a `ToolsError` when there is none.
- */
 function dslSession(dsl, { env, checkTools }) {
     const folder = dirname(dsl);
     const json = join(folder, JSON_NAME);
@@ -68,24 +59,8 @@ function dslSession(dsl, { env, checkTools }) {
 }
 
 /**
- * The session `path` opens (spec 4.2), one of
- *
- * - `{ kind: "dsl", dsl, json, command }`: Structurizr's tools, run with
- *   `command`, turn `dsl` into `json` beside it, which edit mode serves and
- *   saves.
- * - `{ kind: "json", json, dsl }`: edit mode serves and saves `json`; `dsl`
- *   is the `workspace.dsl` beside it, or `null`. A DSL whose tools didn't
- *   answer opens this way too, with `fallback: true` and the `command` that
- *   didn't answer.
- *
- * `path` is a `workspace.json` of any name, a `workspace.dsl` of any name or
- * a folder, the current folder when left out. In a folder, edit mode looks
- * for the exact names `workspace.dsl` and `workspace.json` and never in
- * subfolders. Only a DSL reads `STRUCTURIZR_CLI` from `env` and runs
- * `checkTools`.
- *
- * Throws an error naming the path when it opens nothing, and a `ToolsError`
- * for a DSL without tools or a `workspace.json`.
+ * In a folder, edit mode looks for the exact names `workspace.dsl` and
+ * `workspace.json`, never in subfolders (spec 4.2).
  */
 export function resolveSession(
     path = ".",
@@ -113,12 +88,7 @@ export function resolveSession(
 
 const modified = (path) => statSync(path, { throwIfNoEntry: false })?.mtimeMs;
 
-/**
- * What the terminal says about `session` before the server starts (spec
- * 4.2): for a DSL whose tools didn't answer, that edit mode opened
- * `workspace.json` and why, and whether the DSL changed after it; for a
- * `workspace.json` opened by name, that a `workspace.dsl` sits beside it.
- */
+/** What the terminal says before the server starts (spec 4.2). */
 export function sessionNotices(session) {
     const { kind, json, dsl } = session;
     if (kind !== "json" || !dsl) return [];
@@ -138,23 +108,8 @@ export function sessionNotices(session) {
 }
 
 /**
- * Start edit mode's server for `session` (spec 4.4, 4.5): Vite's dev server
- * with the build's own config and edit mode's plugin, bound to 127.0.0.1
- * only, on `port` or the next free one. A random token goes into the URL it
- * prints and opens; the page keeps it for the tab.
- *
- * In a DSL session the DSL pipeline runs once before the server starts, so
- * the browser opens on what the tools made of the DSL (spec 5.2); a DSL
- * error doesn't stop it (spec 5.3). `output` takes the tools' output and
- * `debounce` the pipeline's wait after a change.
- *
- * `branding` holds the branding flags `cli.js` parses. Edit mode applies
- * branding at start, from the flags and the workspace it opens, and an
- * invalid workspace value stops it before the server starts.
- *
- * Resolves, once Vite's watcher watches the workspace, with the Vite
- * `server`, the `url` to open, the `token`, the DSL `pipeline` or `null`, the
- * branding `notices` to print, and a `close` that stops the server.
+ * In a DSL session the pipeline runs before the server starts, so the browser
+ * opens on what the tools made of the DSL (spec 5.2), even after an error (spec 5.3).
  */
 export async function startEditServer({
     session,
@@ -198,7 +153,6 @@ export async function startEditServer({
         await pipeline?.close();
         throw error;
     });
-    // The page's title names the workspace.
     process.env.VITE_WORKSPACE_NAME = workspace?.name ?? UNNAMED_WORKSPACE;
 
     const token = randomBytes(24).toString("base64url");
@@ -234,9 +188,8 @@ export async function startEditServer({
         },
     });
     await server.listen();
-    // A change made before the watcher is ready never reaches the page. On
-    // macOS the watcher can start watching the workspace a moment later
-    // still (see `editMode`).
+    // A change made before the watcher is ready never reaches the page, and on
+    // macOS the watcher can start a moment later still (see `editMode`).
     await plugin.watching();
 
     const { port: listening } = server.httpServer.address();

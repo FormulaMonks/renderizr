@@ -1,3 +1,8 @@
+/**
+ * Mermaid blocks (spec #342, ADR 31) become Mermaid diagrams on the diagrams
+ * page, and the section shows a diagram card in their place.
+ */
+
 import { randomUUID } from "node:crypto";
 import {
     scopedId,
@@ -13,36 +18,13 @@ import { diagramCard, viewAddress } from "./diagram-card.js";
 import { standInForImages } from "./embeds.js";
 import { escapeHtml, unescapeHtml } from "./html-entities.js";
 
-/**
- * Mermaid blocks (spec #342, _Mermaid blocks_; ADR 31): a Mermaid block in a
- * section or decision becomes a Mermaid diagram on the diagrams page, and the
- * section shows a diagram card in its place.
- *
- * - **Which blocks**: a ` ```mermaid ` fence, AsciiDoc's `[mermaid]` block
- *   (and a `[source,mermaid]` block), and the
- *   `![](<mermaid.url>/svg|img|png/<encoded>)` image link Structurizr's
- *   Mermaid documentation plugin writes, `png` read like `img`.
- * - **While rendering**, each block leaves a marker in its place, since
- *   asciidoctor.js renders documents side by side and a block's key must not
- *   depend on which document finishes first.
- * - **Once every document has rendered**, `place()` reads the markers in
- *   document order: each flowchart, entity relationship diagram or sequence
- *   diagram becomes an image view whose content encodes its source, with
- *   the element of its documentation scope as its element, for
- *   `readMermaidDiagrams` (`scripts/mermaid/index.js`) to read like any
- *   other; its marker becomes a diagram card. A type Renderizr does not draw,
- *   or a block that fails to parse, becomes a note with its source instead,
- *   and adds no view.
- */
-
-/** The card's type for each kind Renderizr draws, as the parser names it. */
 const DRAWN = Object.freeze({
     flowchart: "Flowchart",
     er: "Entity relationship diagram",
     sequence: "Sequence diagram",
 });
 
-/** The kind a source's opening keyword names, for a source that fails to parse. */
+/** For a source that fails to parse. */
 const KIND_OF_KEYWORD = Object.freeze({
     flowchart: "flowchart",
     graph: "flowchart",
@@ -50,23 +32,18 @@ const KIND_OF_KEYWORD = Object.freeze({
     sequenceDiagram: "sequence",
 });
 
-/** What a note names the types Renderizr draws. */
 const DRAWN_TYPES =
     "flowcharts, entity relationship diagrams and sequence diagrams";
 
-/** The Mermaid server Structurizr's plugin writes to when the workspace names none. */
 const DEFAULT_MERMAID_URL = "https://mermaid.ink";
 
-/** How many lines of a note's source show before it fades out. */
 const PREVIEW_LINES = 4;
 
-/** The heading a block sits under: its text and its id. */
 /** @typedef {{ text: string, id: string | null } | null} Heading */
 
 /**
- * The hooks a render calls, as its `env.mermaid`: each returns the marker
- * to put in the block's place, or `undefined` for an image that is no
- * Mermaid block.
+ * Each hook returns the marker for the block's place, or `undefined` for an
+ * image that is no Mermaid block.
  *
  * @typedef {object} MermaidBlockHooks
  * @property {(source: string, heading: Heading) => string} block
@@ -74,24 +51,19 @@ const PREVIEW_LINES = 4;
  */
 
 /**
- * A section or decision the markers sit in, as `place()` reads it.
- *
  * @typedef {object} PlacedDocument
  * @property {{ id?: string, filename?: string, content?: string }} document
  * @property {"section" | "decision"} kind
  * @property {{ path: string, elementId: string | null }} scope
- * @property {string} title The title the page shows the document by.
+ * @property {string} title
  */
 
 /**
- * The Mermaid blocks of `workspace`'s documentation: the hooks every render
- * calls, and `place()`, which turns their markers into views and cards.
+ * Documents render side by side, so each block leaves a marker that `place()`
+ * reads in document order, keeping keys stable.
  *
  * @param {any} workspace
- * @param {{
- *   pages: { docs: string, decisions: string },
- *   warn: (message: string) => void,
- * }} options
+ * @param {{ pages: { docs: string, decisions: string }, warn: (message: string) => void }} options
  */
 export function createMermaidBlocks(workspace, { pages, warn }) {
     const nonce = randomUUID();
@@ -125,9 +97,6 @@ export function createMermaidBlocks(workspace, { pages, warn }) {
     };
 
     /**
-     * Turn every marker in `documents`, in their order, into a card and its
-     * image view, or a note.
-     *
      * @param {PlacedDocument[]} documents
      */
     const place = (documents) => {
@@ -213,10 +182,6 @@ export function createMermaidBlocks(workspace, { pages, warn }) {
     return { hooks, place };
 }
 
-/**
- * The segment a document's diagrams sit under in their keys: a section's id
- * without its extension, or the decision's number.
- */
 const documentSlug = ({ document, kind }) =>
     kind === "decision"
         ? `decision-${document.id ?? ""}`
@@ -226,10 +191,6 @@ const documentSlug = ({ document, kind }) =>
           );
 
 /**
- * Where a diagram came from, for its subtitle on the diagrams page: the
- * document's title and the heading above the block, and the address of
- * that heading in the section, or of the decision.
- *
  * @param {PlacedDocument} placed
  * @param {Heading} heading
  * @param {{ docs: string, decisions: string }} pages
@@ -258,9 +219,7 @@ function originOf({ document, kind, scope, title }, heading, pages) {
 }
 
 /**
- * A note in a block's place, saying `message` (HTML), with the block's
- * source: whole when it is short, else its first lines fading out, which a
- * click opens to the whole source.
+ * A long source shows its first lines fading out, which a click opens.
  *
  * @param {string} message
  * @param {string} source
@@ -276,7 +235,6 @@ function sourceNote(message, source) {
     return `<div class="${CLASSES.diagramNote}" role="note"><p>${message}</p>${shown}</div>\n`;
 }
 
-/** The text of a heading's inline token, as markdown-it holds it. */
 const inlineText = (inline) =>
     (inline?.children ?? [])
         .filter((child) =>
@@ -286,14 +244,7 @@ const inlineText = (inline) =>
         .join("")
         .trim();
 
-/**
- * The markdown-it plugin: each ` ```mermaid ` fence, and each image of the
- * plugin's link, leaves the marker the render's `env.mermaid` gives, with
- * the heading above it. A paragraph holding nothing but one such image
- * stands as its marker.
- *
- * @param {import("markdown-it").default} md
- */
+/** @param {import("markdown-it").default} md */
 export function mermaidBlocks(md) {
     md.core.ruler.push("doc_mermaid", (state) => {
         /** @type {MermaidBlockHooks | undefined} */
@@ -328,7 +279,7 @@ export function mermaidBlocks(md) {
     });
 }
 
-/** `html` with every tag removed, repeated until none is left. */
+/** Repeats until no tag is left, so a tag split by another (`<scr<b>ipt>`) goes too. */
 function withoutTags(html) {
     let text = String(html ?? "");
     for (let previous; previous !== text; ) {
@@ -338,13 +289,9 @@ function withoutTags(html) {
     return text;
 }
 
-/**
- * The text of `html`, an AsciiDoc title asciidoctor.js converted. The result
- * is plain text: whoever writes it into HTML escapes it.
- */
+/** Plain text: whoever writes it into HTML escapes it. */
 const plainText = (html) => unescapeHtml(withoutTags(html)).trim();
 
-/** The section an AsciiDoc node sits in, as the heading above it. */
 function sectionOf(node) {
     let at = node?.parent;
     while (at && at.context !== "section" && at.context !== "document")
@@ -354,19 +301,11 @@ function sectionOf(node) {
         : null;
 }
 
-/** Whether an AsciiDoc literal or listing block holds Mermaid source. */
 const isMermaid = (node) =>
     node.style === "mermaid" ||
     (node.style === "source" && node.getAttribute("language") === "mermaid");
 
-/**
- * The asciidoctor.js plugin (`asciidoc.use()`): each `[mermaid]` block, each
- * `[source,mermaid]` block and each image of the plugin's link, block or
- * inline, leaves the marker the render's `env.mermaid` gives, with the
- * section it sits in as its heading.
- *
- * @param {import("./asciidoc.js").AsciiDoc} asciidoc
- */
+/** @param {import("./asciidoc.js").AsciiDoc} asciidoc */
 export function mermaidBlocksInAsciiDoc(asciidoc) {
     asciidoc.converter(
         (Base) =>

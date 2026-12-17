@@ -1,34 +1,25 @@
 /**
- * Finds the Mermaid source an image view carries (spec: Which image views
- * draw). Structurizr's `mermaid` keyword writes each content field as a URL
- * on the Mermaid server, `<mermaid.url>/svg/<encoded>` or `/img/<encoded>`,
- * and the encoded part holds the source: `pako:` and Base64 of the deflated
- * JSON template Structurizr fills, or plain Base64. Node's `zlib` decodes
- * both, with no library and no property of our own.
+ * Finds the Mermaid source in the Mermaid server URL Structurizr's `mermaid`
+ * keyword writes (spec: Which image views draw).
  */
 
 import { inflateSync } from "node:zlib";
 
 /**
- * The fields of an image view that hold its picture; `IMAGE_FIELDS` in
- * `scripts/assets.js` and `src/model/resolve-view.ts` name the same three.
+ * Matches `IMAGE_FIELDS` in `scripts/assets.js` and
+ * `src/model/resolve-view.ts`.
  */
 export const CONTENT_FIELDS = ["content", "contentLight", "contentDark"];
 
-/** The JSON template Structurizr deflates around the source. */
 const TEMPLATE_START = '{ "code":"';
 const TEMPLATE_END = '", "mermaid":{"theme":"default"}}';
 
-/** The text in `bytes`, or `null` when they aren't text. */
 function text(bytes) {
     const decoded = bytes.toString("utf8");
     return decoded.trim() && !decoded.includes("�") ? decoded : null;
 }
 
-/**
- * The source in Structurizr's template: it escapes only newlines and double
- * quotes, so the template isn't always valid JSON.
- */
+/** Structurizr escapes only newlines and quotes: not always JSON. */
 function fromTemplate(json) {
     if (json.startsWith(TEMPLATE_START) && json.endsWith(TEMPLATE_END)) {
         return json
@@ -43,11 +34,7 @@ function fromTemplate(json) {
     }
 }
 
-/**
- * What the content field `value` holds under `mermaidUrl`: the Mermaid
- * source; `null` for a Mermaid URL that carries none readable; or
- * `undefined` when it isn't a Mermaid URL at all (a picture).
- */
+/** `null` for a Mermaid URL with no source; `undefined` for a picture. */
 export function decodeMermaid(value, mermaidUrl) {
     if (typeof value !== "string" || typeof mermaidUrl !== "string")
         return undefined;

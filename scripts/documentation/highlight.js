@@ -1,23 +1,15 @@
 /**
- * The highlight.js the build highlights fenced code with: every language
- * highlight.js knows, with their aliases, plus Structurizr DSL as
- * `structurizr`, on an instance of its own. The page carries no grammar.
- *
- * No highlight.js stylesheet ships: every theme is hardcoded to one color
- * scheme, so the `hljs-*` token colors live in
- * `src/components/markdown-renderer.module.css`, where they follow
- * `data-theme`, one palette for every language.
+ * highlight.js with every language plus Structurizr DSL. Every highlight.js theme
+ * fixes one color scheme, so `markdown-renderer.module.css` holds the token colors.
  */
 
 import hljs from "highlight.js";
 import structurizr from "./structurizr.js";
 
-/** The highlighter, made the first time code is highlighted. */
 let highlighter = null;
 
 /**
- * The highlighter, with every language registered the first time it is
- * asked for, so importing the module registers nothing.
+ * Registers the languages on first use, so importing the module registers nothing.
  *
  * @returns {import("highlight.js").HLJSApi}
  */
@@ -35,9 +27,8 @@ function instance() {
 }
 
 /**
- * `code` highlighted as `language`, or `""` for markdown-it to escape it
- * itself: a fence with no language, or one the highlighter does not know,
- * stays plain, with no guessing.
+ * `""` lets markdown-it escape the code itself, so a missing or unknown language
+ * stays plain.
  *
  * @param {string} code
  * @param {string} [language]

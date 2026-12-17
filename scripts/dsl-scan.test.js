@@ -1,3 +1,5 @@
+/** Tests for the DSL scan the dev server re-exports by (spec 264). */
+
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -7,7 +9,6 @@ import { REPO_ROOT, withTempDir } from "./__fixtures__/helpers.js";
 
 /* ----------------------------------------------------------------- helpers */
 
-/** Write `files`, each path relative to `dir`, creating folders on the way. */
 async function write(dir, files) {
     for (const [name, text] of Object.entries(files)) {
         const path = join(dir, name);
@@ -16,7 +17,6 @@ async function write(dir, files) {
     }
 }
 
-/** The scan's files, relative to `dir` and sorted, for a stable assertion. */
 const relative = (dir, scan) =>
     scan.files.map((path) => path.slice(dir.length + 1)).sort();
 

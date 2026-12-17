@@ -1,19 +1,11 @@
 /**
- * The lowest Node Renderizr runs on (ADR 27), and the check the bin makes
- * against it before it loads anything else.
- *
- * This module imports nothing, not even Node's builtins, so it loads on any
- * Node: a dependency that fails on an old one must not crash before the
- * message prints.
+ * The lowest Node Renderizr runs on (ADR 27). It imports nothing, not even
+ * Node's builtins, so it loads and prints its refusal on any Node.
  */
 
-/** The floor's major and minor. `engines.node` in package.json says the same. */
+/** Keep in step with `engines.node` in package.json. */
 const [FLOOR_MAJOR, FLOOR_MINOR] = [22, 13];
 
-/**
- * Whether `version`, shaped like `process.versions.node` (`22.13.0`), meets
- * the floor. Major and minor compare as numbers, so 22.9 is below 22.13.
- */
 export function meetsNodeFloor(version) {
     const [major, minor] = version.split(".").map(Number);
     return (
@@ -21,6 +13,5 @@ export function meetsNodeFloor(version) {
     );
 }
 
-/** The one line the bin prints on a Node below the floor. */
 export const nodeRefusal = (version) =>
     `Renderizr needs Node ${FLOOR_MAJOR}.${FLOOR_MINOR} or newer; this is ${version}.\n`;

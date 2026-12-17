@@ -1,23 +1,14 @@
 /**
  * Turns Mermaid's parsed flowchart (`FlowDB`) into the plain model the page
- * draws (spec: Parsing in the build): nodes, edges, subgraphs, classes and
- * direction, every label as plain text lines. The page sizes, lays out and
- * styles it; nothing here guesses a size or writes a style.
- *
- * What it leaves out goes to `ignored`. A construct that would change what
- * the diagram means throws `NotDrawnYet`, which fails the whole diagram.
+ * sizes, lays out and styles (spec: Parsing in the build).
  */
 
 import { checkCss, checkEdgeCss, NODE_CSS } from "./styling.js";
 import { NotDrawnYet } from "./warnings.js";
 
-/** An HTML tag other than a line break, which Mermaid reads anyway. */
 const HTML_TAG = /<(?!br\s*\/?>)\/?[a-z][^>]*>/i;
 
-/**
- * Mermaid's shape names, from the flowchart grammar and `@{ shape: … }`,
- * onto the shapes Renderizr draws (spec: Shapes).
- */
+/** Spec: Shapes. */
 const SHAPES = {
     squareRect: "Box",
     rect: "Box",
@@ -52,7 +43,6 @@ const FALLBACK_NAMES = {
     doublecircle: "double circle",
 };
 
-/** Mermaid's arrow ends onto End marker names (spec: End markers). */
 const ENDS = {
     none: "none",
     arrow_open: "none",
@@ -61,20 +51,15 @@ const ENDS = {
     arrow_cross: "cross",
 };
 
-/**
- * The End marker for one of Mermaid's arrow ends. An end Renderizr doesn't
- * know carries meaning, so it fails the diagram (spec: End markers).
- */
+/** An unknown end fails the diagram (spec: End markers). */
 function endOf(type) {
     const end = Object.hasOwn(ENDS, type) ? ENDS[type] : undefined;
     if (!end) throw new NotDrawnYet(`the arrow end "${type}"`);
     return end;
 }
 
-/** Mermaid's directions; `TD` is `TB`. */
 const DIRECTIONS = { TB: "TB", TD: "TB", BT: "BT", LR: "LR", RL: "RL" };
 
-/** Mermaid's `#name;` and `#NN;` entity codes, and the HTML ones a label may hold. */
 const ENTITIES = {
     quot: '"',
     amp: "&",
@@ -89,7 +74,6 @@ const entity = (__, name) =>
         ? String.fromCodePoint(Number(name))
         : (ENTITIES[name] ?? `#${name};`);
 
-/** `text` with every tag gone, removed again until none is left. */
 function withoutTags(text) {
     let previous;
     let current = text;
@@ -100,12 +84,7 @@ function withoutTags(text) {
     return current;
 }
 
-/**
- * A label as plain text lines: `<br>` and the end of each block element
- * break the line, every other tag goes (Structurizr's `mermaid <viewKey>`
- * export writes HTML into its labels), entities decode, and the quotes and
- * Markdown backticks around a string go.
- */
+/** Structurizr's `mermaid <viewKey>` export writes HTML into its labels. */
 export function plainLabel(label) {
     return withoutTags(
         String(label ?? "")
@@ -120,10 +99,7 @@ export function plainLabel(label) {
         .replace(/^"([\s\S]*)"$/, "$1");
 }
 
-/** A label, with what of it Renderizr leaves out added to `ignored`. */
 function labelOf(item, ignored) {
-    // Structurizr's `mermaid <viewKey>` export writes HTML into its labels,
-    // which draw as plain text lines.
     if (HTML_TAG.test(String(item.label ?? item.title ?? "")))
         ignored.add("htmlLabels");
     let label = plainLabel(item.label ?? item.title);
@@ -141,16 +117,14 @@ function labelOf(item, ignored) {
     return label;
 }
 
-/** A class list without Mermaid's own `default` and `clickable`. */
 const classesOf = (value) =>
     String(value ?? "")
         .split(/\s+/)
         .filter((c) => c && c !== "default" && c !== "clickable");
 
 /**
- * The page's model of the flowchart `db` parsed (spec: The view model).
- * Nodes and subgraphs keep Mermaid's ids; edges are numbered in source
- * order, as `linkStyle` counts them.
+ * Edges take their source order as ids, as `linkStyle` counts them (spec:
+ * The view model).
  */
 export function readFlowchart(db, ignored) {
     const { nodes: items, edges: links } = db.getData();

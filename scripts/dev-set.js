@@ -1,3 +1,8 @@
+/**
+ * The set `pnpm dev` previews, kept up to date while the author works (spec
+ * 264, _Previewing a set with `pnpm dev`_).
+ */
+
 import { stat } from "node:fs/promises";
 import {
     basename,
@@ -32,37 +37,9 @@ import {
     writeSetMessages,
 } from "./workspace-set.js";
 
-/**
- * The set `pnpm dev` previews (spec 264, _Previewing a set with
- * `pnpm dev`_): the set loader's set, kept up to date while the author
- * works.
- *
- *     const dev = await devSet({ positionals, flags });
- *     createConfig({ ...dev.landscape, devSet: dev.plugins, mode: "serve" });
- *
- * `landscape` is `{ workspace, branding }`, the landscape scoped
- * workspace's JSON and `Branding` (`scripts/plugins.js`).
- *
- * - **Watching**: every local file the set loader read (positionals, folder
- *   members, followed `file:///` links), each folder positional, each
- *   DSL's folder and every file the DSL scan finds outside it. No URL.
- * - **Reloading**: a change reruns the set loader, then fully reloads the
- *   page. Only the DSL whose dependencies hold the changed file goes back
- *   to the tools; the others keep their export from the last load.
- * - **Errors**: a set that breaks keeps the last set that loaded, and the
- *   server running. The error goes to the terminal and to the page's error
- *   toast, never to Vite's overlay. Before any set loads, the page gets an
- *   empty workspace and draws the error in place of the canvas.
- *
- * The landscape scoped workspace's name and branding are compiled into the
- * page (`scripts/config.js`), so a reload that changes them restarts the
- * server, which loads the set again from scratch.
- */
-
-/** The custom event the page hears a set error on. `src/dev-set.ts` names it too. */
+/** `src/dev-set.ts` names it too. */
 export const SET_ERROR_EVENT = "renderizr:set-error";
 
-/** The branding flags `pnpm dev` reads, each taking a value. */
 const BRANDING_FLAGS = {
     logo: "--logo",
     logoAlt: "--logo-alt",
@@ -71,7 +48,6 @@ const BRANDING_FLAGS = {
     primaryColor: "--primary-color",
 };
 
-/** What the page draws while no set has loaded. */
 const EMPTY_WORKSPACE = Object.freeze({
     name: UNNAMED_WORKSPACE,
     model: {},
@@ -80,10 +56,8 @@ const EMPTY_WORKSPACE = Object.freeze({
 });
 
 /**
- * What `pnpm dev -- …` passes Renderizr, from `argv` without Node and the
- * script: the arguments after the first `--`. The ones before it are
- * Vite's own, such as `--port 5174`, and Vite rejects any it doesn't know,
- * so Renderizr's never come before it.
+ * Renderizr's arguments come after the first `--`, since Vite rejects any
+ * option it doesn't know.
  *
  * @returns {{ positionals: string[], flags: object, singleFile: boolean }}
  */
@@ -115,11 +89,6 @@ export function devArgs(argv) {
 
 /* ---------------------------------------------------------------- errors */
 
-/**
- * What the page hears about `error`, a load that failed: the tools'
- * message and the DSL they refused as `source`, or the set's message with
- * `source: null`; `blank` while no set has loaded.
- */
 function pageError(error, blank) {
     for (let cause = error; cause; cause = cause.cause) {
         if (cause instanceof DslError)
@@ -130,20 +99,14 @@ function pageError(error, blank) {
 
 /* ------------------------------------------------------------- the set */
 
-/**
- * Whether `path`, under `folder`, lies under a name that starts with a dot
- * or in `node_modules`, where no workspace's files are: `.git`, the tools'
- * own folders, editors' swap files.
- */
+/** `.git`, the tools' own folders and editors' swap files hold no workspace. */
 const hidden = (path, folder) =>
     relative(folder, path)
         .split(sep)
         .some((part) => part.startsWith(".") || part === "node_modules");
 
 /**
- * Load the set the `positionals` name, as `renderizr` does, and give the
- * page's compiled-in values, `landscape`, and the Vite `plugins` that serve
- * and reload the rest. With no positional, the caller passes
+ * Loads the set as `renderizr` does. With no positional, the caller passes
  * `RENDERIZR_WORKSPACE` or this repository's own workspace.
  */
 export async function devSet({
@@ -155,18 +118,13 @@ export async function devSet({
     output = process.stderr,
     debounce = DEBOUNCE_MS,
 }) {
-    /** Each DSL's export, by path or URL, kept across loads. */
+    /** Kept across loads, so only a changed DSL goes back to the tools. */
     const exports = new Map();
-    /** Each local DSL's scan, by path. */
     const scans = new Map();
-    /** Every local workspace file the last load read. */
     let files = new Set();
-    /** The last set that loaded, as the page takes it; `null` before one. */
     let loaded = null;
-    /** Why the last load failed, as the page takes it; `null` once one loads. */
     let error = null;
 
-    /** The positionals that are local paths, each with whether it's a folder. */
     const inputs = await Promise.all(
         positionals
             .filter((positional) => !/^https?:\/\//i.test(positional))
@@ -217,7 +175,7 @@ export async function devSet({
 
     await load();
 
-    /** What the page compiles in: the landscape's name and branding. */
+    /** The page compiles these in, so a change restarts the server. */
     const compiled = () =>
         JSON.stringify(
             loaded && {
@@ -227,7 +185,6 @@ export async function devSet({
         );
     const compiledIn = compiled();
 
-    /** Every path the server watches, besides Vite's own root. */
     const watched = () => [
         ...inputs.map(({ path }) => path),
         ...files,
@@ -235,7 +192,6 @@ export async function devSet({
         ...[...scans.values()].flatMap((scan) => scan.files),
     ];
 
-    /** Whether a change to `path` touches the set. */
     const touches = (path) => {
         const roots = watched().filter((root) => under(path, root));
         if (roots.length === 0 || roots.every((root) => hidden(path, root)))
@@ -258,7 +214,6 @@ export async function devSet({
         branding: loaded?.branding ?? NO_BRANDING,
     };
 
-    /** The plugin that watches the set and reloads it. */
     const reloader = {
         name: "renderizr:dev-set",
         configureServer(server) {

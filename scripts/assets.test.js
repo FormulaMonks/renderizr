@@ -1,3 +1,5 @@
+/** Checks how the build folds themes, icons, images, the logo and fonts in. */
+
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
@@ -38,7 +40,6 @@ const PNG = await readFile(fixture("logo.png"));
 // name their own.
 process.env.RENDERIZR_CACHE_DIR = "";
 
-/** Collect what a body writes to one of the process streams. */
 async function captured(stream, body) {
     const original = stream.write;
     let text = "";
@@ -127,9 +128,7 @@ test("SVG is minified before it is encoded", () => {
 });
 
 test("SVG minification leaves no editor element whose namespace it drops", () => {
-    // Shaped like Inkscape's output, as in the Kubernetes logo (#409): an
-    // editor element with children, a self-closing one, and one nested in
-    // an element that stays.
+    // Shaped like Inkscape's output, as in the Kubernetes logo (#409).
     const svg = [
         '<svg xmlns="http://www.w3.org/2000/svg"',
         '   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"',
@@ -764,11 +763,7 @@ const INTER_ROUTES = {
     "https://fonts.gstatic.com/s/inter/v1/var.woff2": { body: WOFF2 },
 };
 
-/**
- * Run `body` with the cache found from the working directory, as a build
- * outside the tests finds it, with a project made in a temporary folder:
- * `project` holds a `package.json` and a `node_modules` beside it.
- */
+/** A project in a temporary folder: a `package.json` beside `node_modules`. */
 async function withProject(body) {
     const kept = process.env.RENDERIZR_CACHE_DIR;
     delete process.env.RENDERIZR_CACHE_DIR;
@@ -784,7 +779,7 @@ async function withProject(body) {
     }
 }
 
-/** `loadFont(font)` from `cwd`, its "Embedded" line kept off the output. */
+/** Keeps its "Embedded" line off the output. */
 const loadQuietly = async (font, cwd) =>
     (await captured(process.stdout, () => loadFont(font, { cwd }))).value;
 
@@ -867,7 +862,6 @@ test("a font fills its cache entry with Google's CSS, the woff2 and a TTF per we
                     weight: 700,
                 },
             ]);
-            // A variable face is pinned at each weight.
             for (const { file } of font.faces) {
                 assert.equal(isVariable(await readFile(file)), false, file);
             }
@@ -1252,7 +1246,6 @@ test("remote icons are inlined, and the branding block's logo is left alone", as
                 !calls.some(({ url }) => url.includes("/branding/")),
                 "the branding block's logo was fetched",
             );
-            // An icon that is already inline is left exactly as it was.
             assert.equal(byTag.Local.icon, "data:image/png;base64,AAAA");
         },
     );
@@ -1308,10 +1301,7 @@ test("a theme's icon names resolve against the theme's URL and are inlined", asy
     );
 });
 
-/**
- * Write a workspace into `dir` that names `themes`, and a theme at
- * `themes/local/theme.json` with an icon beside it.
- */
+/** Names `themes`, with a theme at `themes/local/theme.json` and its icon. */
 async function writeLocalThemeWorkspace(dir, themes) {
     await mkdir(join(dir, "themes", "local"), { recursive: true });
     await writeFile(
@@ -1568,7 +1558,6 @@ test("an icon that cannot be inlined warns and is left as a URL", async () => {
     );
 });
 
-/** A workspace file with one image view holding `content`, in `dir`. */
 async function writeImageWorkspace(dir, content) {
     const path = join(dir, "image.json");
     await writeFile(
@@ -1640,7 +1629,6 @@ test("an image view that cannot be inlined warns and keeps its URL for the engin
 
 /* --------------------------------------------------------------- downloads */
 
-/** A theme with one icon named relative to it, and an absolute one. */
 const ICON_THEME = {
     "https://example.test/themes/one/theme.json": {
         body: {
@@ -1863,22 +1851,8 @@ test("a workspace's branding block comes back as written", async () => {
 /* ------------------------------------------------------------ known defects */
 
 test("a workspace with no views comes back un-normalized", async () => {
-    // Pinning a defect, not endorsing it. `inlineWorkspaceAssets` opens with
-    //
-    //     const views = workspace.views ?? {};
-    //
-    // which binds a *fresh* object when the workspace has no `views`, so the
-    // `views.configuration ??= {}` and `configuration.styles ??= {}` that
-    // follow are written to a throwaway and the workspace itself is never
-    // normalized. Nothing downstream notices today: the page normalizes the
-    // workspace again when it loads it.
-    //
-    // The fix is two lines:
-    //
-    //     workspace.views ??= {};
-    //     const views = workspace.views;
-    //
-    // after which this assertion becomes `assert.ok(workspace.views...)`.
+    // Pins a defect: `workspace.views ?? {}` binds a fresh object, so the
+    // workspace never gets normalized. The page normalizes it again on load.
     await withTempDir(async (dir) => {
         const path = join(dir, "no-views.json");
         await writeFile(path, JSON.stringify({ name: "No Views" }));

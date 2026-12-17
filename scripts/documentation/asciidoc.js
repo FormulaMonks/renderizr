@@ -1,9 +1,6 @@
 /**
- * The asciidoctor.js every AsciiDoc section and decision renders through in
- * the build (ADR 31), so AsciiDoc renders the way Structurizr renders it and
- * comes out in the markup the Markdown path writes. A feature extends it the
- * way markdown-it takes `md.use()`, and the author's raw HTML in a
- * passthrough goes through the sanitizer Markdown's raw HTML goes through.
+ * The asciidoctor.js every AsciiDoc section and decision renders through (ADR 31),
+ * writing the markup the Markdown path writes. Features extend it like `md.use()`.
  */
 
 import {
@@ -27,20 +24,12 @@ import { sanitizeHtml } from "./sanitize.js";
 import { asciiDocTaskLists } from "./task-lists.js";
 
 /**
- * Whether `document`, a section or a decision, is AsciiDoc: its `format`
- * says so, or its file name ends in `.adoc`.
- *
  * @param {{ format?: string, filename?: string }} [document]
  * @returns {boolean}
  */
 export const isAsciiDoc = ({ format, filename = "" } = {}) =>
     format === "AsciiDoc" || /\.adoc$/i.test(filename);
 
-/**
- * Highlights a source block with the highlight.js Markdown fences go
- * through, in the build. A language highlight.js lacks, or none, stays
- * plain.
- */
 class HighlightJs extends SyntaxHighlighterBase {
     handlesHighlighting() {
         return true;
@@ -52,18 +41,8 @@ class HighlightJs extends SyntaxHighlighterBase {
 }
 
 /**
- * An inline passthrough (`pass:[…]`, `+++…+++`) is the author's raw HTML
- * too, but asciidoctor.js puts it back into the text during substitution,
- * where no converter method sees it. So the passthroughs of a document the
- * build renders are sanitized just before asciidoctor.js puts them back,
- * and before their own substitutions run, so the markup those write (a
- * `pass:q[*bold*]`'s `<strong>`) stays whole. A passthrough that escapes its
- * text (`+…+`, `pass:c[…]`) holds no HTML to sanitize. A document rendered
- * by anything else in the process is left alone.
- *
- * asciidoctor.js offers no hook there, so this patches its node class, once
- * per process, the first time the build makes an asciidoctor.js: importing
- * the module changes nothing (CODING_STANDARDS.md, Node code in `scripts/`).
+ * asciidoctor.js restores inline passthroughs where no converter sees them, so
+ * this patches its node class to sanitize them first, once, on first use.
  */
 let passthroughsSanitized = false;
 function sanitizePassthroughs() {
@@ -87,11 +66,8 @@ function sanitizePassthroughs() {
 }
 
 /**
- * The document attributes every render sets. Ids follow GitHub's AsciiDoc
- * ids (no prefix, `-` between words), so links written for GitHub land, and
- * an `xref:` to another file keeps its `.adoc`, for the link resolver to
- * find the section it names. `experimental` turns on the `kbd:` and `menu:`
- * macros. Each ends in `@`, so a document can set its own.
+ * Ids follow GitHub's AsciiDoc ids so links written for GitHub land, and `xref:`
+ * keeps its `.adoc` for the link resolver. The `@` lets a document override each.
  */
 const ATTRIBUTES = Object.freeze({
     experimental: "@",
@@ -104,35 +80,11 @@ const ATTRIBUTES = Object.freeze({
 
 /**
  * @typedef {typeof AsciiDocConverter} ConverterClass
- * @typedef {(Base: ConverterClass) => ConverterClass} ConverterMixin A
- *   subclass of `Base` overriding the `convert_<name>` methods of what it
- *   renders, calling `super` for the rest.
+ * @typedef {(Base: ConverterClass) => ConverterClass} ConverterMixin
+ *   Overrides `convert_<name>` methods, calling `super` for the rest.
  * @typedef {(this: import("@asciidoctor/core").Registry) => void} ExtensionGroup
- *   Registers asciidoctor.js extensions (`this.block(…)`,
- *   `this.inlineMacro(…)`, `this.treeProcessor(…)`) for every render.
  */
 
-/**
- * The asciidoctor.js every AsciiDoc section and decision renders through,
- * which a feature extends the way markdown-it takes `md.use()`:
- *
- * ```js
- * asciidoc.use((asciidoc) => {
- *     asciidoc.converter(
- *         (Base) =>
- *             class extends Base {
- *                 async convert_inline_kbd(node) { … }
- *             },
- *     );
- *     asciidoc.extensions(function () {
- *         this.block("mermaid", …);
- *     });
- * });
- * ```
- *
- * `converter()` wraps the HTML5 converter (`asciidoc-converter.js`) in a
- * subclass, and `extensions()` adds an asciidoctor.js extension group.
- */
 export function createAsciiDoc() {
     sanitizePassthroughs();
     /** @type {ConverterClass} */
@@ -142,8 +94,6 @@ export function createAsciiDoc() {
 
     const asciidoc = {
         /**
-         * Run `plugin` against this asciidoctor.js.
-         *
          * @template {unknown[]} O
          * @param {(asciidoc: AsciiDoc, ...options: O) => void} plugin
          * @param {O} options
@@ -163,16 +113,13 @@ export function createAsciiDoc() {
             return asciidoc;
         },
         /**
-         * `source` as HTML, its links and images resolved through `env`.
-         *
          * @param {string} source
          * @param {import("./markdown.js").RenderEnv} [env]
          * @returns {Promise<string>}
          */
         async render(source, env = {}) {
-            // A registry and a converter of its own for every render, since
-            // renders run side by side and each resolves against its own
-            // documentation scope.
+            // A registry and converter per render, since renders run side by
+            // side and each resolves against its own documentation scope.
             const document = await load(source, {
                 safe: "secure",
                 standalone: false,
@@ -195,9 +142,8 @@ export function createAsciiDoc() {
     };
 
     asciidoc.use(asciidocMath);
-    // Media and color-scheme images rewrite the whole rendered document, so
-    // they come last: they read the diagram cards embedded views write and
-    // the images `convert_image` resolves, fragment and all.
+    // Media and color-scheme images rewrite the whole document, so they come
+    // last, after the diagram cards and resolved images they read.
     return asciidoc
         .use(asciidocFootnotes)
         .use(asciidocCollapsedSections)
@@ -212,10 +158,6 @@ export function createAsciiDoc() {
 /** @typedef {ReturnType<typeof createAsciiDoc>} AsciiDoc */
 
 /**
- * `source` rendered by `asciidoc` into the HTML the page shows, resolving
- * its links and images through `env`, the way `renderMarkdown` renders
- * Markdown.
- *
  * @param {AsciiDoc} asciidoc
  * @param {string} source
  * @param {import("./markdown.js").RenderEnv} [env]

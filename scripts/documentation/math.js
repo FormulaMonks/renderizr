@@ -1,39 +1,19 @@
+/**
+ * Math in documentation (ADR 31): Temml writes MathML at build time, so it
+ * follows both color schemes and `--font` leaves it alone.
+ */
+
 import AsciiMathParser from "asciimath2tex";
 import temml from "temml";
 import { CLASSES } from "../../src/model/documentation-classes.js";
 import { escapeHtml, unescapeHtml } from "./html-entities.js";
 import { unwrapLoneToken } from "./paragraphs.js";
 
-/**
- * Math in documentation (ADR 31): Temml writes each expression as MathML in
- * the build, and the browser draws it with its own math font, so it follows
- * both color schemes and `--font` leaves it alone. The page adds Temml's
- * stylesheet and font with the documentation runtime.
- *
- * - `markdownMath`, a markdown-it plugin: GitHub's `$…$`, `` $`…`$ ``,
- *   `$$…$$` and ` ```math `, and Structurizr's `` `$…$` `` and
- *   ` ```katex `.
- * - `asciidocMath`, an asciidoctor.js plugin: `latexmath:[…]`, `stem:[…]`,
- *   `asciimath:[…]` and the `[stem]`, `[latexmath]` and `[asciimath]`
- *   blocks. AsciiMath goes through asciimath2tex to LaTeX first.
- *
- * An expression that fails to parse stays as written, and the render warns
- * once for it through the `warnMath` of its `env` (`mathWarnings`).
- */
+/** @typedef {(source: string, error: unknown) => void} MathWarnings */
 
 /**
- * Reports that the expression `source` stays as written, since `error`
- * stopped it.
- *
- * @typedef {(source: string, error: unknown) => void} MathWarnings
- */
-
-/**
- * What a render reports a formula that fails to parse through: each
- * expression once, to `warn`, the way `renderDocumentation` reports a Mermaid
- * block. Make one per render of the documentation, so `pnpm dev` warns again
- * after a reload; a set shared by the whole process went quiet after the
- * first.
+ * Make one per render, so `pnpm dev` warns again after a reload; a set shared
+ * by the whole process went quiet after the first.
  *
  * @param {(message: string) => void} warn
  * @returns {MathWarnings}
@@ -53,9 +33,6 @@ export function mathWarnings(warn) {
 }
 
 /**
- * `tex` as MathML, or `null` when it fails to parse. `source` is the
- * expression as the author wrote it, for `warn`.
- *
  * @param {string} tex
  * @param {{ display?: boolean, source?: string, warn?: MathWarnings | null }} [options]
  * @returns {string | null}
@@ -75,10 +52,8 @@ export function renderMath(
     }
 }
 
-/** The AsciiMath parser, made on first use. */
 let asciiMath = null;
 
-/** AsciiMath `source` as MathML, through LaTeX, or `null`. */
 function renderAsciiMath(source, display, warn) {
     asciiMath ??= new AsciiMathParser();
     let tex;
@@ -91,7 +66,7 @@ function renderAsciiMath(source, display, warn) {
     return renderMath(tex, { display, source, warn });
 }
 
-/** A display expression in the block that scrolls it on a narrow screen. */
+/** Scrolls a display expression on a narrow screen. */
 const displayBlock = (math, tag = "div", attributes = "") =>
     `<${tag}${attributes} class="${CLASSES.mathDisplay}">${math}</${tag}>`;
 
@@ -105,17 +80,12 @@ const isSpace = (code) =>
     code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0d;
 const isDigit = (code) => code >= 0x30 && code <= 0x39;
 
-/** The length of the run of backticks at `pos` of `src`. */
 function backtickRun(src, pos, max) {
     let end = pos;
     while (end < max && src.charCodeAt(end) === BACKTICK) end++;
     return end - pos;
 }
 
-/**
- * Where the code span opening with the `length` backticks at `pos` closes:
- * the position just past its closing run, or -1 when none closes it.
- */
 function codeSpanEnd(src, pos, length, max) {
     let at = pos + length;
     while (at < max) {
@@ -131,8 +101,6 @@ function codeSpanEnd(src, pos, length, max) {
 }
 
 /**
- * `` $`…`$ ``, GitHub's code-span spelling, opening at `pos`.
- *
  * @returns {{ tex: string, end: number } | null}
  */
 function backtickMath(src, pos, max) {
@@ -144,8 +112,7 @@ function backtickMath(src, pos, max) {
 }
 
 /**
- * `$$…$$`, a display expression, opening at `pos`. A `\$` inside it is the
- * expression's own dollar.
+ * A `\$` inside `$$…$$` is the expression's own dollar.
  *
  * @returns {{ tex: string, end: number } | null}
  */
@@ -162,22 +129,15 @@ function displayMath(src, pos, max) {
 }
 
 /**
- * Whether `src` holds an escaped backtick, `` \` ``, at `at`. GitHub writes a
- * dollar beside a backtick as text by escaping the backtick ("uses $\` and
- * \`$ delimiters"), so `` $` `` and `` `$ `` read as text and not as the
- * delimiters of `` $`…`$ ``. TeX has no use for `` \` `` in math, so no
- * expression loses by it.
+ * GitHub escapes a backtick to write a dollar beside it as text, so `` $\` ``
+ * never opens `` $`…`$ ``. TeX has no use for `` \` `` in math.
  */
 const escapedBacktick = (src, at) =>
     src.charCodeAt(at) === BACKSLASH && src.charCodeAt(at + 1) === BACKTICK;
 
 /**
- * `$…$`, opening at `pos`, by Pandoc's rule, which GitHub's matches: no
- * space just inside either dollar and no digit right after the closing one,
- * so "$5 a month, or $50 a year" and "$5-$10" stay text. A `\$` is the
- * expression's own dollar, and a code span between the dollars keeps them
- * apart. An escaped backtick just inside either dollar keeps the dollars
- * text too, as `escapedBacktick` says.
+ * Pandoc's rule, which GitHub's matches: no space inside either dollar and no
+ * digit after the closing one, so "$5 or $50" and "$5-$10" stay text.
  *
  * @returns {{ tex: string, end: number } | null}
  */
@@ -206,9 +166,8 @@ function dollarMath(src, pos, max) {
 }
 
 /**
- * The inline rule: an expression in GitHub's spellings, read where a `$`
- * starts it. One that fails to parse is left to the rules after this one,
- * so it reads as the prose it was written as.
+ * An expression that fails to parse is left to the later rules, so it reads as
+ * the prose it was written as.
  *
  * @param {import("markdown-it/lib/rules_inline/state_inline.mjs").default} state
  * @param {boolean} silent
@@ -243,14 +202,9 @@ function mathInline(state, silent) {
     return true;
 }
 
-/** Structurizr's `` `$…$` ``: a code span wrapped in dollars. */
 const STRUCTURIZR_INLINE = /^\$([^$][\s\S]*)\$$/;
 
 /**
- * The core rule after `inline`: Structurizr's `` `$…$` `` code spans become
- * math, and a paragraph holding nothing but a `$$…$$` expression becomes
- * its display block.
- *
  * @param {import("markdown-it/lib/rules_core/state_core.mjs").default} state
  */
 function mathTokens(state) {
@@ -281,14 +235,11 @@ function mathTokens(state) {
     });
 }
 
-/** The fence languages that hold a display expression. */
 const MATH_FENCES = new Set(["math", "katex"]);
 
 /**
- * Math for markdown-it, in GitHub's and Structurizr's spellings, read from
- * markdown-it's tokens so code, indented code and heading slugs stay
- * right. A ` ```math ` or ` ```katex ` fence that fails to parse stays the
- * code block it was written as.
+ * Reads markdown-it's tokens so code, indented code and heading slugs stay
+ * right. A math fence that fails to parse stays a code block.
  *
  * @param {import("markdown-it").default} md
  */
@@ -320,11 +271,6 @@ export function markdownMath(md) {
 
 /* -------------------------------------------------------------- AsciiDoc */
 
-/**
- * An AsciiDoc expression of `type` (`latexmath` or `asciimath`) as MathML,
- * or `null`, reported to `warn`. LaTeX delimiters an author wrapped a block
- * in are dropped.
- */
 function renderStem(source, type, display, warn) {
     if (type === "asciimath") return renderAsciiMath(source, display, warn);
     const tex = source
@@ -335,9 +281,8 @@ function renderStem(source, type, display, warn) {
 }
 
 /**
- * Math for asciidoctor.js: a converter of Renderizr's own renders the
- * inline macros and the stem blocks with Temml. The document's `:stem:`
- * attribute picks what `stem` reads, AsciiMath when it names none.
+ * The document's `:stem:` attribute picks what `stem` reads, AsciiMath when it
+ * names none.
  *
  * @param {import("./asciidoc.js").AsciiDoc} asciidoc
  */

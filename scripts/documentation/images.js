@@ -1,7 +1,6 @@
 /**
- * The image resolver the build renders documentation with (ADR 31): a
- * relative image path an author writes becomes the copy the workspace
- * embeds, since the page has no folder beside it to load the file from.
+ * Resolves the relative image paths in documentation to the copy the workspace
+ * embeds (ADR 31).
  */
 
 import { decodeAddress, HAS_SCHEME } from "./addresses.js";
@@ -13,18 +12,8 @@ import { decodeAddress, HAS_SCHEME } from "./addresses.js";
  */
 
 /**
- * Resolve the relative image paths authors write in their documentation and
- * decisions (`![Edit mode](edit-mode.png)`) to the copy Structurizr embedded
- * in the workspace.
- *
- * Structurizr's importers read every image a file references into
- * `documentation.images`. The page has no folder beside it to load the file
- * from, and a single-file build makes no requests at all, so the image only
- * shows as the embedded copy.
- *
- * An element's documentation scope passes its own images, then the workspace's as
- * `fallback`: an image its own documentation lacks comes from the
- * workspace's.
+ * A single-file build makes no requests, so an image shows only as the copy
+ * Structurizr embeds. `fallback` holds the workspace's images.
  *
  * @param {{ name: string, type: string, content: string }[] | undefined} images
  * @param {{ name: string, type: string, content: string }[]} [fallback]

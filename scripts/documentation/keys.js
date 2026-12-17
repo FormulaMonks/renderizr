@@ -1,13 +1,11 @@
+/**
+ * AsciiDoc's `kbd:` and `menu:` macros as key caps, a menu's steps joined by `›`.
+ * The macros need the `experimental` attribute, which every render sets.
+ */
+
 import { CLASSES } from "../../src/model/documentation-classes.js";
 
-/**
- * AsciiDoc's keyboard and menu macros as key caps. asciidoctor.js already
- * writes `kbd:[Ctrl+Shift+P]` as `<kbd>` elements, the tag Markdown's raw
- * HTML uses; `menu:File[Save]` becomes a `<kbd>` per step, joined by `›`.
- * The macros need the `experimental` attribute, which every render sets.
- *
- * @param {import("./asciidoc.js").AsciiDoc} asciidoc
- */
+/** @param {import("./asciidoc.js").AsciiDoc} asciidoc */
 export function asciiDocKeys(asciidoc) {
     asciidoc.converter(
         (Base) =>

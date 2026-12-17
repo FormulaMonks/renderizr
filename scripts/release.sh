@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
 #
 # Cut a release without any stored credentials.
-#
-# `release.yml` does this automatically when the RENOVATE_TOKEN secret is set.
-# This is the same tool, run locally against your own `gh` login: nothing is
-# stored, nothing is shared, and the pull request is authored by you — which
-# also means `ci` runs on it, unlike one opened by GitHub Actions.
-#
+
+# `release.yml` does this when the RENOVATE_TOKEN secret is set. Here you
+# open the pull request with your own `gh` login, so `ci` runs on it.
+
 #   scripts/release.sh pr       open or update the release pull request
 #   scripts/release.sh tag      after merging it: create the tag and Release
+
 #   scripts/release.sh --help
+#
 #
 set -euo pipefail
 
 REPO_URL="https://github.com/FormulaMonks/renderizr"
 CONFIG="release-please-config.json"
 MANIFEST=".release-please-manifest.json"
-# The branch release-please opens its pull request from (release.yml says why
-# it names the component).
+# release.yml says why the branch names the component.
 RELEASE_BRANCH="release-please--branches--main--components--renderizr"
 
 usage() {
@@ -64,8 +63,7 @@ pr)
         --config-file="$CONFIG" \
         --manifest-file="$MANIFEST" \
         --token="$TOKEN" "${@:2}"
-    # release-please bumps VERSION in architecture/workspace.dsl; carry it
-    # into architecture/workspace.json on the release branch, as release.yml
+    # Carry the VERSION release-please bumps into workspace.json, as release.yml
     # does, in a scratch worktree so this checkout stays as it is.
     echo "Carrying the theme version into the architecture workspace..."
     git fetch --quiet origin "$RELEASE_BRANCH"

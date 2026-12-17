@@ -1,3 +1,4 @@
+/** Tests for decompressing, pinning and measuring font faces. */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -20,8 +21,6 @@ test("a woff2 decompresses to a TrueType font", async () => {
 });
 
 test("woff2s decompressed at once each give their own TrueType font", async () => {
-    // wawoff2 shares one wasm module: calls that overlap must wait their
-    // turn, or one hands back another's bytes.
     const alone = [
         await decompressWoff2(VARIABLE),
         await decompressWoff2(STATIC),
