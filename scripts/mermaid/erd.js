@@ -1,19 +1,12 @@
 /**
- * Turns Mermaid's parsed ERD (`ErDB`) into the plain model the page draws
- * (spec: ERD entities): entities with their attributes, relationships with
- * their End markers, classes and direction, every label as plain text. The
- * page sizes entities, collapsed or expanded, and styles them; nothing here
- * guesses a size or writes a style.
- *
- * What it leaves out goes to `ignored`. A construct that would change what
- * the diagram means throws `NotDrawnYet`, which fails the whole diagram.
+ * Turns Mermaid's parsed ERD (`ErDB`) into the plain model the page sizes and
+ * styles (spec: ERD entities).
  */
 
 import { plainLabel } from "./flowchart.js";
 import { checkCss, NODE_CSS } from "./styling.js";
 import { NotDrawnYet } from "./warnings.js";
 
-/** Mermaid's cardinalities onto End marker names (spec: End markers). */
 const CARDINALITIES = {
     ONLY_ONE: "one",
     ZERO_OR_ONE: "zeroOrOne",
@@ -21,10 +14,7 @@ const CARDINALITIES = {
     ZERO_OR_MORE: "zeroOrMore",
 };
 
-/**
- * The End marker for one of Mermaid's cardinalities. The parent one, and
- * any Renderizr doesn't know, carries meaning, so it fails the diagram.
- */
+/** The parent cardinality, or an unknown one, fails the diagram. */
 function markerOf(cardinality) {
     if (cardinality === "MD_PARENT")
         throw new NotDrawnYet('the cardinality "u" (parent)');
@@ -35,20 +25,14 @@ function markerOf(cardinality) {
     return marker;
 }
 
-/** Mermaid's directions; `TD` is `TB`. */
 const DIRECTIONS = { TB: "TB", TD: "TB", BT: "BT", LR: "LR", RL: "RL" };
 
-/** A class list without Mermaid's own `default`. */
 const classesOf = (value) =>
     String(value ?? "")
         .split(/\s+/)
         .filter((c) => c && c !== "default");
 
-/**
- * The page's model of the ERD `db` parsed. Entities keep the names the
- * source gives them as ids, in Mermaid's order; relationships are numbered
- * in source order and point from their first entity to their second.
- */
+/** Entity names serve as ids; relationships take their source order as ids. */
 export function readErd(db, ignored) {
     if (db.getSubGraphs?.().length) throw new NotDrawnYet("an ERD subgraph");
 

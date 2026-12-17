@@ -1,30 +1,24 @@
+/**
+ * Mermaid blocks (spec #342, ADR 31) become image views the Mermaid reader
+ * reads, and the section shows a diagram card or, failing that, a note.
+ */
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CLASSES, renderDocumentation } from "./documentation/index.js";
 import { readMermaidDiagrams } from "./mermaid/index.js";
 
-/** `source` with `line` inserted after its first line. */
 function withLineAfterFirst(source, line) {
     const [first, ...rest] = source.split("\n");
     return [first, line, ...rest].join("\n");
 }
 
-/**
- * Mermaid blocks (spec #342, _Mermaid blocks_; ADR 31): a Mermaid block in a
- * section or decision becomes an image view the build adds, which the
- * Mermaid reader then reads like any other, and the section shows a diagram
- * card in its place. A type Renderizr does not draw, or a block that fails
- * to parse, shows a note instead and adds no view.
- */
-
 const FLOWCHART = "flowchart LR\n  Cart --> Checkout";
 const SEQUENCE = "sequenceDiagram\n  Alice->>Bob: Hi";
 const ERD = "erDiagram\n  CUSTOMER ||--o{ ORDER : places";
 
-/** A Markdown fence holding `source`. */
 const fence = (source) => `\`\`\`mermaid\n${source}\n\`\`\``;
 
-/** A section of `filename` holding `content`. */
 const section = (filename, content) => ({
     title: "",
     order: 1,
@@ -33,11 +27,7 @@ const section = (filename, content) => ({
     content,
 });
 
-/**
- * A workspace whose own documentation holds `sections` and `decisions`, with
- * the software system Internet Banking, whose documentation holds `system`,
- * and the views `views`.
- */
+/** Internet Banking's documentation holds `system`. */
 const workspace = ({
     sections = [],
     decisions = [],
@@ -59,7 +49,6 @@ const workspace = ({
     views,
 });
 
-/** `shown` rendered, and the warnings the render gave. */
 const render = async (shown) => {
     const warnings = [];
     await renderDocumentation(shown, {
@@ -68,14 +57,11 @@ const render = async (shown) => {
     return { shown, warnings };
 };
 
-/** The workspace with one section of `content`, rendered. */
 const renderOne = async (content, filename = "01-flows.md", options = {}) =>
     render(workspace({ sections: [section(filename, content)], ...options }));
 
-/** The image views a render added. */
 const imageViews = (shown) => shown.views.imageViews ?? [];
 
-/** Each card in `html`: its address, its type and its title. */
 const cards = (html) =>
     [
         ...html.matchAll(
@@ -189,7 +175,6 @@ test("AsciiDoc's [mermaid] block and a mermaid source block become diagrams", as
     assert.doesNotMatch(html, /<pre/);
 });
 
-/** Structurizr's encoded link to `source` under `base`, in the `form` given. */
 const pluginLink = (source, form = "svg", base = "https://mermaid.ink") =>
     `${base}/${form}/${Buffer.from(source).toString("base64url")}`;
 

@@ -1,3 +1,4 @@
+/** Tests for choosing, loading and hinting at branding. */
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -22,7 +23,6 @@ process.env.RENDERIZR_CACHE_DIR = "";
 
 const flags = (set = {}) => ({ ...NO_BRANDING_FLAGS, ...set });
 
-/** A workspace with `properties` set at its root. */
 const workspaceWith = (properties = {}, views = {}) => ({
     name: "Acme",
     properties,
@@ -361,7 +361,6 @@ test("checkBranding refuses an invalid color or logo and passes a valid set", as
 const LANDSCAPE_SOURCE = "/work/landscape/workspace.json";
 const MEMBER_SOURCE = "/work/teams/orders/workspace.json";
 
-/** A software system scoped workspace of a set, as `chooseBranding` takes it. */
 const memberOf = (properties, landscapeProperties, set = {}) => ({
     flags: flags(set),
     workspace: workspaceWith(properties),

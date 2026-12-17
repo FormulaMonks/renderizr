@@ -1,3 +1,8 @@
+/**
+ * Edit mode's Vite plugin (spec 4.4, ADR 15): it serves the workspace module from
+ * disk, takes the page's saves and tells the open pages of every change.
+ */
+
 import { readFile } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { loadWorkspace } from "./assets.js";
@@ -18,43 +23,6 @@ import {
     WorkspaceWriter,
 } from "./workspace-writer.js";
 
-/**
- * Edit mode's Vite plugin (spec 4.4, ADR 15): the server half of
- * `renderizr edit`.
- *
- * It serves the workspace as the page's workspace module, read from disk on
- * each load with the build's transforms applied (themes merged into styles,
- * icons and images inlined), in place of the workspace a
- * build compiles in, together with the version of the file it read. The page
- * never sees the file itself: the transforms change it, so the page's copy is
- * never one to save.
- *
- * It also takes the page's saves (spec 7, ADR 17) and writes them through
- * `scripts/workspace-writer.js`.
- *
- * The module is watched (spec 6.1): a change to the file on disk drops the
- * module, so the next page load imports the file again, and reaches every
- * open page as a custom event over Vite's websocket, `{ version, workspace }`
- * with the build's transforms applied, or `{ version, error }` when it won't
- * load. A page's save reaches every open page the same way, once, with the
- * `source` the saving page named, so that page knows its own save and the
- * others lay their held edits over it (spec 6.2); the watcher's news of the
- * plugin's own writes sends nothing more.
- *
- * In a DSL session it also drives the DSL pipeline (spec 5, ADR 16): a
- * change under the DSL's folder runs it, each good run reaches the pages as
- * a workspace event and each failed one as an error event, and the module
- * carries the error while the last run failed.
- *
- * Branding applies at start only: a reload that changes a `renderizr.*`
- * property asks the author to restart edit mode, and one that brings an
- * invalid value reports it and keeps the session as it is.
- *
- * Pages read the events with `import.meta.hot.on`. `flushPages` asks them to
- * save what waits before something else writes the file, and waits for
- * their answers.
- */
-
 /** Where the page posts its saves. `src/components/edit-session.ts` names it too. */
 export const SAVE_PATH = "/__renderizr/save";
 
@@ -68,35 +36,23 @@ const TOKEN_HEADER = "x-renderizr-token";
 export const WORKSPACE_EVENT = "renderizr:workspace";
 export const ERROR_EVENT = "renderizr:error";
 export const FLUSH_EVENT = "renderizr:flush";
-/** A page's answer to a flush, once its save is done. */
 export const FLUSHED_EVENT = "renderizr:flushed";
 
 /** How long a flush waits for the pages' saves (spec 5.2). */
 export const FLUSH_TIMEOUT_MS = 1000;
 
-/**
- * How long, in ms, `workspace.json` has to hold still after a change before
- * the pages hear of it, and how many times edit mode looks again while it
- * doesn't: a tool that writes in place can leave it half written for a
- * moment, and the watcher may not report the rest.
- */
 const SETTLE_MS = 200;
 const SETTLE_LOOKS = 5;
 
 /**
- * How long, in ms, `watching()` waits for the watcher's first scan. Vite's
- * watcher says it is ready once, and should that come before the plugin
- * listens, the server starts anyway once this passes.
+ * Vite's watcher says it is ready once; should that come before the plugin
+ * listens, the server starts anyway after this.
  */
 const WATCH_READY_MS = 2000;
 
 let flushes = 0;
 
-/**
- * Ask every page open on Vite's websocket server `ws` to save what waits
- * (spec 5.2), and resolve once each has answered, with `true`, or once
- * `timeout` ms pass, with `false`. With no page open it resolves at once.
- */
+/** Resolves `true` once every page answers, `false` after `timeout` ms (spec 5.2). */
 export function flushPages(ws, { timeout = FLUSH_TIMEOUT_MS } = {}) {
     const waiting = new Set(ws.clients);
     if (waiting.size === 0) return Promise.resolve(true);
@@ -118,17 +74,11 @@ export function flushPages(ws, { timeout = FLUSH_TIMEOUT_MS } = {}) {
     });
 }
 
-/** How many saves the plugin remembers the saving page of. */
 const RECENT_SAVES = 16;
 
-/** The largest save body the endpoint reads. */
 const MAX_BODY_BYTES = 16 * 1024 * 1024;
 
-/**
- * Why the save endpoint refuses `request`, as `{ status, error }`, or `null`
- * when it may go ahead (spec 4.5). `port` is the server's own; only a page it
- * served, holding the session `token`, may save.
- */
+/** Only a page this server served, holding the session `token`, may save (spec 4.5). */
 export function refusal(request, { token, port }) {
     if (request.method !== "POST")
         return { status: 405, error: "Saves are POST requests." };
@@ -153,7 +103,6 @@ export function refusal(request, { token, port }) {
     return null;
 }
 
-/** The request's body as text, or a rejection past `MAX_BODY_BYTES`. */
 const readBody = (request) =>
     new Promise((done, fail) => {
         const chunks = [];
@@ -171,7 +120,6 @@ const readBody = (request) =>
         request.on("error", fail);
     });
 
-/** `body` parsed as a save, or `null` when it isn't one. */
 function parseSave(body) {
     let save;
     try {
@@ -200,10 +148,7 @@ const answer = (response, status, body) => {
     response.end(JSON.stringify(body));
 };
 
-/**
- * What the page draws while no run of the DSL pipeline has succeeded and
- * there is no `workspace.json`: nothing, named after the DSL's folder.
- */
+/** What the page draws before any run of the DSL pipeline succeeds, with no `workspace.json`. */
 const emptyWorkspace = (folder) => ({
     name: basename(folder),
     model: {},
@@ -212,19 +157,8 @@ const emptyWorkspace = (folder) => ({
 });
 
 /**
- * The plugin for edit mode on `workspace`, the `workspace.json` it serves and
- * saves. In a DSL session, `pipeline` is the session's `DslPipeline`: the
- * plugin runs it on changes under the DSL's folder, gives it the pages to
- * flush and tells them what each run made, and serves its error with the
- * workspace module (spec 5.3). `writer` writes the file, one made here when
- * left out. `branding` holds the run's branding `flags` and the
- * `properties` edit mode started with.
- *
- * The plugin's `watching()` resolves once Vite's watcher says it is ready. A
- * change made before then may never reach the watcher, and on macOS one made
- * just after can miss it too: the watcher says it is ready once it has
- * scanned `workspace` and the DSL's folder, and starts their FSEvents
- * streams only afterwards.
+ * `watching()` resolves once Vite's watcher says it is ready; on macOS a change
+ * made just after can still miss it, as the FSEvents streams start later.
  */
 export function editMode({
     workspace,
@@ -239,16 +173,14 @@ export function editMode({
     let watched = null;
 
     /**
-     * The pipeline's error as the page takes it with the workspace module:
-     * its message, and whether no run has succeeded yet, so the page has no
-     * workspace to draw. `null` when the last run succeeded.
+     * `blank` says no run has succeeded yet, so the page has no workspace to draw
+     * (spec 5.3).
      */
     const pipelineError = () =>
         pipeline?.error
             ? { message: pipeline.error, blank: !pipeline.succeeded }
             : null;
 
-    /** The workspace module's workspace in a DSL session that has none. */
     const loadOrEmpty = async () => {
         try {
             return await loadWorkspace(file);
@@ -259,13 +191,9 @@ export function editMode({
         }
     };
 
-    /** The branding properties the last reload reported on. */
     let brandingSeen = branding?.properties ?? null;
 
-    /**
-     * Tell the author when `reloaded` changes a branding property no flag
-     * overrides: that a restart applies it, or why its value is invalid.
-     */
+    /** Branding applies at start only, so a reload that changes it asks for a restart. */
     const reportBranding = async (server, reloaded) => {
         if (!branding) return;
         if (!brandingChanges(brandingSeen, reloaded, branding.flags).length)
@@ -302,21 +230,12 @@ export function editMode({
         if (module) server.moduleGraph.invalidateModule(module);
     };
 
-    /**
-     * The page that saved each recent version of the file, by version, as
-     * its save named it: at most `RECENT_SAVES`, oldest first.
-     */
+    /** The page that saved each recent version, so the event names it as `source` (spec 6.2). */
     const savers = new Map();
 
     /**
-     * Send the workspace on disk to every open page (spec 6.1), with the
-     * build's transforms applied, or the reason it won't load. When a page's
-     * save wrote that version, the event names the page as its `source`.
-     *
-     * One at a time, in the order the changes came: loading a workspace
-     * takes longer for some files than others, so two changes close together
-     * could otherwise reach the pages newest first, and the older one would
-     * stay on the page.
+     * One at a time, in order: loading takes longer for some files, so two close
+     * changes could otherwise reach the pages newest first (spec 6.1).
      */
     let publishing = Promise.resolve();
     const publish = (server) => {
@@ -336,9 +255,8 @@ export function editMode({
                 (workspace) => ({ workspace }),
                 (error) => ({ error }),
             );
-            // A tool that writes the file in place can be caught halfway,
-            // and the watcher may never report the rest: the file counts
-            // once it holds still.
+            // A tool that writes the file in place can be caught halfway, and the
+            // watcher may never report the rest.
             await new Promise((done) => setTimeout(done, SETTLE_MS));
             const again = await read();
             if (again === null || again === text || look === SETTLE_LOOKS)

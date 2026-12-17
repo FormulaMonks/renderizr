@@ -1,21 +1,13 @@
 /**
- * Turns Mermaid's parsed sequence diagram (`SequenceDB`) into the plain
- * model the page lays out (spec: Sequence diagrams): its participants, its
- * boxes and the ordered list of what happens between them, every label as
- * plain text lines. The list is the sequence script the page's own layout
- * walks; nothing here measures or places anything.
- *
- * What it leaves out goes to `ignored`: participant types it draws as the
- * participant box, and half arrows, which fall back to whole ones.
+ * Turns Mermaid's parsed sequence diagram (`SequenceDB`) into the sequence
+ * script the page lays out (spec: Sequence diagrams).
  */
 
 import { plainLabel } from "./flowchart.js";
 
 /**
- * Mermaid's line types (`SequenceDB.LINETYPE`) onto a message's start and
- * end markers and its line. Half arrows (41 to 58) fall back: a solid half
- * head draws as an arrow and a barb as an open arrow, at the end the syntax
- * puts it.
+ * `SequenceDB.LINETYPE`. Half arrows (41 to 58) fall back: a solid half head
+ * draws as an arrow and a barb as an open arrow.
  */
 const LINES = {
     0: ["none", "arrow", "solid"],
@@ -46,10 +38,8 @@ const LINES = {
     58: ["openArrow", "none", "dotted"],
 };
 
-/** The first half arrow line type; every one from here on falls back. */
 const HALF_ARROWS = 41;
 
-/** Fragment line types: what each opens, splits or closes. */
 const FRAGMENTS = {
     10: ["open", "loop"],
     11: ["close"],
@@ -79,22 +69,15 @@ const AUTONUMBER = 26;
 /** A central connection's own entry: an activation on its lifeline. */
 const CENTRAL = [59, 60];
 
-/** Where a message's central connection draws its dot. */
 const DOTS = { 59: "end", 60: "start", 61: "both" };
 
 const PLACEMENTS = ["left", "right", "over"];
 
-/** The participant types Renderizr draws a shape of its own for. */
 const DRAWN_TYPES = new Set(["participant", "actor", "database", "queue"]);
 
-/** A label as plain text lines, whatever Mermaid kept it as. */
 const text = (value) => plainLabel(value?.text ?? value ?? "");
 
-/**
- * The page's model of the sequence diagram `db` parsed, under `config`
- * (spec: The view model). Participants keep Mermaid's names as ids;
- * messages keep Mermaid's index in its list.
- */
+/** Spec: The view model. */
 export function readSequence(db, config, ignored) {
     const sequence = config.sequence ?? {};
     const wraps = Boolean(config.wrap || sequence.wrap);

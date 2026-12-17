@@ -1,38 +1,16 @@
+/**
+ * Respells the U+FFFD and lone surrogate escapes (from `mdurl`, `markdown-it`, `uc.micro`)
+ * that a Claude artifact upload refuses, as expressions of the same value.
+ */
 import { parseAst } from "vite";
 import { isValuePosition, walk } from "./ast.js";
-
-/**
- * Rewrites the two things a Claude artifact upload refuses to carry.
- *
- * The deploy API scans the raw text of an uploaded file and turns it away if it
- * finds either a literal U+FFFD or an escape sequence that decodes to an
- * unpaired surrogate. Both turn up in the bundle as ordinary library data,
- * nothing corrupt:
- *
- *   - `mdurl` returns runs of U+FFFD for invalid UTF-8, `markdown-it` maps NUL
- *     to it, and jQuery's selector escaping does the same. Minification turns
- *     the `'�'` those are written as into the character itself.
- *   - `uc.micro`'s Unicode tables are regular expressions full of
- *     `[\uD800-\uDBFF]`, which is valid JavaScript but reads as an unpaired
- *     surrogate to anything decoding the text rather than parsing it.
- *
- * Both become expressions that evaluate to exactly the same value while
- * spelling out neither: strings gain a `String.fromCharCode` term, and the
- * affected regular expressions become `RegExp("…")`, where the escape is
- * written with two backslashes and is therefore only ever text.
- */
 
 const REPLACEMENT_CHARACTER = 0xfffd;
 
 const isHighSurrogate = (code) => code >= 0xd800 && code <= 0xdbff;
 const isLowSurrogate = (code) => code >= 0xdc00 && code <= 0xdfff;
 
-/**
- * Whether the code unit at `at` is half of a surrogate pair with no other half
- * — the thing a decoder cannot make a character out of. A matched pair is an
- * ordinary character above the BMP, an emoji in a workspace for instance, and
- * is left exactly as it is.
- */
+/** A matched pair is an ordinary character above the BMP, such as an emoji. */
 function isLoneSurrogate(text, at) {
     const code = text.charCodeAt(at);
     if (isHighSurrogate(code)) return !isLowSurrogate(text.charCodeAt(at + 1));
@@ -40,7 +18,6 @@ function isLoneSurrogate(text, at) {
     return false;
 }
 
-/** A code unit the payload may not spell out. */
 const isUnspellable = (text, at) =>
     text.charCodeAt(at) === REPLACEMENT_CHARACTER || isLoneSurrogate(text, at);
 
@@ -58,14 +35,9 @@ function hasLoneSurrogate(text) {
     return false;
 }
 
-/** A `\uD83D`-style escape, however many backslashes precede it. */
 const SURROGATE_ESCAPE = /\\+u[dD][89abAB][0-9a-fA-F]{2}/g;
 
-/**
- * Whether the text spells out a surrogate escape that a decoder would act on.
- * An even number of backslashes escapes the backslash itself, which leaves the
- * `u` as text — that form is what this whole module produces.
- */
+/** An even number of backslashes leaves the `u` as text, the form this module writes. */
 function hasLiveSurrogateEscape(text) {
     for (const hit of text.matchAll(SURROGATE_ESCAPE)) {
         const backslashes = /^\\+/.exec(hit[0])[0].length;
@@ -74,10 +46,7 @@ function hasLiveSurrogateEscape(text) {
     return false;
 }
 
-/**
- * Join the pieces of a rewritten literal into one expression, parenthesised so
- * that no operator the literal used to sit next to can pull it apart.
- */
+/** Parenthesized, so no operator beside the old literal can pull it apart. */
 const concatenate = (parts) =>
     parts.length === 0
         ? '""'
@@ -85,11 +54,7 @@ const concatenate = (parts) =>
           ? parts[0]
           : `(${parts.join("+")})`;
 
-/**
- * A JavaScript expression evaluating to `value`, with every unspellable code
- * unit lifted out into a `String.fromCharCode` call. For text this build
- * produces itself, where there is no source form to preserve.
- */
+/** For text the build writes itself, with no source form to preserve. */
 function quote(value) {
     const parts = [];
     let text = "";
@@ -123,16 +88,7 @@ function quote(value) {
     return concatenate(parts);
 }
 
-/**
- * The code units a string literal's body spells out, each keeping the source
- * text that produced it.
- *
- * Only `\uXXXX` and `\u{X}` can name a surrogate or U+FFFD, so every other
- * escape is taken as opaque: it is classified as nothing in particular and
- * copied through untouched, which is all this needs of it. Splitting an escape
- * like `\x41` across entries is harmless for the same reason — the pieces are
- * re-emitted in order and none of them is ever lifted out.
- */
+/** Only `\uXXXX` and `\u{X}` can name a surrogate or U+FFFD; other escapes pass through. */
 function unitsOf(body) {
     const units = [];
 
@@ -168,11 +124,8 @@ function unitsOf(body) {
             continue;
         }
 
-        // Any other escape is opaque, with two exceptions. A backslash before
-        // U+FFFD stands for U+FFFD itself, so it has to go like the bare
-        // character, which is how `"\�"` used to survive the rewrite. A
-        // backslash before a surrogate pair takes the whole pair, so the
-        // pair's low half never reads as lone.
+        // `\�` still spells U+FFFD (it once slipped through), and a backslash
+        // takes a whole pair, so its low half never reads as lone.
         const pair =
             isHighSurrogate(body.charCodeAt(at + 1)) &&
             isLowSurrogate(body.charCodeAt(at + 2));
@@ -191,15 +144,8 @@ function unitsOf(body) {
 }
 
 /**
- * The text of a template quasi, `raw`, with each unspellable unit turned into
- * an interpolation that evaluates to it.
- *
- * An escape is read whole, as `unitsOf` reads a string's. A live surrogate
- * escape goes, as a string's does, since the upload rejects its spelling; an
- * escaped U+FFFD goes too, backslash and all. Lifting the character out from
- * behind its backslash would leave the backslash to escape the `$` of the
- * interpolation, and the template would then spell `${…}` as text, which is
- * how `` `\�` `` used to come out as a different string.
+ * An escaped U+FFFD goes backslash and all: a backslash left behind escapes the
+ * interpolation's `$`, which once turned `` `\�` `` into a different string.
  */
 function quoteQuasi(raw) {
     const interpolation = (code) => `\${String.fromCharCode(${code})}`;
@@ -240,23 +186,14 @@ function quoteQuasi(raw) {
     return text;
 }
 
-/**
- * A JavaScript expression evaluating to whatever the string literal `raw`
- * evaluates to, with nothing left in it that a Claude artifact upload rejects.
- *
- * Built from the literal's own source rather than from its value: a value the
- * parser hands back has been through UTF-8, which no lone surrogate survives.
- * Every run this does not have to touch is copied through exactly as it was
- * written.
- */
+/** Works on the literal's source: the parser's value went through UTF-8, which no lone surrogate survives. */
 function quoteLiteral(raw) {
     const quoteCharacter = raw[0];
     const units = unitsOf(raw.slice(1, -1));
 
     const codeAt = (at) => units[at]?.code;
-    // An escape is a spelling, and a spelling is what the upload objects to,
-    // so all of those go — paired or not. A surrogate written as itself is
-    // only a problem when it has no partner to make a character with.
+    // The upload rejects any surrogate escape, paired or not, but a surrogate
+    // written as itself only when it has no partner.
     const mustGo = (unit, at) =>
         unit.code === REPLACEMENT_CHARACTER ||
         (unit.escaped &&
@@ -297,14 +234,8 @@ function quoteLiteral(raw) {
 }
 
 /**
- * `parseAst`, with a parser failure turned into the same refusal as anything
- * else this module cannot handle.
- *
- * Failing closed is the right answer whatever the cause. A bundle this module
- * cannot read is a bundle it cannot certify, and emitting it unchanged would
- * ship exactly the artifact the caller asked to be made safe. The parser's
- * first line only counts its errors, so the refusal quotes the second too,
- * which says what the first error is.
+ * Fails closed: a bundle it cannot read, it cannot certify. The parser's first
+ * line only counts its errors, so the refusal quotes the second too.
  */
 function parse(code) {
     try {
@@ -317,7 +248,6 @@ function parse(code) {
     }
 }
 
-/** Every rewrite `code` needs, in the order the parser found them. */
 function collectEdits(code) {
     const edits = [];
 
@@ -335,14 +265,10 @@ function collectEdits(code) {
         if (node.type === "TemplateElement") {
             const raw = node.value.raw;
             if (!hasUnspellable(raw) && !hasLiveSurrogateEscape(raw)) return;
-            // The quasi's parent is the TemplateLiteral; the tag, if there is
-            // one, is the level above that.
             if (grandparent?.type === "TaggedTemplateExpression") {
                 refuse(node, "a tagged template holds an unspellable unit");
             }
 
-            // A quasi cannot hold an expression, but the template around it
-            // can: each unit becomes an interpolation and the text stays put.
             edits.push({
                 start: node.start,
                 end: node.end,
@@ -386,12 +312,6 @@ function collectEdits(code) {
     return edits;
 }
 
-/**
- * Each place `text` still says something a Claude artifact upload rejects, as
- * `offset: excerpt`. Empty when there is nothing left to find — which is the
- * only thing this build trusts, since the alternative is a file that looks fine
- * and is turned away on upload.
- */
 export function findUnspellable(text) {
     const found = [];
     const excerpt = (at) =>
@@ -409,15 +329,9 @@ export function findUnspellable(text) {
     return found;
 }
 
-/**
- * `code` with nothing left in it that a Claude artifact upload will reject.
- */
 export function makeArtifactSafe(code) {
-    // Nothing downstream can preserve one of these: the parser reads the AST
-    // back through UTF-8 and writing the file encodes it, and both turn a lone
-    // surrogate into U+FFFD. Minifiers escape them rather than emit them, so
-    // this says a tool upstream has done something new, not that some input
-    // needs handling.
+    // UTF-8 turns a raw lone surrogate into U+FFFD. Minifiers escape them, so
+    // one here means a tool upstream changed.
     if (hasLoneSurrogate(code)) {
         throw new Error(
             "Cannot make this bundle artifact-safe: it holds a lone surrogate as a character rather than an escape, which cannot survive being written to a file.",
@@ -428,7 +342,7 @@ export function makeArtifactSafe(code) {
     if (!edits.length) return code;
 
     let out = code;
-    // Back to front, so that an earlier edit cannot move a later one's offsets.
+    // Back to front, so an earlier edit cannot move a later one's offsets.
     for (const edit of edits.sort((a, b) => b.start - a.start)) {
         out = out.slice(0, edit.start) + edit.text + out.slice(edit.end);
     }

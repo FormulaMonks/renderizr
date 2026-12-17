@@ -1,3 +1,8 @@
+/**
+ * Edit mode's one writer of `workspace.json` (spec 7, ADR 17): it starts from the
+ * file on disk, because the build's transforms change the page's copy.
+ */
+
 import { createHash, randomBytes } from "node:crypto";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
@@ -6,19 +11,6 @@ import {
     STRUCTURIZR_ENUMS,
     STRUCTURIZR_TYPES,
 } from "./structurizr-schema.js";
-
-/**
- * Edit mode's one writer of `workspace.json` (spec 7, ADR 17).
- *
- * It starts from the file on disk, reads it the way Structurizr does (keys
- * Structurizr doesn't define dropped, fractions truncated, `position`
- * clamped, unknown routing modes and paper sizes dropped), applies the layout
- * the author edited and the stamps Structurizr Local writes, and prints the
- * result with the rules of Jackson, the Java JSON library behind
- * Structurizr's writer. Keys keep the order the file has; a key the writer
- * adds goes where Structurizr's alphabetical order puts it. The page's copy of
- * the workspace is never saved: the build's transforms have changed it.
- */
 
 /* ---------------------------------------------------------------- printing */
 
@@ -61,21 +53,15 @@ function print(value, depth, newline) {
     return JSON.stringify(value);
 }
 
-/**
- * `workspace` printed as Structurizr's writer prints it: Jackson's default
- * pretty printer, two-space indent, `"key" : value`, arrays inline, `{ }` and
- * `[ ]` for empty containers, no final newline. `newline` is the file's line
- * ending.
- */
+/** Jackson's default pretty printer, which Structurizr's writer uses. */
 export const printWorkspace = (workspace, { newline = "\n" } = {}) =>
     print(workspace, 0, newline);
 
 /* ------------------------------------------------------------------ reading */
 
 /**
- * Whether Jackson leaves `value` out: Structurizr's writer includes non-empty
- * values only, so nulls, empty strings and empty lists and maps go. An empty
- * object of a model class stays, as `{ }`.
+ * Structurizr's writer drops empty values, except an empty object of a model
+ * class, which stays as `{ }`.
  */
 const isEmpty = (value, kind) =>
     value === null ||
@@ -86,7 +72,6 @@ const isEmpty = (value, kind) =>
         !Array.isArray(kind) &&
         Object.keys(value).length === 0);
 
-/** A value read into a Java field of `kind`, or `undefined` when Structurizr drops it. */
 function readValue(value, kind) {
     if (value === null || value === undefined) return undefined;
     if (Array.isArray(kind)) {
@@ -126,9 +111,8 @@ function readValue(value, kind) {
     return readObject(value, kind);
 }
 
-/** Field rules beyond a field's type, as Structurizr's setters apply them. */
+/** Rules Structurizr's setters apply beyond a field's type. */
 const SETTERS = {
-    // RelationshipView.setPosition clamps to 0 to 100.
     RelationshipView: {
         position: (value) => Math.min(100, Math.max(0, value)),
     },
@@ -152,13 +136,8 @@ function readObject(value, type) {
     return read;
 }
 
-/** The line ending `text` uses: CRLF when it has one, LF otherwise. */
 const newlineOf = (text) => (text.includes("\r\n") ? "\r\n" : "\n");
 
-/**
- * Parse `text` as Structurizr reads a workspace and hand back what its
- * writer would keep, with the line ending the file uses.
- */
 export function readWorkspace(text) {
     const workspace = readObject(JSON.parse(text), ROOT_TYPE) ?? {};
     // Structurizr's server keeps only the scope of a workspace's own
@@ -173,9 +152,8 @@ export function readWorkspace(text) {
 /* ------------------------------------------------------------------ layout */
 
 /**
- * Set `object[key]` to `value`. A key the object has keeps its place; a new
- * one goes before the first key that sorts after it, as Structurizr's writer
- * sorts keys alphabetically.
+ * A new key goes where Structurizr's alphabetical order puts it; a key the
+ * object has keeps its place.
  */
 export function setInOrder(object, key, value) {
     if (Object.hasOwn(object, key)) {
@@ -189,7 +167,7 @@ export function setInOrder(object, key, value) {
     for (const [other, item] of entries) object[other] = item;
 }
 
-/** The view collections that hold a stored layout (spec 8). */
+/** The views that hold a stored layout (spec 8). */
 const LAYOUT_VIEWS = [
     "systemLandscapeViews",
     "systemContextViews",
@@ -208,33 +186,26 @@ const findView = (workspace, key) => {
     return undefined;
 };
 
-/** `value` as a whole number, as Structurizr reads it, or `undefined`. */
 const whole = (value) => {
     const number = Math.trunc(Number(value));
     return Number.isFinite(number) ? number : undefined;
 };
 
-/** `{ x, y }` in whole numbers, or `undefined` when either isn't a number. */
 const pointOf = (at) => {
     const x = whole(at?.x);
     const y = whole(at?.y);
     return x === undefined || y === undefined ? undefined : { x, y };
 };
 
-/** `order` as an integer when it reads as one, as the page reads it. */
+/** As the page reads an order (`orderOf` in `src/model/animation.ts`). */
 const orderOf = ({ order }) => {
     const text = String(order ?? "").trim();
     return /^\d+$/.test(text) ? Number(text) : undefined;
 };
 
 /**
- * Each relationship listing of `view` by its key: the relationship id for
- * its first listing, then `id#1`, `id#2` for repeats, as a dynamic view
- * lists one relationship at several orders. In a `dynamic` view a second
- * listing at one order, read as an integer when it is one, is the same edge
- * and takes no key. This is the page's rule (`relationshipKeys` in
- * `src/model/edited-layout.ts`), and `test/edited-layout.test.js` holds the
- * two to it.
+ * The page's keys (`relationshipKeys` in `src/model/edited-layout.ts`);
+ * `test/edited-layout.test.js` holds the two together.
  */
 function relationshipsByKey(view, dynamic) {
     const byKey = new Map();
@@ -257,21 +228,8 @@ function relationshipsByKey(view, dynamic) {
 }
 
 /**
- * Lay the edited layouts in `views` (view key to edited layout) over
- * `workspace`, in place:
- *
- * - `elements`, element id to `{ x, y }`. An element landing on exactly
- *   (0,0), which reads as unplaced (ADR 10), goes to (5,0) (spec 7.3).
- * - `relationships`, relationship key to `{ vertices, routing, position }`,
- *   each optional; an empty list deletes the stored vertices, an unknown
- *   routing mode is ignored and `position` stops at 0 and 100. A stored
- *   `jump` stays as found (spec 7.3, 12.8).
- * - `dimensions`, `{ width, height }`.
- * - `paperSize`: `null` deletes it, as Decrease and Increase do (spec 14);
- *   a known paper size, which undo brings back, is set.
- *
- * Numbers are whole, as Structurizr reads them. Views, elements and
- * relationships the workspace no longer has are skipped.
+ * An element on exactly (0,0) reads as unplaced (ADR 10), so it goes to (5,0)
+ * (spec 7.3); `paperSize: null` deletes it, as Decrease and Increase do (spec 14).
  */
 export function applyLayout(workspace, views) {
     for (const [key, layout] of Object.entries(views ?? {})) {
@@ -323,9 +281,8 @@ export function applyLayout(workspace, views) {
 /* ------------------------------------------------------------------ stamps */
 
 /**
- * The stamps Structurizr Local writes on a save (spec 7.1): the date in UTC
- * to the second, the agent, an `id` only when the workspace has none, and the
- * key of the view the author last opened. `lastModifiedUser` stays as found.
+ * The stamps Structurizr Local writes on a save (spec 7.1); `lastModifiedUser`
+ * stays as found.
  */
 export function stampWorkspace(workspace, { agent, now, view }) {
     setInOrder(
@@ -351,8 +308,7 @@ export const versionOf = (text) =>
     createHash("sha256").update(text).digest("base64url").slice(0, 22);
 
 /**
- * `text` with the edited layouts in `views` applied and stamped. `changed`
- * is false when the layout leaves the workspace as Structurizr would read
+ * `changed` is false when the layout leaves the workspace as Structurizr reads
  * it, so a save that moves nothing writes nothing.
  */
 export function renderWorkspace(text, { views, view, agent, now }) {
@@ -365,11 +321,7 @@ export function renderWorkspace(text, { views, view, agent, now }) {
     return { text: printWorkspace(workspace, { newline }), changed: true };
 }
 
-/**
- * Copy the stamps of `before` that `after` lacks onto `after` (spec 7.1):
- * the id, the date, the agent, the user and the last saved view, which a run of
- * Structurizr's tools leaves out.
- */
+/** A run of Structurizr's tools leaves the stamps out (spec 7.1). */
 function carryStamps(before, after) {
     for (const key of [
         "id",
@@ -393,16 +345,14 @@ function carryStamps(before, after) {
 }
 
 /**
- * How long, in ms, the writer counts the file as its own write. The watcher
- * reports a write within moments, at times more than once; past this, the
- * same content on disk came from someone else.
+ * The watcher reports a write within moments, at times more than once; past
+ * this, the same content on disk came from someone else.
  */
 const UNHEARD_MS = 10_000;
 
 /**
- * The refusal of a save made against a file that has changed since (spec
- * 7.4). It carries `version`, the file's version now, so the page can save
- * against it once the author keeps the edits (spec 6.2).
+ * Carries the file's `version` now, so the page can save against it once the
+ * author keeps the edits (spec 7.4, 6.2).
  */
 export class StaleVersionError extends Error {
     constructor(file, version) {
@@ -415,20 +365,14 @@ export class StaleVersionError extends Error {
 }
 
 /**
- * Saves edited layouts, and the workspaces the DSL pipeline's runs produce
- * (spec 5.2), into one `workspace.json`, one write at a time, each
- * through a temporary file in the same folder renamed over it. It remembers
- * the versions it wrote recently, and the one it is renaming into place, so
- * edit mode's watcher can tell its own writes from outside changes, even when
- * the event for an earlier write arrives after a later one, or the watcher
- * reads the file before its rename resolves.
+ * One write at a time, through a renamed temporary file (spec 5.2). It remembers
+ * recent versions so the watcher tells its own writes from outside changes.
  */
 export class WorkspaceWriter {
     #file;
     #agent;
     #now;
     #queue = Promise.resolve();
-    /** The version of the writer's latest write and when it was, in ms. */
     #latest = null;
     /** The write being renamed into place, as `#latest` holds one. */
     #landing = null;
@@ -442,12 +386,8 @@ export class WorkspaceWriter {
     }
 
     /**
-     * Whether `text`, the file as it is now, is the writer's latest write,
-     * made moments ago. The watcher's news of any write of its own reads the
-     * file as it is by then, so a late report of an earlier one finds the
-     * latest, or the one being renamed into place, which the watcher can
-     * read before the rename resolves. An earlier file back on disk, as when
-     * a tool restores one, is someone else's change.
+     * A late report of an earlier write reads the file as it is by then, so only
+     * the latest write or the one landing counts; an older file is someone else's.
      */
     wrote(text) {
         const version = versionOf(text);
@@ -460,12 +400,6 @@ export class WorkspaceWriter {
         );
     }
 
-    /**
-     * Apply `views` (view key to edited layout) to the file on disk and write
-     * it, stamping `view` as the last saved view. Refuses with a
-     * `StaleVersionError` when the file's version isn't `version`. Resolves
-     * with the file's new version and whether anything was written.
-     */
     save({ version, view, views }) {
         const run = this.#queue.then(() =>
             this.#save({ version, view, views }),
@@ -489,12 +423,8 @@ export class WorkspaceWriter {
     }
 
     /**
-     * Make `text`, the workspace a run of Structurizr's tools wrote, the
-     * file's content (spec 5.2), read the way Structurizr reads it, with no
-     * layout of the author's applied and stamped. It writes only when the
-     * workspace differs from the file's in more than the stamps, which the
-     * tools don't write, so a run on unchanged files writes nothing.
-     * Resolves as `save` does.
+     * Writes a run's workspace (spec 5.2) only when it differs in more than the
+     * stamps, which the tools don't write, so a run on unchanged files writes nothing.
      */
     replace(text) {
         const run = this.#queue.then(() => this.#replace(text));
@@ -528,7 +458,6 @@ export class WorkspaceWriter {
         return this.#write(printWorkspace(workspace, { newline }));
     }
 
-    /** Write `text` over the file through a temporary file beside it. */
     async #write(text) {
         const temporary = join(
             dirname(this.#file),

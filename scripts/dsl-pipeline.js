@@ -1,32 +1,19 @@
+/**
+ * The DSL pipeline (spec 5, ADR 16): `merge` keeps the saved layout across
+ * DSL changes, as Structurizr Local does; `export` runs while there is none.
+ */
+
 import { existsSync } from "node:fs";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { runTools } from "./structurizr-tools.js";
 
-/**
- * The DSL pipeline of a DSL session (spec 5, ADR 16): it runs the author's
- * Structurizr tools on `workspace.dsl`, `merge` with `workspace.json` as the
- * layout, or `export` while there is none, and writes what they produce into
- * `workspace.json` through the writer, so the layout the author saved
- * carries over every DSL change exactly as Structurizr Local carries it.
- *
- * Runs go one at a time. Changes under the DSL's folder start one about
- * `debounce` ms after the last of them, and changes during a run get one
- * more run after it. Each run first asks the open pages to save what waits,
- * so `merge` takes their layout too. The tools always write into a
- * temporary dot folder beside the DSL, which they can reach even from a
- * Docker container that mounts only that folder, and never `workspace.json`
- * itself.
- */
-
-/** How long the pipeline waits after the last change (spec 5.2). */
+/** Spec 5.2. */
 export const DEBOUNCE_MS = 300;
 
 /**
- * Whether a change to `path` under `folder`, the DSL's, runs the pipeline:
- * not `json`, which the pipeline and the page's saves write, and nothing in
- * `node_modules` or under a name that starts with a dot, such as `.git`, the
- * pipeline's temporary folders and the writer's temporary files (spec 5.2).
+ * Skips `json`, which the pipeline itself writes, and dot names, which hold
+ * the pipeline's and the writer's temporary files (spec 5.2).
  */
 export function triggersRun(path, { folder, json }) {
     if (path === json) return false;
@@ -37,18 +24,11 @@ export function triggersRun(path, { folder, json }) {
         .some((part) => part.startsWith(".") || part === "node_modules");
 }
 
-/**
- * Stack frames and the tools' own log lines, which say nothing to the
- * author, among them the line `structurizr-cli export` opens with.
- */
+/** Log lines and stack frames say nothing to the author. */
 const NOISE =
     /^\s+at |^\s*\.\.\. \d+ more|^\S+ \[[^\]]+\] (INFO|DEBUG) |^INFO |^Exporting workspace from /;
 
-/**
- * The message the page shows for a run that ended with `code` and printed
- * `output` (spec 5.3): what the tools reported, without their log lines,
- * stack frames and the Java exception's class name.
- */
+/** Spec 5.3. */
 export function errorMessage(output, code) {
     const lines = output
         .split(/\r?\n/)
@@ -76,16 +56,10 @@ export class DslPipeline {
     #again = false;
     #closed = false;
 
-    /** Whether any run has succeeded. */
     succeeded = false;
-    /** The last run's error, or `null` when it succeeded. */
     error = null;
 
-    /**
-     * A pipeline on `dsl` that writes `json` through `writer`, running the
-     * tools with `command`, a prefix the shell reads as typed, and copying
-     * their output to `output`.
-     */
+    /** `command` is a prefix the shell reads as typed. */
     constructor({
         dsl,
         json,
@@ -102,24 +76,16 @@ export class DslPipeline {
         this.#debounce = debounce;
     }
 
-    /** The folder whose changes run the pipeline. */
     get folder() {
         return dirname(this.#dsl);
     }
 
-    /**
-     * Tell the pages: `flush()` asks them to save and resolves once they
-     * have, `published()` sends them `workspace.json` and `failed(error)` the
-     * error of a run. Before this, runs tell nobody.
-     */
+    /** Each run flushes the pages first, so `merge` takes their layout too. */
     connect({ flush, published, failed }) {
         this.#hooks = { flush, published, failed };
     }
 
-    /**
-     * Run the pipeline now, or once more after the run under way. Resolves
-     * with whether the last run succeeded.
-     */
+    /** Runs go one at a time; a call during a run queues one more. */
     run() {
         if (this.#running) {
             this.#again = true;
@@ -131,7 +97,6 @@ export class DslPipeline {
         return this.#running;
     }
 
-    /** A file under the DSL's folder changed: run once the changes settle. */
     changed() {
         if (this.#closed) return;
         clearTimeout(this.#timer);
@@ -141,7 +106,6 @@ export class DslPipeline {
         }, this.#debounce);
     }
 
-    /** Stop running on changes, once the run under way ends. */
     async close() {
         this.#closed = true;
         clearTimeout(this.#timer);
@@ -158,7 +122,7 @@ export class DslPipeline {
         return succeeded;
     }
 
-    /** One run of the tools, and what comes of it. */
+    /** A dot folder beside the DSL, which a Docker container can reach. */
     async #once() {
         const folder = this.folder;
         const temporary = await mkdtemp(join(folder, ".renderizr-"));

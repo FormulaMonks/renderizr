@@ -1,10 +1,11 @@
+/** Tests for reading a Mermaid ERD into the `mermaid` model. */
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mermaidView, mermaidWorkspace } from "../__fixtures__/mermaid.js";
 import { readMermaidDiagrams } from "./index.js";
 import { ignoredWarning } from "./warnings.js";
 
-/** The `mermaid` model and the notices of one image view drawing `source`. */
 function readOne(source) {
     const workspace = mermaidWorkspace([mermaidView("shop", source)]);
     const notices = readMermaidDiagrams(workspace);

@@ -1,3 +1,5 @@
+/** Tests for which image views draw Mermaid and their model (ADR 24). */
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -11,7 +13,6 @@ import { parseErrorReason, readMermaidDiagrams } from "./index.js";
 import { read } from "./parser.js";
 import { ignoredWarning } from "./warnings.js";
 
-/** The `mermaid` model and the notices of one image view drawing `source`. */
 function readOne(source, extra = {}, properties = {}) {
     const workspace = mermaidWorkspace(
         [mermaidView("flow", source, extra)],

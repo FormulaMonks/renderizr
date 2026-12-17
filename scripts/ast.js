@@ -1,19 +1,8 @@
-/**
- * Walking the syntax tree Vite's `parseAst` gives, for the build steps that
- * rewrite literals in a chunk: `scripts/escapes.js` and
- * `scripts/short-lines.js`.
- */
+/** Walks Vite's `parseAst` tree for the steps that rewrite literals in a chunk. */
 
-/** Keys that hold positions and bookkeeping rather than child nodes. */
 const NOT_A_CHILD = new Set(["type", "start", "end", "loc", "range", "parent"]);
 
-/**
- * Whether an expression may stand where this node stands.
- *
- * A string is not always a value: it is also how property names, module
- * specifiers and import attributes are written, and none of those can be
- * replaced by a call.
- */
+/** Property names, module specifiers and import attributes are strings no call can replace. */
 export function isValuePosition(node, parent) {
     if (!parent) return true;
 
@@ -30,8 +19,7 @@ export function isValuePosition(node, parent) {
         case "ImportSpecifier":
         case "ExportSpecifier":
             return false;
-        // A directive prologue is text, not an expression: rewriting it would
-        // turn "use strict" into a statement that does nothing.
+        // Rewriting a directive would turn "use strict" into a no-op statement.
         case "ExpressionStatement":
             return parent.directive === undefined;
         default:
@@ -39,13 +27,7 @@ export function isValuePosition(node, parent) {
     }
 }
 
-/**
- * Visits every node with both its parent and its grandparent.
- *
- * The grandparent is not decoration: a `TemplateElement`'s parent is always
- * the `TemplateLiteral` holding it, so a guard that wants to know whether it
- * sits inside a `TaggedTemplateExpression` has to look one level further up.
- */
+/** A `TemplateElement`'s tag, if any, is its grandparent. */
 export function walk(node, parent, visit, grandparent = null) {
     if (!node || typeof node !== "object") return;
 

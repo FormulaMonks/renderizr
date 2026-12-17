@@ -1,3 +1,8 @@
+/**
+ * Tests for edit mode's writer (spec 7, ADR 17): `workspace.json` the way
+ * Structurizr reads and writes it.
+ */
+
 import assert from "node:assert/strict";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -15,11 +20,6 @@ import {
     WorkspaceWriter,
 } from "./workspace-writer.js";
 
-/**
- * The writer of edit mode (spec 7, ADR 17): `workspace.json` the way
- * Structurizr reads and writes it.
- */
-
 /** Files Structurizr's own writer printed, kept byte for byte. */
 const STRUCTURIZR_FILES = [
     "structurizr/acceptance-export.json",
@@ -29,7 +29,6 @@ const STRUCTURIZR_FILES = [
     "structurizr/large-landscape-export.json",
 ];
 
-/** A small workspace with one stored-layout view, as Structurizr prints it. */
 const SMALL = {
     id: 7,
     name: "Small",

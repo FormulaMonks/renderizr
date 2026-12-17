@@ -1,22 +1,12 @@
 /**
  * The esbuild plugin that cuts Mermaid's grammars and db classes loose from
- * Mermaid core (ADR 24): it compiles the Jison grammars the way Mermaid's own
- * build does (`.build/jisonTransformer.ts`), stands in Mermaid's default
- * config for the schema Mermaid's build turns into one, and points the db
- * classes' imports of Mermaid core, d3 and DOMPurify at `stub.js`. Only the
- * grammars, the db classes, the themes, js-yaml and khroma reach the parser.
- *
- * `jison` and `defaultConfig` come from the generator's own install, never
- * from Renderizr's dependencies.
+ * Mermaid core (ADR 24), compiling Jison as `.build/jisonTransformer.ts` does.
  */
 
 import { readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
-/**
- * The plugin, with the stub's path, the Jison generator and Mermaid's
- * published default config handed in by the generator.
- */
+/** `jison` and `defaultConfig` come from the generator's own install. */
 export function trim({ stub, jison, defaultConfig }) {
     const from = JSON.stringify(stub);
     const modules = [

@@ -1,22 +1,16 @@
-import { CLASSES } from "../../src/model/documentation-classes.js";
-
 /**
- * Collapsed sections: GitHub's `<details>` and `<summary>` in Markdown, and
- * AsciiDoc's `[%collapsible]` block, which asciidoctor.js writes as the same
- * pair. Both take the same classes, so the page styles them alike, and the
- * browser opens and closes them. `src/components/collapsed-sections.ts`
- * opens the ones around a link's target and prints every one open.
+ * Collapsed sections: GitHub's `<details>` in Markdown and AsciiDoc's
+ * `[%collapsible]` block take the same classes, so the page styles them alike.
  */
 
-/** An opening `<details>` or `<summary>` tag, with its attributes. */
+import { CLASSES } from "../../src/model/documentation-classes.js";
+
 const OPENING_TAG = /<(details|summary)\b([^>]*)>/gi;
 
-/** A heading tag, opening or closing, in the author's raw HTML. */
 const HEADING_TAG = /<(\/?)h([1-6])\b/gi;
 
 const CLASS_ATTRIBUTE = /(\sclass=")([^"]*)"/i;
 
-/** `attributes` with `name` first in its class list. */
 const withClass = (attributes, name) =>
     CLASS_ATTRIBUTE.test(attributes)
         ? attributes.replace(
@@ -26,11 +20,8 @@ const withClass = (attributes, name) =>
         : ` class="${name}"${attributes}`;
 
 /**
- * `html`, a piece of the author's raw HTML the sanitizer let through, with
- * the collapsed section's class on each `<details>` and `<summary>`, and
- * each heading one level deeper, the way markdown-it shifts `#`: GitHub
- * draws `<h3>` and `###` alike, so a heading as the summary keeps the size
- * of the Markdown heading it stands for.
+ * Shifts each heading one level deeper, the way markdown-it shifts `#`: GitHub
+ * draws `<h3>` and `###` alike, so a heading summary keeps its Markdown size.
  *
  * @param {string} html
  * @returns {string}
@@ -53,9 +44,7 @@ export const markCollapsedSections = (html) =>
         );
 
 /**
- * The markdown-it plugin: marks the raw HTML of every `html_block` and
- * `html_inline` token, a table cell's and a list item's included. It runs
- * after parsing, so on HTML the sanitizer already judged.
+ * Runs after parsing, so it marks only HTML the sanitizer already judged.
  *
  * @param {import("markdown-it").default} md
  */
@@ -75,11 +64,6 @@ export function collapsedSections(md) {
 }
 
 /**
- * The asciidoctor.js plugin: a `[%collapsible]` example block as the
- * markup a Markdown collapsed section takes, its `.Title` as the summary and
- * "Details" when it has none. `%open` starts it open. Any other example
- * block renders the way asciidoctor.js writes it.
- *
  * @param {import("./asciidoc.js").AsciiDoc} asciidoc
  */
 export function asciidocCollapsedSections(asciidoc) {

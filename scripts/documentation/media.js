@@ -1,26 +1,11 @@
-import { escapeHtml } from "./html-entities.js";
-import { rewriteTags } from "./html-tags.js";
-
 /**
- * Images and video in the author's raw HTML, the way GitHub shows them:
- *
- * - `<img src>`, `srcset`, a `<picture>`'s `<source>` and a video's `src`
- *   and `poster` resolve to the copy the workspace embeds, the way a
- *   Markdown image does. A path with a fragment resolves too, and an SVG
- *   data URI stays as written.
- * - Every `<video>` renders a player, so it takes `controls` when the
- *   author left them out.
- * - AsciiDoc's `video::` renders the same player. A YouTube or Vimeo video
- *   becomes a link to it, since the page loads no frame.
- *
- * It runs on the rendered HTML, after the sanitizer, so it reads raw HTML
- * that markdown-it split across tokens as one piece. An image Renderizr
- * resolved already carries a data URI, which the resolver leaves alone.
+ * Images and video in the author's raw HTML, the way GitHub shows them: paths
+ * resolve to the embedded copy, and every `<video>` gets `controls`.
  */
 
+import { escapeHtml } from "./html-entities.js";
+import { rewriteTags } from "./html-tags.js";
 /**
- * `srcset` with each candidate's address resolved through `resolve`.
- *
  * @param {string} srcset
  * @param {import("./images.js").ImageResolver} resolve
  */
@@ -34,9 +19,6 @@ const resolveSrcset = (srcset, resolve) =>
         .join(", ");
 
 /**
- * `html` with the images and videos of its raw HTML resolved through
- * `resolveImage`, and every video a player.
- *
  * @param {string} html
  * @param {import("./images.js").ImageResolver | null | undefined} resolveImage
  * @returns {string}
@@ -58,11 +40,7 @@ export function resolveMedia(html, resolveImage) {
     });
 }
 
-/**
- * The markdown-it plugin for images and video in raw HTML.
- *
- * @param {import("markdown-it").default} md
- */
+/** @param {import("markdown-it").default} md */
 export function htmlMedia(md) {
     const render = md.renderer.render;
     md.renderer.render = function (tokens, options, env) {
@@ -73,20 +51,14 @@ export function htmlMedia(md) {
     };
 }
 
-/** Where a YouTube or Vimeo video lives, by asciidoctor.js's poster name. */
+/** A YouTube or Vimeo video becomes a link, since the page loads no frame. */
 const VIDEO_SITES = {
     youtube: (target) =>
         `https://www.youtube.com/watch?v=${encodeURIComponent(target.split("/")[0])}`,
     vimeo: (target) => `https://vimeo.com/${target}`,
 };
 
-/**
- * The asciidoctor.js plugin for images and video: `video::` renders a
- * player with its poster resolved, and the raw HTML of a passthrough
- * resolves the way Markdown's does.
- *
- * @param {import("./asciidoc.js").AsciiDoc} asciidoc
- */
+/** @param {import("./asciidoc.js").AsciiDoc} asciidoc */
 export function asciiDocMedia(asciidoc) {
     asciidoc.converter(
         (Base) =>

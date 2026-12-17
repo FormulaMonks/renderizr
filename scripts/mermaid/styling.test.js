@@ -1,3 +1,5 @@
+/** Tests for the build's half of a Mermaid diagram's styling. */
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mermaidView, mermaidWorkspace } from "../__fixtures__/mermaid.js";
@@ -6,7 +8,6 @@ import { themes } from "./parser.js";
 import { readPalette } from "./styling.js";
 import { Ignored, ignoredWarning } from "./warnings.js";
 
-/** The `mermaid` model and the notices of one image view drawing `source`. */
 function readOne(source) {
     const workspace = mermaidWorkspace([mermaidView("flow", source)]);
     const notices = readMermaidDiagrams(workspace);
