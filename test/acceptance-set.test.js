@@ -16,7 +16,7 @@ const SCRATCH = await mkdtemp(join(tmpdir(), "renderizr-acceptance-set-"));
 after(() => rm(SCRATCH, { recursive: true, force: true }));
 
 const AWS_THEME =
-    "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/amazon-web-services-2020.04.30/theme.json";
+    "https://raw.githubusercontent.com/structurizr/themes/master/amazon-web-services-2020.04.30/theme.json";
 
 async function prepareWithViews(name, views) {
     const source = join(SCRATCH, `${name}.json`);

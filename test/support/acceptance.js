@@ -121,12 +121,12 @@ export const INVALID_SET = [
 const THEMES = join(REPO_ROOT, "test/__fixtures__/themes");
 
 /**
- * Copied verbatim from github.com/structurizr/themes at 3bfd26c, keeping only
- * the icons `amazon-web-services.json` uses.
+ * Copied verbatim from structurizr/themes at 3bfd26c, with the icons `amazon-web-services.json`
+ * uses; the provider fixtures' `refs/heads/master` URL stays unmapped.
  */
 const THEME_COPIES = new Map([
     [
-        "https://raw.githubusercontent.com/structurizr/themes/refs/heads/master/amazon-web-services-2020.04.30/theme.json",
+        "https://raw.githubusercontent.com/structurizr/themes/master/amazon-web-services-2020.04.30/theme.json",
         {
             theme: join(THEMES, "amazon-web-services-2020.04.30/theme.json"),
             icons: join(THEMES, "amazon-web-services-2020.04.30"),
