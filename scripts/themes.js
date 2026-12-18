@@ -16,6 +16,7 @@ export const THEMES = [
     "gray",
     "openshift",
     "self-hosted",
+    "aws-2026-07-31",
 ];
 
 const THEMES_DIR = new URL("../themes/", import.meta.url);

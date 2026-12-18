@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadWorkspace } from "../scripts/assets.js";
 import { packagedTheme, THEMES } from "../scripts/themes.js";
 import { withFetch, withTempDir } from "../scripts/__fixtures__/helpers.js";
@@ -177,4 +178,58 @@ test("the OpenShift and self-hosted fixtures take their icons from the hosted th
             assert.ok(!own.includes(tag), `the ${name} fixture styles ${tag}`);
         }
     }
+});
+
+/** Tags the AWS theme must style: services, and boundary tags the aws catalog matches. */
+const AWS_TAGS = [
+    "Amazon Web Services - Bedrock",
+    "Amazon Web Services - Bedrock AgentCore",
+    "Amazon Web Services - Lambda",
+    "Amazon Web Services - RDS",
+    "Amazon Web Services - Simple Storage Service",
+    "Amazon Web Services - Region",
+    "Amazon Web Services - VPC Virtual private cloud VPC",
+    "Amazon Web Services - VPC subnet private",
+    "Amazon Web Services - Auto Scaling",
+];
+
+test("renderizr hosts the AWS theme, read from the package", () => {
+    assert.ok(THEMES.includes("aws-2026-07-31"));
+    assert.ok(packagedTheme(hosted("aws-2026-07-31")));
+});
+
+test("the AWS theme styles Structurizr's AWS tags and newer services, each with an inline SVG", () => {
+    const { elements } = readJson("themes/aws-2026-07-31.json");
+    const tags = new Set(elements.map((style) => style.tag));
+    for (const tag of AWS_TAGS) assert.ok(tags.has(tag), `no ${tag}`);
+    for (const style of elements) {
+        assert.ok(style.tag.startsWith("Amazon Web Services - "), style.tag);
+        const { tag, icon, colorScheme, ...rest } = style;
+        assert.deepEqual(rest, {}, `${tag} sets more than an icon`);
+        assert.ok([undefined, "Dark"].includes(colorScheme), tag);
+        assert.match(svgOf(icon) ?? "", /<svg[\s>]/, `${tag}'s icon`);
+    }
+    const light = elements.filter((style) => !style.colorScheme);
+    assert.equal(light.length, tags.size, "a tag has two light icons");
+});
+
+test("the AWS fixture takes its icons from the hosted theme with no request", async () => {
+    const path = fileURLToPath(
+        new URL("./__fixtures__/aws-hosted-theme.json", import.meta.url),
+    );
+    assert.equal(
+        readJson(
+            "test/__fixtures__/aws-hosted-theme.json",
+        ).views.configuration.themes.at(-1),
+        hosted("aws-2026-07-31").replace("v3.5.0", "v3.6.0"),
+    );
+    await withFetch({}, async (calls) => {
+        const workspace = await loadWorkspace(path);
+        assert.deepEqual(calls, [], "the build reached the network");
+        const icons = workspace.views.configuration.styles.elements.filter(
+            (style) => style.tag === "Amazon Web Services - Bedrock",
+        );
+        assert.equal(icons.length, 1);
+        assert.match(svgOf(icons[0].icon), /Bedrock/);
+    });
 });

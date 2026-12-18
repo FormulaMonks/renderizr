@@ -4,7 +4,9 @@ Date: 2026-12-16
 
 ## Status
 
-Accepted
+Amended
+
+Amended by [35. Host an AWS theme built from the AWS Architecture Icons](0035-host-an-aws-theme-built-from-the-aws-architecture-icons.md).
 
 Amends [4. Use Dagre for automatic layout](0004-use-dagre-for-automatic-layout.md): group-first layout replaces compound mode in a view with a provider style.
 

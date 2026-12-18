@@ -90,6 +90,7 @@ test("renderizr ships the default, shapes, status, color and provider themes", (
         ...COLOR_THEMES,
         "openshift",
         "self-hosted",
+        "aws-2026-07-31",
     ]);
     for (const name of THEMES) {
         const theme = packaged(name);
