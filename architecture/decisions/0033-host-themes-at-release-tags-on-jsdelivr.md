@@ -8,6 +8,8 @@ Accepted
 
 Referenced by [34. Draw deployment views in provider styles](0034-draw-deployment-views-in-provider-styles.md).
 
+Referenced by [35. Host an AWS theme built from the AWS Architecture Icons](0035-host-an-aws-theme-built-from-the-aws-architecture-icons.md).
+
 ## Context
 
 Renderizr's own workspace, and every workspace Scaffoldizr generates, name three Structurizr themes on Scaffoldizr's GitHub Pages site: a copy of Structurizr's default theme, a shapes theme and a status theme. Each Scaffoldizr release redeploys that site, so a change to a theme lands at the same URL and restyles every workspace that names it.

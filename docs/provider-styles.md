@@ -69,6 +69,7 @@ Style `aws`, prefix `Amazon Web Services - `. Text and lines `#232F3E` on light 
 - **Fallback boundary style**: none. A node with a service tag and several children keeps a plain boundary, its name in the text color.
 - **Collapses**: every other `Amazon Web Services - ` tag, such as `EC2`, `RDS` or `Elastic Load Balancing`.
 - **Source**: the group styles of the AWS Architecture Icons and the AWS reference architecture diagrams. AWS's Structurizr themes spell the VPC and auto scaling groups differently from one version to the next, and none tags an availability zone.
+- **Icons**: name the [hosted AWS theme](#hosted-aws-theme) for the AWS Architecture Icons of July 31, 2026, Bedrock included, or one of Structurizr's AWS themes.
 
 ## Google Cloud
 
@@ -203,3 +204,21 @@ theme https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.5.0/themes/self-host
 - The Tabler icons draw in `currentColor`, so they take the element's text color in both schemes. Red Hat's draw in black, so on the dark scheme they sit on a light tile.
 - `Server` and `Virtual Machine` are service tags: a server or virtual machine that runs one thing collapses into it.
 - The themes set icons only. The boundary styles come from the provider style, so a view without `renderizr.style` draws these icons on ordinary boxes and boundaries.
+
+## Hosted AWS theme
+
+Structurizr's AWS themes end at `amazon-web-services-2023.01.31`, which predates every service AWS has added since, such as Amazon Bedrock, so Renderizr hosts one built from the AWS Architecture Icons of July 31, 2026. Name it by URL in place of Structurizr's AWS theme, with the tag of a release that carries it:
+
+<!-- Every release tag on this page is an example, written once. Leave them as they are on every release. -->
+
+```structurizr
+theme https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.6.0/themes/aws-2026-07-31.json
+```
+
+- **Same tags.** The theme keeps the `Amazon Web Services - ` tags of Structurizr's 2020.04.30, 2022.04.30 and 2023.01.31 AWS themes, so a workspace switches theme URLs and keeps its tags. A tag whose service AWS renamed takes the renamed service's icon: `QuickSight` draws Amazon Quick, `Elasticsearch Service` draws Amazon OpenSearch Service.
+- **New services.** Each icon Structurizr's themes lack takes a tag the way the 2023.01.31 theme names one: `Amazon Web Services - Bedrock`, `Amazon Web Services - Bedrock AgentCore`.
+- **Retired services.** A Structurizr tag whose service AWS dropped from the icons, such as `OpsWorks` or an EC2 instance type, gets no icon. Name Structurizr's theme before this one to keep those icons: this theme restyles every tag both style.
+- **Icons only.** Each style sets an icon as an inline SVG, so the build needs no network. AWS's resource icons drawn in black also carry a `colorScheme: "Dark"` icon in white. The boundary styles come from the provider style, so a view without `renderizr.style` draws these icons on ordinary boxes and boundaries.
+- **Weight.** The theme holds every AWS icon, so it makes each page whose workspace names it several times heavier.
+- **One file per icon release.** A later AWS release ships as a theme file with its own date, so a redrawn icon restyles no workspace.
+- **Source.** `pnpm themes:aws <unzipped-package> <release-date>` rebuilds it from a downloaded [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/) package. `THIRD-PARTY-NOTICES.md` records the terms.

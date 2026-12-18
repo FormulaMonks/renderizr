@@ -673,13 +673,14 @@ test("our own decisions get back the three links the importer drops", () => {
     }
 });
 
-test("our own decisions make 11 amend edges and 42 references", () => {
+test("our own decisions make 12 amend edges and 43 references", () => {
     const edges = edgesOf(layoutDecisionGraph(OURS));
 
-    assert.equal(edges.length, 53);
+    assert.equal(edges.length, 55);
     assert.deepEqual(
         edges.filter((edge) => !edge.includes("reference")),
         [
+            "35 amend 34",
             "34 amend 4",
             "34 amend 9",
             "31 amend 24",
@@ -707,17 +708,17 @@ test("our own decisions need 13 columns", () => {
 
     assert.equal(layout.columns, 13);
     assert.deepEqual(lanesOf(layout), [
-        lane(2, ["2"], ["34", "24", "13", "12", "11", "9", "7", "5", "3"]),
-        lane(3, ["14", "4"], ["34", "24", "23", "17", "10", "9"]),
-        lane(4, ["34", "9"], ["17", "10"], "34"),
-        lane(5, ["17"], ["34"]),
-        lane(5, ["11"], ["12"]),
-        lane(6, ["21"], ["34", "32", "24"]),
-        lane(6, ["20", "12"], []),
-        lane(7, ["22"], ["34", "32", "26"]),
-        lane(7, ["7"], ["19", "17", "8"]),
-        lane(8, ["33"], ["34"]),
-        lane(8, ["31", "24", "13"], []),
+        lane(2, ["35", "34", "9"], ["17", "10"], "35"),
+        lane(3, ["33"], ["35", "34"]),
+        lane(3, ["31", "24", "13"], []),
+        lane(3, ["11"], ["12"]),
+        lane(4, ["2"], ["34", "24", "13", "12", "11", "9", "7", "5", "3"]),
+        lane(5, ["14", "4"], ["34", "24", "23", "17", "10", "9"]),
+        lane(6, ["17"], ["34"]),
+        lane(7, ["21"], ["34", "32", "24"]),
+        lane(7, ["20", "12"], []),
+        lane(8, ["22"], ["34", "32", "26"]),
+        lane(8, ["7"], ["19", "17", "8"]),
         // 29 amends 26, which amends 16. 30 amends 26 too, so it joins
         // the lane from a lane of its own; 31 references 29 and tops it.
         lane(9, ["29", "26", "16"], ["31", "30", "24", "22", "17"]),
