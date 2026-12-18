@@ -214,9 +214,10 @@ test("a URL off jsDelivr's renderizr path never reads the package", () => {
 const folded = (styles) =>
     styles.map((style) => ({ ...style, fromTheme: true }));
 
-const themedWorkspace = (themes) => ({
+/** The build folds in only the theme styles whose tags the model carries. */
+const themedWorkspace = (themes, tags = []) => ({
     name: "Themed",
-    model: {},
+    model: { softwareSystems: [{ id: "1", tags: tags.join(",") }] },
     views: { configuration: { themes } },
 });
 
@@ -226,10 +227,16 @@ test("a hosted theme loads from the package with no request", async () => {
         await writeFile(
             path,
             JSON.stringify(
-                themedWorkspace([
-                    hosted("v3.5.0", "shapes.json"),
-                    hosted("v3.5.0", "status.json"),
-                ]),
+                themedWorkspace(
+                    [
+                        hosted("v3.5.0", "shapes.json"),
+                        hosted("v3.5.0", "status.json"),
+                    ],
+                    [
+                        ...packaged("shapes").elements,
+                        ...packaged("status").elements,
+                    ].map((style) => style.tag),
+                ),
             ),
         );
         await withFetch({}, async (calls) => {
@@ -282,7 +289,10 @@ test("a theme at a branch of the repository downloads as usual", async () => {
     const url = hosted("main", "status.json");
     await withTempDir(async (dir) => {
         const path = join(dir, "workspace.json");
-        await writeFile(path, JSON.stringify(themedWorkspace([url])));
+        await writeFile(
+            path,
+            JSON.stringify(themedWorkspace([url], ["Downloaded"])),
+        );
         await withFetch(
             { [url]: { body: { elements: [{ tag: "Downloaded" }] } } },
             async (calls) => {

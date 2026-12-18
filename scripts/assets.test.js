@@ -12,6 +12,7 @@ import {
     loadFont,
     loadLogo,
     loadWorkspace,
+    prepareWorkspace,
     RETRY_FAILED_MS,
     toDataUri,
 } from "./assets.js";
@@ -1310,6 +1311,165 @@ test("a later theme restyles a tag an earlier theme styles, as in Structurizr", 
     });
 });
 
+/** A theme of the tags in `used` and `unused`, each with its own icon. */
+const PRUNED_THEME = "https://example.test/themes/pruned/theme.json";
+const prunedTheme = (tags) => ({
+    [PRUNED_THEME]: {
+        body: {
+            elements: tags.map((tag) => ({
+                tag,
+                icon: `${encodeURIComponent(tag)}.png`,
+            })),
+            relationships: [{ tag: "Calls" }, { tag: "Never Drawn" }],
+        },
+    },
+    default: { body: PNG },
+});
+
+const prunedWorkspace = (model, styles = {}) => ({
+    name: "Pruned themes",
+    model,
+    views: { configuration: { themes: [PRUNED_THEME], styles } },
+});
+
+const themeTags = (workspace, kind = "elements") =>
+    workspace.views.configuration.styles[kind]
+        .filter((style) => style.fromTheme)
+        .map((style) => style.tag);
+
+test("a theme style no element or relationship carries is left out, and its icon never downloads", async () => {
+    await withFetch(
+        prunedTheme(["Used", "Nested", "Unused"]),
+        async (calls) => {
+            const workspace = prunedWorkspace({
+                softwareSystems: [
+                    {
+                        id: "1",
+                        tags: "Element,Software System, Used ",
+                        containers: [{ id: "2", tags: "Nested" }],
+                        relationships: [
+                            {
+                                id: "3",
+                                sourceId: "1",
+                                destinationId: "2",
+                                tags: "Calls",
+                            },
+                        ],
+                    },
+                ],
+            });
+            await prepareWorkspace(workspace);
+
+            assert.deepEqual(themeTags(workspace), ["Used", "Nested"]);
+            assert.deepEqual(themeTags(workspace, "relationships"), ["Calls"]);
+            assert.ok(
+                !calls.some(({ url }) => url.includes("Unused")),
+                "the build downloaded an icon nothing draws",
+            );
+        },
+    );
+});
+
+test("a theme style on a tag the engine implies stays, though the model never names it", async () => {
+    const implied = [
+        "Element",
+        "Person",
+        "Software System",
+        "Container Instance",
+        "Deployment Node",
+        "Infrastructure Node",
+        "Boundary",
+        "Boundary:SoftwareSystem",
+        "Boundary:Enterprise",
+        "Group",
+        "Group:Team/Squad",
+        "Perspective:Security",
+        "Mermaid",
+        "Relationship",
+    ];
+    await withFetch(prunedTheme(implied), async () => {
+        const workspace = prunedWorkspace({});
+        await prepareWorkspace(workspace);
+        assert.deepEqual(themeTags(workspace), implied);
+    });
+});
+
+test("an instance keeps the theme style of a tag only the container it instantiates carries", async () => {
+    await withFetch(prunedTheme(["Database"]), async () => {
+        const workspace = prunedWorkspace({
+            softwareSystems: [
+                {
+                    id: "1",
+                    containers: [
+                        { id: "2", tags: "Element,Container,Database" },
+                    ],
+                },
+            ],
+            deploymentNodes: [
+                {
+                    id: "3",
+                    environment: "Live",
+                    containerInstances: [
+                        {
+                            id: "4",
+                            containerId: "2",
+                            tags: "Container Instance",
+                        },
+                    ],
+                },
+            ],
+        });
+        await prepareWorkspace(workspace);
+        assert.deepEqual(themeTags(workspace), ["Database"]);
+    });
+});
+
+test("the workspace's own styles stay, though no element carries their tags", async () => {
+    await withFetch(prunedTheme(["Unused"]), async () => {
+        const workspace = prunedWorkspace(
+            {},
+            {
+                elements: [{ tag: "Own", background: "#123456" }],
+                relationships: [{ tag: "Own Line" }],
+            },
+        );
+        await prepareWorkspace(workspace);
+        const { styles } = workspace.views.configuration;
+        assert.deepEqual(
+            styles.elements.map((style) => style.tag),
+            ["Own"],
+        );
+        assert.deepEqual(
+            styles.relationships.map((style) => style.tag),
+            ["Own Line"],
+        );
+    });
+});
+
+test("a tag added to the workspace between loads brings its theme style back, as edit mode reloads", async () => {
+    await withTempDir(async (dir) => {
+        const path = join(dir, "workspace.json");
+        const write = (tags) =>
+            writeFile(
+                path,
+                JSON.stringify(
+                    prunedWorkspace({ softwareSystems: [{ id: "1", tags }] }),
+                ),
+            );
+        await withFetch(prunedTheme(["Queue"]), async () => {
+            await write("Element,Software System");
+            assert.deepEqual(themeTags(await loadWorkspace(path)), []);
+            await write("Element,Software System,Queue");
+            const again = await loadWorkspace(path);
+            assert.deepEqual(themeTags(again), ["Queue"]);
+            assert.match(
+                again.views.configuration.styles.elements[0].icon,
+                /^data:image\/png/,
+            );
+        });
+    });
+});
+
 test("a theme that cannot be loaded warns and the build carries on", async () => {
     const { value: workspace, text } = await captured(process.stderr, () =>
         withFetch(
@@ -1443,7 +1603,15 @@ async function writeLocalThemeWorkspace(dir, themes) {
         source,
         JSON.stringify({
             name: "Local theme",
-            model: {},
+            model: {
+                softwareSystems: [
+                    {
+                        id: "1",
+                        name: "Themed",
+                        tags: "Local Theme,Remote Icon,Local Line,Gone A,Gone B,Edited",
+                    },
+                ],
+            },
             views: { configuration: { themes } },
         }),
     );
@@ -1585,7 +1753,7 @@ test("an edited theme file shows on the next load", async () => {
 test("a remote workspace resolves a relative theme against its URL and never reads a file", async () => {
     const workspace = {
         name: "Remote",
-        model: {},
+        model: { softwareSystems: [{ id: "1", tags: "Relative" }] },
         views: {
             configuration: {
                 themes: ["themes/one.json", "file:///etc/theme.json"],
@@ -1900,9 +2068,11 @@ test("a theme's icons download a few at a time, not all at once", async () => {
             default: slowPng,
         },
         async () => {
-            const workspace = await loadWorkspace(
-                fixture("workspace-remote-assets.json"),
+            const workspace = JSON.parse(
+                await readFile(fixture("workspace-remote-assets.json"), "utf8"),
             );
+            workspace.model.softwareSystems[0].tags += `,${icons.join(",")}`;
+            await prepareWorkspace(workspace);
             const inlined = Object.values(iconsByTag(workspace)).filter(
                 (icon) => icon.startsWith("data:image/png"),
             );

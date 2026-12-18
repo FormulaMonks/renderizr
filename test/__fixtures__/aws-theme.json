@@ -1,6 +1,6 @@
 {
     "name": "AWS Theme",
-    "description": "A workspace on the published AWS theme, whose 891 icons the build downloads and inlines.",
+    "description": "A workspace on the published AWS theme, of whose 891 icons the build downloads and inlines only the two its tags use.",
     "model": {
         "people": [{ "id": "1", "name": "Customer", "tags": "Element,Person" }],
         "softwareSystems": [

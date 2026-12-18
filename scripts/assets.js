@@ -604,6 +604,66 @@ async function readImage(url) {
 }
 
 /**
+ * Tags the engine styles by without any item carrying them: Structurizr's
+ * built-in tags (`authorTags` in `provider-style.ts`), boundaries and Mermaid.
+ */
+const IMPLIED_TAGS = new Set([
+    "Element",
+    "Person",
+    "Software System",
+    "Container",
+    "Component",
+    "Deployment Node",
+    "Infrastructure Node",
+    "Software System Instance",
+    "Container Instance",
+    "Custom Element",
+    "Group",
+    "Boundary",
+    "Relationship",
+    "Synchronous",
+    "Asynchronous",
+    "Mermaid",
+]);
+
+/** Styles named from a group's path, a boundary's type or a perspective. */
+const IMPLIED_PREFIXES = ["Group:", "Boundary:", "Perspective:"];
+
+/** Every tag an element or relationship of `model` carries, at any depth. */
+function modelTags(model) {
+    const tags = new Set();
+    const pending = [model];
+    while (pending.length) {
+        const item = pending.pop();
+        if (Array.isArray(item)) {
+            pending.push(...item);
+        } else if (item && typeof item === "object") {
+            if (typeof item.tags === "string") {
+                for (const tag of item.tags.split(",")) tags.add(tag.trim());
+            }
+            pending.push(...Object.values(item));
+        }
+    }
+    return tags;
+}
+
+/**
+ * A theme style no tag in the model uses never draws, and its icon is often
+ * most of the page, so the build leaves it out (#445).
+ */
+function usedThemeStyles(styles, tags) {
+    return styles.filter((style) => {
+        if (style.fromTheme !== true) return true;
+        const tag = String(style.tag ?? "").trim();
+        return (
+            tags.has(tag) ||
+            IMPLIED_TAGS.has(tag) ||
+            IMPLIED_PREFIXES.some((prefix) => tag.startsWith(prefix))
+        );
+    });
+}
+
+/**
  * A self-contained page cannot fetch themes, icons or images, so this folds
  * them in; an image that fails keeps its URL and draws as a placeholder.
  */
@@ -666,6 +726,10 @@ async function inlineWorkspaceAssets(workspace, base) {
     if (themes.length) {
         // Leaving these in makes the renderer wait on the network at startup.
         configuration.themes = [];
+        // Before the icons download; edit mode prunes again on every reload.
+        const tags = modelTags(workspace.model);
+        styles.elements = usedThemeStyles(styles.elements, tags);
+        styles.relationships = usedThemeStyles(styles.relationships, tags);
     }
 
     const remote = new Map();

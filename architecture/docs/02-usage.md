@@ -146,6 +146,7 @@ themes/
 - A path resolves against the workspace file's folder, the way the DSL reads `theme <file>`. A `file:` URL works too.
 - A theme names its icons relative to itself, so keep them in the folder that holds `theme.json`. Download both from the theme's published folder.
 - The build inlines the theme's styles and icons into the page like a remote theme's. A theme file that is missing or broken prints a warning, and the build goes on without it.
+- The build keeps a theme's style only when an element or relationship carries its tag, or the engine applies the tag on its own (`Element`, `Relationship`, a type such as `Container`, a `Boundary` or `Group` style). It downloads and inlines the icons of those styles alone, so a large icon theme adds only the icons a workspace draws.
 - A workspace rendered from a URL resolves a relative theme against that URL, and never reads a theme or an icon from disk.
 - Edit mode reads a committed theme again each time it reloads the workspace, so an edited theme shows with the next save of the workspace.
 - The build merges the themes in the order the workspace names them, as Structurizr does: a later theme restyles a tag an earlier one styles, and the workspace's own styles win over every theme.
