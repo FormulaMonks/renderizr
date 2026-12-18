@@ -129,7 +129,18 @@ function svgDifference(chrome, node) {
     }
     const ta = left.rest.split(NUMBER);
     const tb = right.rest.split(NUMBER);
-    if (ta.length !== tb.length) return "the markup differs in shape";
+    if (ta.length !== tb.length) {
+        const first = ta.findIndex(
+            (token, i) => i % 2 === 0 && token !== tb[i],
+        );
+        const at = first < 0 ? ta.length - 1 : first;
+        const near = (tokens) =>
+            tokens
+                .slice(Math.max(0, at - 4), at + 2)
+                .join("")
+                .slice(-240);
+        return `the markup differs in shape: "${near(ta)}" in Chrome, "${near(tb)}" in Node`;
+    }
     for (let i = 0; i < ta.length; i++) {
         const context = () => ta.slice(Math.max(0, i - 4), i + 2).join("");
         if (i % 2 === 0) {
@@ -152,6 +163,15 @@ test("the comparison allows 0.1 px outside the text and nothing else", () => {
     );
     assert.match(svgDifference(svg(10, "A"), svg(10.2, "A")), /10 in Chrome/);
     assert.match(svgDifference(svg(10, "1.0"), svg(10, "1.05")), /text line/);
+    const withImage = svg(10, "A").replace("</svg>", '<image x="2"/></svg>');
+    assert.match(
+        svgDifference(svg(10, "A"), withImage),
+        /differs in shape: .*<\/svg>" in Chrome, .*<image x="2" in Node/,
+    );
+    assert.match(
+        svgDifference(withImage, svg(10, "A")),
+        /differs in shape: .*<image x="2" in Chrome, .*<\/svg>" in Node/,
+    );
 });
 
 /* ----------------------------------------------------------------- PNG */
