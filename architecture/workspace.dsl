@@ -30,7 +30,7 @@ workspace "Renderizr" {
         # on each release pull request, and release.yml then runs
         # `pnpm architecture:themes` to carry it into workspace.json.
         # x-release-please-start-version
-        !const VERSION "3.5.1"
+        !const VERSION "3.6.0"
         # x-release-please-end
         # Where that release's hosted themes live (ADR 33).
         !const THEME_BASE_URL "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v${VERSION}/themes"
