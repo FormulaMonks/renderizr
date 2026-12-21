@@ -1515,7 +1515,7 @@
         } ]
       },
       "terminology" : { },
-      "themes" : [ "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.6.0/themes/default.json", "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.6.0/themes/shapes.json", "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.6.0/themes/status.json" ]
+      "themes" : [ "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.6.1/themes/default.json", "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.6.1/themes/shapes.json", "https://cdn.jsdelivr.net/gh/FormulaMonks/renderizr@v3.6.1/themes/status.json" ]
     },
     "containerViews" : [ {
       "description" : "Renders diagrams, docs and ADRs. Author: Andrés Zorro <andres.zorro@monks.com>",
