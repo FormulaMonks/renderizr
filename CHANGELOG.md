@@ -21,6 +21,13 @@ A `feat!:` or a `BREAKING CHANGE:` footer additionally gets its own breaking-cha
 
 Renderizr is at `1.0.0`, so ordinary semantic versioning applies: a `feat:` bumps the minor, anything else bumps the patch, and a breaking change bumps the major. The CLI's flags and the shape of its output are the public surface that promise covers.
 
+## [3.6.1](https://github.com/FormulaMonks/renderizr/compare/v3.6.0...v3.6.1) (2026-12-21)
+
+
+### Fixed
+
+* **deps:** update dependency @dagrejs/dagre to v3.1.4 ([#452](https://github.com/FormulaMonks/renderizr/issues/452)) ([99d7d8e](https://github.com/FormulaMonks/renderizr/commit/99d7d8e95b6547cdfe3dbe9fc0220da5d5e9b684))
+
 ## [3.6.0](https://github.com/FormulaMonks/renderizr/compare/v3.5.1...v3.6.0) (2026-12-18)
 
 
