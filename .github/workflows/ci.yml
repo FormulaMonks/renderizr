@@ -39,12 +39,12 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node and pnpm from .mise.toml
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: node npm:pnpm
 
       - name: Cache the pnpm store
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: pnpm
 
@@ -75,12 +75,12 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node and pnpm from .mise.toml
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: node npm:pnpm
 
       - name: Cache the pnpm store
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: pnpm
 
@@ -109,7 +109,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up mise
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
           cache_key_prefix: mise-node-${{ matrix.node }}
@@ -122,7 +122,7 @@ jobs:
           mise bin-paths node npm:pnpm >> "$GITHUB_PATH"
 
       - name: Cache the pnpm store
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: pnpm
 
@@ -148,7 +148,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up mise
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
           cache_key_prefix: mise-node-${{ matrix.node }}
@@ -161,7 +161,7 @@ jobs:
           mise bin-paths node npm:pnpm >> "$GITHUB_PATH"
 
       - name: Cache the pnpm store
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: pnpm
 
@@ -290,13 +290,13 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node and pnpm from .mise.toml
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: node npm:pnpm
           cache_save_post: true
 
       - name: Cache the pnpm store
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: pnpm
 
@@ -364,13 +364,13 @@ jobs:
 
       - name: Set up Node and pnpm from .mise.toml
         if: steps.engine.outputs.touched == 'true'
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: node npm:pnpm
 
       - name: Cache the pnpm store
         if: steps.engine.outputs.touched == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: pnpm
 
@@ -403,7 +403,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node 22.13
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22.13"
 

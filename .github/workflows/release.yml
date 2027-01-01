@@ -51,7 +51,7 @@ jobs:
 
       # A personal access token, not GITHUB_TOKEN: Actions may not open pull
       # requests here, and one opened with GITHUB_TOKEN would not trigger `ci`.
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         if: env.HAS_TOKEN == 'true'
         id: release
         with:
@@ -74,7 +74,7 @@ jobs:
 
       - name: Set up Node from .mise.toml
         if: steps.release.outputs.prs_created == 'true'
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: node
 
@@ -136,12 +136,12 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node and pnpm from .mise.toml
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: node npm:pnpm
 
       - name: Cache the pnpm store
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: pnpm
 
